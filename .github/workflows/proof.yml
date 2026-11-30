@@ -1,0 +1,43 @@
+name: Verify Proofs and Generated Spec
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Lean Proofs, Prose Check, WPT, and Bikeshed
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: leanprover/lean-action@v1
+        with:
+          lean-version-file: lean/lean-toolchain
+          build: false
+      - name: Build Lean proofs and CLIs
+        run: lake --dir lean build
+      - name: Enforce Lean-to-prose consistency
+        run: lean/.lake/build/bin/gen_prose --check url.bs
+      - name: Verify zero sorry / custom axioms
+        run: lake --dir lean env lean lean/VerifyAxioms.lean
+      - name: Verify executable examples
+        run: lake --dir lean env lean lean/URL/Proofs/Examples.lean
+      - name: Run WPT / parser differential checks (when scripts/ is present)
+        run: |
+          if [ -f ../scripts/run_wpt_diff.py ]; then
+            python3 ../scripts/run_wpt_diff.py --cli lean/.lake/build/bin/url_cli --name lean-to-prose-uniform
+          else
+            printf '{"input":"https://example.com:8080/a/b?q=1#f","base":null}\n' | lean/.lake/build/bin/url_cli
+          fi
+      - name: Verify Bikeshed spec build
+        run: |
+          pip install bikeshed && bikeshed update
+          bikeshed -f --no-update --print plain spec url.bs /tmp/url-ci-check.html --md-Text-Macro="COMMIT-SHA CI"
