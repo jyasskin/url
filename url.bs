@@ -1093,6 +1093,10 @@ leading zeros are not allowed. [[RFC5952]]
 <p class=note>This is not part of the definition of <a>valid host string</a> as it requires context
 to be distinguished.
 
+<p class=note>A <a>valid opaque-host string</a> excludes the empty string, matching an
+<a>opaque host</a> being non-empty; an <a>empty host</a> (the empty string) is instead handled by
+<a>opaque-host-and-port string</a>.
+
 
 <h3 id=host-parsing>Host parsing</h3>
 
@@ -1482,8 +1486,8 @@ actually doing that with the editors of this document first.
 
 <div algorithm>
 <p>The <dfn export id=concept-opaque-host-parser>opaque-host parser</dfn> takes a
-<a>scalar value string</a> <var>input</var>, and then runs these steps. They return failure or an
-<a for=/>opaque host</a>.
+<a>scalar value string</a> <var>input</var>, and then runs these steps. They return failure, an
+<a for=/>opaque host</a>, or an <a>empty host</a>.
 
 <ol>
  <li><p>If <var>input</var> contains a <a>forbidden host code point</a>,
