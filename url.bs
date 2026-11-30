@@ -2075,8 +2075,9 @@ if all of the following are true:
 
 <!-- http://tantek.com/2011/238/b1/many-ways-slice-url-name-pieces -->
 
-<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either a
-<a>relative-URL-with-fragment string</a> or an <a>absolute-URL-with-fragment string</a>.
+<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either an
+<a>absolute-URL-with-fragment string</a>, or, when a non-null <a>base URL</a> is given, a
+<a>relative-URL-with-fragment string</a>.
 
 <p>An
 <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be
@@ -2105,9 +2106,9 @@ followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), a
 [[RFC7595]]
 
 <p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn>
-must be U+0023 (#) followed by a <a>URL-fragment string</a>, if <a>base URL</a> has an
-<a for=url>opaque path</a>; otherwise, a <a>relative-URL string</a>, optionally followed by U+0023
-(#) and a <a>URL-fragment string</a>.
+requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
+<a>URL-fragment string</a>, if <a>base URL</a> has an <a for=url>opaque path</a>; otherwise, a
+<a>relative-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
 
 <p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be:
 
