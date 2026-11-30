@@ -17,6 +17,26 @@ spec: UTS46; urlPrefix: https://www.unicode.org/reports/tr46/
     type: abstract-op; text: ToUnicode; url: #ToUnicode
 </pre>
 
+<style>
+.lean-spec {
+  border-left: 3px solid #3c790a;
+  background: rgba(60, 121, 10, 0.04);
+  padding: 0.35em 0.85em;
+  margin: 0.55em 0 0.9em;
+  border-radius: 3px;
+}
+.lean-spec > summary {
+  cursor: pointer;
+  font-size: 0.9em;
+  color: #2c5e07;
+  font-weight: 600;
+}
+.lean-spec > pre.include-code {
+  margin-top: 0.4em;
+  margin-bottom: 0.25em;
+}
+</style>
+
 
 
 <h2 id=goals class=no-num>Goals</h2>
@@ -409,6 +429,15 @@ following this advice is fatal, whereas for <a href="#url-rendering-i18n">URL re
 <p>To <dfn for=byte id=percent-encode>percent-encode</dfn> a <a for=/>byte</a> <var>byte</var>,
 return a <a for=/>string</a> consisting of U+0025 (%), followed by two <a>ASCII upper hex digits</a>
 representing <var>byte</var>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>percentEncodeByte</code> (<code>percent-encode-byte</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/PercentEncoding.lean
+ highlight: lean
+ show: 52-57
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -449,6 +478,15 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
  <li><p>Return <var>output</var>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>percentDecodeBytes</code> (<code>percent-decode-bytes</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/PercentEncoding.lean
+ highlight: lean
+ show: 78-88
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -463,6 +501,15 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
 <p class=note>In general, percent-encoding results in a string with more U+0025 (%) code points than
 the input, and percent-decoding results in a byte sequence with less 0x25 (%) bytes than the input.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>percentDecodeString</code> (<code>percent-decode-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/PercentEncoding.lean
+ highlight: lean
+ show: 92-94
+ </pre>
+</details>
 </div>
 
 <hr>
@@ -509,6 +556,15 @@ percent-encode data that can then be embedded in a <a for=/>URL</a>'s <a for=url
 <p>The <dfn><code>application/x-www-form-urlencoded</code> percent-encode set</dfn> is a
 <a>percent-encode set</a> consisting of the <a>component percent-encode set</a> and U+0021 (!),
 U+0027 (') to U+0029 RIGHT PARENTHESIS, inclusive, and U+007E (~).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>inC0ControlEncodeSet</code> ... <code>inFormUrlencodedEncodeSet</code> (<code>percent-encode-sets</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/PercentEncoding.lean
+ highlight: lean
+ show: 15-46
+ </pre>
+</details>
 
 <p class=note>The <a><code>application/x-www-form-urlencoded</code> percent-encode set</a> contains
 all code points, except the <a>ASCII alphanumeric</a>, U+002A (*), U+002D (-), U+002E (.), and
@@ -584,6 +640,15 @@ encoding U+0025 (%) and thus give “roundtripable data”: <a>component percent
 U+0025 (%) untouched and as such it needs to be
 <a for="code point" lt="UTF-8 percent-encode">percent-encoded</a> first in order to be properly
 represented.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>QueryEncoder</code> (<code>utf8QueryEncoder</code>) (<code>percent-encode-after-encoding</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/UTS46.lean
+ highlight: lean
+ show: 66-70
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -598,6 +663,15 @@ result of running <a for=string>percent-encode after encoding</a> with <a for=/>
 <var>input</var> using a <var>percentEncodeSet</var>, return the result of running
 <a for=string>percent-encode after encoding</a> with <a for=/>UTF-8</a>, <var>input</var>, and
 <var>percentEncodeSet</var>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>utf8PercentEncodeChar</code>, <code>utf8PercentEncode</code> (<code>utf8-percent-encode</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/PercentEncoding.lean
+ highlight: lean
+ show: 61-72
+ </pre>
+</details>
 </div>
 
 <hr>
@@ -985,6 +1059,15 @@ steps. They return failure or a <a for=/>domain</a>.
 <p class=note>This document and the web platform at large use
 <cite>Unicode IDNA Compatibility Processing</cite> and not IDNA2008. For instance,
 <code>☕.example</code> becomes <code>xn--53h.example</code> and not failure. [[UTS46]] [[RFC5890]]
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>domainParser</code> (<code>domain-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 16-33
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -995,6 +1078,15 @@ steps. They return failure or a <a for=/>domain</a>.
 set to true, <i>UseSTD3ASCIIRules</i> set to <var>beStrict</var>, <i>Transitional_Processing</i>
 set to false, <i>VerifyDnsLength</i> set to <var>beStrict</var>, and <i>IgnoreInvalidPunycode</i>
 set to false. [[!UTS46]]
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>UTS46.toASCII</code> (<code>domain-parser-toascii</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/UTS46.lean
+ highlight: lean
+ show: 44-60
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -1048,9 +1140,27 @@ set to false. [[!UTS46]]
 <p>A <dfn export oldids=syntax-host-domain>valid domain string</dfn> must be a string that is a
 <a>valid domain</a>.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidHostDerivation</code>, <code>evalHostGrammar</code> (<code>valid-host-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 107-119
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-host-ipv4>valid IPv4-address string</dfn> must be four shortest
 possible strings of <a>ASCII digits</a>, representing a decimal number in the range 0 to 255,
 inclusive, separated from each other by U+002E (.).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>isValidIPv4String</code>, <code>IsValidIPv4String</code> (<code>valid-ipv4-address-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/UTS46.lean
+ highlight: lean
+ show: 21-38
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-host-ipv6>valid IPv6-address string</dfn> must be one of the
 following:
@@ -1064,12 +1174,39 @@ following:
  of the preceding and following strings is at most 7.
 </ul>
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidIPv6</code>, <code>evalIPv6</code> (<code>valid-ipv6-address-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 64-101
+ </pre>
+</details>
+
 <p>A <dfn>valid IPv6-pieces-and-IPv4 string</dfn> is either a <a>valid IPv6-pieces string</a>,
 followed by U+003A (:), followed by a <a>valid IPv4-address string</a>; or a
 <a>valid IPv4-address string</a> alone.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidIPv6PiecesAndIPv4</code>, <code>evalIPv6PiecesAndIPv4</code> (<code>valid-ipv6-pieces-and-ipv4-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 46-60
+ </pre>
+</details>
+
 <p>A <dfn>valid IPv6-pieces string</dfn> is one or more <a>valid IPv6-piece strings</a>, separated
 from each other by U+003A (:).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidIPv6Pieces</code>, <code>evalIPv6Pieces</code> (<code>valid-ipv6-pieces-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 26-36
+ </pre>
+</details>
 
 <p>A <dfn>valid IPv6-piece string</dfn> is a shortest possible string of <a>ASCII hex digits</a>,
 representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
@@ -1078,6 +1215,15 @@ representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
 <a>valid IPv6-piece strings</a> it contains. The <a>effective piece length</a> of a
 <a>valid IPv6-pieces-and-IPv4 string</a> is the number of <a>valid IPv6-piece strings</a> it
 contains, plus 2.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>isValidIPv6Piece</code> (<code>valid-ipv6-piece-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 15-22
+ </pre>
+</details>
 
 <p class=note>This is derived from
 <cite>A Recommendation for IPv6 Address Text Representation</cite>. For consistency with IPv4
@@ -1089,6 +1235,15 @@ leading zeros are not allowed. [[RFC5952]]
  <li><p>one or more <a>URL units</a> excluding <a>forbidden host code points</a>
  <li><p>U+005B ([), followed by a <a>valid IPv6-address string</a>, followed by U+005D (]).
 </ul>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidOpaqueHostDerivation</code>, <code>evalOpaqueHostGrammar</code> (<code>valid-opaque-host-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostGrammar.lean
+ highlight: lean
+ show: 123-133
+ </pre>
+</details>
 
 <p class=note>This is not part of the definition of <a>valid host string</a> as it requires context
 to be distinguished.
@@ -1149,6 +1304,15 @@ false), and then runs these steps. They return failure or a <a for=/>host</a>.
 
  <li><p>Return <var>asciiDomain</var>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>hostParserCore</code>, <code>hostParser_patched</code> (<code>host-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 372-412
+ </pre>
+</details>
 </div>
 
 <hr>
@@ -1184,6 +1348,15 @@ runs these steps. They return a boolean.
 
  <li><p>Return false.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>endsInNumber</code> (<code>ends-in-number</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 73-84
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -1259,6 +1432,15 @@ return value of the <a for=/>host parser</a> is an <a for=/>IPv4 address</a>.
 
  <li><p>Return <var>ipv4</var>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ipv4ParserBody</code>, <code>ipv4Parser</code> (<code>ipv4-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 88-141
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -1312,6 +1494,15 @@ these steps. They return failure or a <a for=/>tuple</a> of a number and a boole
 
  <li><p>Return (<var>output</var>, <var>validationError</var>).
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>parseIPv4Number</code> (<code>ipv4-number-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 51-69
+ </pre>
+</details>
 </div>
 
 <hr>
@@ -1480,6 +1671,15 @@ actually doing that with the editors of this document first.
 
  <li><p>Return <var>address</var>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ipv6Loop</code>, <code>ipv6Parser</code> (<code>ipv6-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 194-341
+ </pre>
+</details>
 </div>
 
 <hr>
@@ -1502,6 +1702,15 @@ actually doing that with the editors of this document first.
  <li><p>Return the result of running <a for=string>UTF-8 percent-encode</a> on <var>input</var>
  using the <a>C0 control percent-encode set</a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>opaqueHostParser</code> (<code>opaque-host-parser</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/HostParser.lean
+ highlight: lean
+ show: 347-368
+ </pre>
+</details>
 </div>
 
 
@@ -2014,6 +2223,15 @@ not a <a>special scheme</a>.
 <a for=url>host</a> is null or the empty string, or its <a for=url>scheme</a> is
 "<code>file</code>".
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>cannotHaveUsernamePasswordPort</code> (<code>cannot-have-username-password-port</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 14-17
+ </pre>
+</details>
+
 <p>A <a for=/>URL</a> can be designated as <dfn id=concept-base-url>base URL</dfn>.
 
 <p class=note>A <a>base URL</a> is useful for the <a>URL parser</a> when the input might be a
@@ -2072,6 +2290,15 @@ if all of the following are true:
 
  <li><p><a for=list>Remove</a> <var>path</var>'s last item, if any.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>shortenPathList</code>, <code>shortenPath</code> (<code>shorten-urls-path</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Types.lean
+ highlight: lean
+ show: 145-158
+ </pre>
+</details>
 </div>
 
 
@@ -2083,9 +2310,27 @@ if all of the following are true:
 <a>absolute-URL-with-fragment string</a>, or, when a non-null <a>base URL</a> is given, a
 <a>relative-URL-with-fragment string</a>.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidURLDerivation</code>, <code>evalURLGrammar</code> (<code>valid-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 455-466
+ </pre>
+</details>
+
 <p>An
 <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be
 an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidAbsoluteURLWithFragment</code>, <code>evalAbsoluteURLWithFragment</code> (<code>absolute-url-with-fragment-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 345-357
+ </pre>
+</details>
 
 <p>An <dfn export oldids=syntax-url-absolute>absolute-URL string</dfn> must be one of the following:
 
@@ -2102,6 +2347,15 @@ an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fr
 
 <p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidAbsoluteURL</code>, <code>evalAbsoluteURL</code> (<code>absolute-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 289-341
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-scheme>URL-scheme string</dfn> must be one <a>ASCII alpha</a>,
 followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), and U+002E (.).
 <a lt="URL-scheme string">Schemes</a> should be registered in the
@@ -2109,10 +2363,28 @@ followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), a
 [[!IANA-URI-SCHEMES]]
 [[RFC7595]]
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>isURLSchemeString</code> (<code>url-scheme-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Infra.lean
+ highlight: lean
+ show: 132-140
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn>
 requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
 <a>URL-fragment string</a>, if <a>base URL</a> has an <a for=url>opaque path</a>; otherwise, a
 <a>relative-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidRelativeURLWithFragment</code>, <code>evalRelativeURLWithFragment</code> (<code>relative-url-with-fragment-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 430-451
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be:
 
@@ -2134,12 +2406,30 @@ requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
 
 <p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidRelativeBody</code>, <code>ValidRelativeURL</code>, <code>evalRelativeURL</code> (<code>relative-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 361-426
+ </pre>
+</details>
+
 <p class=note>A non-null <a>base URL</a> is necessary when <a lt="URL parser">parsing</a> a
 <a>relative-URL-with-fragment string</a>.
 
 <p>A <dfn export>scheme-relative-special-URL string</dfn> must be "<code>//</code>", followed by a
 <a>valid host string</a>, optionally followed by U+003A (:) and a <a>URL-port string</a>, optionally
 followed by a <a>path-absolute-URL string</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidSchemeRelativeSpecial</code>, <code>evalSchemeRelativeSpecial</code> (<code>scheme-relative-special-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 199-214
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-url-port>URL-port string</dfn> must be one of the following:
 
@@ -2149,12 +2439,39 @@ followed by a <a>path-absolute-URL string</a>.
  <a for=/>16-bit unsigned integer</a>.
 </ul>
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPort</code>, <code>evalPort</code> (<code>url-port-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 71-82
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-scheme-relative>scheme-relative-URL string</dfn> must be
 "<code>//</code>", followed by an <a>opaque-host-and-port string</a>, optionally followed by a
 <a>path-absolute-URL string</a>.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidSchemeRelative</code>, <code>evalSchemeRelative</code> (<code>scheme-relative-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 218-233
+ </pre>
+</details>
+
 <p>An <dfn export>opaque-host-and-port string</dfn> must be either the empty string or: a
 <a>valid opaque-host string</a>, optionally followed by U+003A (:) and a <a>URL-port string</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidOpaqueHostAndPort</code>, <code>evalOpaqueHostAndPort</code> (<code>opaque-host-and-port-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 182-193
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-url-file-scheme-relative>scheme-relative-file-URL string</dfn> must
 be "<code>//</code>", optionally followed by one of the following:
@@ -2164,23 +2481,77 @@ be "<code>//</code>", optionally followed by one of the following:
  <li><p>a <a>path-absolute-URL string</a>.
 </ul>
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidSchemeRelativeFile</code>, <code>evalSchemeRelativeFile</code> (<code>scheme-relative-file-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 237-258
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must be U+002F (/),
 followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPathAbsolute</code>, <code>evalPathAbsolute</code> (<code>path-absolute-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 123-130
+ </pre>
+</details>
 
 <p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a>
 that does not start with two U+002F (/) code points.
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPathAbsoluteNonAuth</code>, <code>evalPathAbsoluteNonAuth</code> (<code>path-absolute-non-authority-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 134-141
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more
 <a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with
 U+002F (/).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPathRelative</code> (<code>path-relative-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 145-148
+ </pre>
+</details>
 
 <p>A
 <dfn export oldids=syntax-url-path-relative-scheme-less>path-relative-scheme-less-URL string</dfn>
 must be a <a>path-relative-URL string</a> that does not start with: a <a>URL-scheme string</a>,
 followed by U+003A (:).
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPathRelativeSchemeless</code> (<code>path-relative-scheme-less-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 152-155
+ </pre>
+</details>
+
 <p>An <dfn export>opaque-path-URL string</dfn> must be zero or more <a>URL units</a> excluding
 U+003F (?), the first of which (if any) is not U+002F (/).
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidOpaquePathURL</code> (<code>opaque-path-url-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 64-67
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-url-path-segment>URL-path-segment string</dfn> must be one of the
 following:
@@ -2192,10 +2563,37 @@ following:
  <li><p>a <a>double-dot URL path segment</a>.
 </ul>
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidPathSeg</code>, <code>ThreeWayPathSeg</code> (<code>url-path-segment-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 37-48
+ </pre>
+</details>
+
 <p>A <dfn export oldids=syntax-url-query>URL-query string</dfn> must be zero or more <a>URL units</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidQuery</code> (<code>url-query-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 52-54
+ </pre>
+</details>
 
 <p>A <dfn export oldids=syntax-url-fragment>URL-fragment string</dfn> must be zero or more
 <a>URL units</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>ValidFragment</code> (<code>url-fragment-string</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Grammar.lean
+ highlight: lean
+ show: 58-60
+ </pre>
+</details>
 
 <p>The <dfn export lt="URL code point" id=url-code-points>URL code points</dfn> are
 <a>ASCII alphanumeric</a>,
@@ -2223,6 +2621,15 @@ and <a>code points</a> in the range U+00A0 to U+10FFFD, inclusive, excluding <a>
 <!-- IRI also excludes the ranges U+E000 to U+F8FF, U+FFF0 to U+FFFD, and U+E0000 to U+E09FF, all
      inclusive. We don't to align with HTML. -->
 
+<details open class=lean-spec>
+ <summary>Lean 4: <code>isURLCodePoint</code> (<code>url-code-points</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Infra.lean
+ highlight: lean
+ show: 90-96
+ </pre>
+</details>
+
 <p class=note>Code points greater than U+007F DELETE will be converted to
 <a lt="percent-encoded byte">percent-encoded bytes</a> by the <a>URL parser</a>.
 
@@ -2246,6 +2653,15 @@ different document encoding. Using the <a>UTF-8</a> encoding everywhere solves t
 </div>
 
 <p>The <dfn>URL units</dfn> are <a>URL code points</a> and <a>percent-encoded bytes</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>URLUnit</code>, <code>ValidURLUnits</code> (<code>url-units</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Infra.lean
+ highlight: lean
+ show: 308-339
+ </pre>
+</details>
 
 <p class=note><a>Percent-encoded bytes</a> can be used to encode code points that are not
 <a>URL code points</a> or are excluded from being written.
@@ -2338,10 +2754,28 @@ and then runs these steps:
 
  <li><p>Let <var>pointer</var> be a <a>pointer</a> for <var>input</var>.
 
+  <details open class=lean-spec>
+   <summary>Lean 4: <code>preprocessURLInput</code>, <code>ParserState</code>, <code>PtrAction</code>, <code>ParserMachineState</code> (<code>basic-url-parser-preamble</code>)</summary>
+   <pre class="include-code">
+   path: proofs/URL/Spec/ParserStates.lean
+   highlight: lean
+   show: 17-81
+   </pre>
+  </details>
+
  <li>
   <p>Keep running the following state machine by switching on <var>state</var>. If after a run
   <var>pointer</var> points to the <a>EOF code point</a>, go to the next step. Otherwise, increase
   <var>pointer</var> by 1 and continue with the state machine.
+
+  <details open class=lean-spec>
+   <summary>Lean 4: <code>parserLoop</code>, <code>basicURLParser_patched</code>, <code>parserLoopFull</code>, <code>basicURLParserFull</code> (<code>basic-url-parser-loop</code>)</summary>
+   <pre class="include-code">
+   path: proofs/URL/Spec/Parser.lean
+   highlight: lean
+   show: 13-117
+   </pre>
+  </details>
 
   <dl class=switch>
    <dt><dfn export for="basic URL parser" id=scheme-start-state>scheme start state</dfn>
@@ -2361,6 +2795,15 @@ and then runs these steps:
       <p class=note>This indication of failure is used exclusively by the {{Location}} object's
       {{Location/protocol}} setter.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepSchemeStart</code>, <code>stepSchemeStartFull</code> (<code>state-scheme-start</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 181-198
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=scheme-state>scheme state</dfn>
    <dd>
@@ -2448,6 +2891,15 @@ and then runs these steps:
       is an intentional difference for defining that setter.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepScheme</code>, <code>stepSchemeFull</code> (<code>state-scheme</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 202-259
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=no-scheme-state>no scheme state</dfn>
    <dd>
     <ol>
@@ -2472,6 +2924,15 @@ and then runs these steps:
      by 1.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepNoScheme</code> (<code>state-no-scheme</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 263-283
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=special-relative-or-authority-state>special relative or authority state</dfn>
    <dd>
     <ol>
@@ -2483,6 +2944,15 @@ and then runs these steps:
      <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepSpecialRelativeOrAuthority</code> (<code>state-special-relative-or-authority</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 287-295
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=path-or-authority-state>path or authority state</dfn>
    <dd>
     <ol>
@@ -2491,6 +2961,15 @@ and then runs these steps:
      <li><p>Otherwise, set <var>state</var> to <a>path state</a>, and decrease <var>pointer</var>
      by 1.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepPathOrAuthority</code> (<code>state-path-or-authority</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 299-305
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=relative-state>relative state</dfn>
    <dd>
@@ -2541,6 +3020,15 @@ and then runs these steps:
       </ol>
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepRelative</code> (<code>state-relative</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 309-341
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=relative-slash-state>relative slash state</dfn>
    <dd>
     <ol>
@@ -2569,6 +3057,15 @@ and then runs these steps:
      <var>state</var> to <a>path state</a>, and then, decrease <var>pointer</var> by 1.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepRelativeSlash</code> (<code>state-relative-slash</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 345-364
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=special-authority-slashes-state>special authority slashes state</dfn>
    <dd>
     <ol>
@@ -2581,6 +3078,15 @@ and then runs these steps:
      <var>pointer</var> by 1.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepSpecialAuthoritySlashes</code> (<code>state-special-authority-slashes</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 368-376
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=special-authority-ignore-slashes-state>special authority ignore slashes state</dfn>
    <dd>
     <ol>
@@ -2589,6 +3095,15 @@ and then runs these steps:
 
      <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepSpecialAuthorityIgnoreSlashes</code> (<code>state-special-authority-ignore-slashes</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 380-386
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=authority-state>authority state</dfn>
    <dd>
@@ -2649,6 +3164,15 @@ and then runs these steps:
 
      <li><p>Otherwise, append <a>c</a> to <var>buffer</var>.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepAuthority</code> (<code>state-authority</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 390-414
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=host-state>host state</dfn>
    <dt><dfn export for="basic URL parser" id=hostname-state>hostname state</dfn>
@@ -2725,6 +3249,15 @@ and then runs these steps:
       </ol>
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepHost</code>, <code>stepHostFull</code> (<code>state-host</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 418-485
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=port-state>port state</dfn>
    <dd>
     <ol>
@@ -2771,6 +3304,15 @@ and then runs these steps:
 
      <li><p>Otherwise, <a>port-invalid</a> <a>validation error</a>, return failure.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepPort</code>, <code>stepPortFull</code> (<code>state-port</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 489-535
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=file-state>file state</dfn>
    <dd>
@@ -2835,6 +3377,15 @@ and then runs these steps:
      by 1.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepFile</code> (<code>state-file</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 539-569
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=file-slash-state>file slash state</dfn>
    <dd>
     <ol>
@@ -2873,6 +3424,15 @@ and then runs these steps:
        <li><p>Set <var>state</var> to <a>path state</a>, and decrease <var>pointer</var> by 1.
       </ol>
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepFileSlash</code> (<code>state-file-slash</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 573-597
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=file-host-state>file host state</dfn>
    <dd>
@@ -2925,6 +3485,15 @@ and then runs these steps:
      <li><p>Otherwise, append <a>c</a> to <var>buffer</var>.
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepFileHost</code>, <code>stepFileHostFull</code> (<code>state-file-host</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 601-645
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=path-start-state>path start state</dfn>
    <dd>
     <ol>
@@ -2961,6 +3530,15 @@ and then runs these steps:
      <a for=url>host</a> is null, <a for=list>append</a> the empty string to <var>url</var>'s
      <a for=url>path</a>.
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepPathStart</code>, <code>stepPathStartFull</code> (<code>state-path-start</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 649-685
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=path-state>path state</dfn>
    <dd>
@@ -3038,6 +3616,15 @@ and then runs these steps:
       </ol>
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepPath</code>, <code>stepPathFull</code> (<code>state-path</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 689-747
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=cannot-be-a-base-url-path-state>opaque path state</dfn>
    <dd>
     <ol>
@@ -3074,6 +3661,15 @@ and then runs these steps:
        <a for=url>path</a>.
       </ol>
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepOpaquePath</code> (<code>state-opaque-path</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 751-773
+     </pre>
+    </details>
 
    <dt><dfn export for="basic URL parser" id=query-state>query state</dfn>
    <dd>
@@ -3131,6 +3727,15 @@ and then runs these steps:
       </ol>
     </ol>
 
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepQuery</code>, <code>stepQueryFull</code> (<code>state-query</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 777-805
+     </pre>
+    </details>
+
    <dt><dfn export for="basic URL parser" id=fragment-state>fragment state</dfn>
    <dd>
     <ol>
@@ -3149,6 +3754,15 @@ and then runs these steps:
        <a for=url>fragment</a>.
       </ol>
     </ol>
+
+    <details open class=lean-spec>
+     <summary>Lean 4: <code>stepFragment</code> (<code>state-fragment</code>)</summary>
+     <pre class="include-code">
+     path: proofs/URL/Spec/ParserStates.lean
+     highlight: lean
+     show: 809-818
+     </pre>
+    </details>
   </dl>
 
  <li><p>Return <var>url</var>.
@@ -3162,6 +3776,15 @@ and then runs these steps:
 <var>username</var>, set <var>url</var>'s <a for=url>username</a> to the result of running
 <a for=string>UTF-8 percent-encode</a> on <var>username</var> using the
 <a>userinfo percent-encode set</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setUsername</code> (<code>set-the-username</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 21-23
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3169,6 +3792,15 @@ and then runs these steps:
 <var>password</var>, set <var>url</var>'s <a for=url>password</a> to the result of running
 <a for=string>UTF-8 percent-encode</a> on <var>password</var> using the
 <a>userinfo percent-encode set</a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setPassword</code> (<code>set-the-password</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 27-29
+ </pre>
+</details>
 </div>
 
 
@@ -3800,6 +4432,15 @@ method steps are:
  <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the result of
  <a lt="urlencoded string parser">parsing</a> <var>query</var>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setHrefAttr</code> (<code>setter-href</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 45-49
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3818,6 +4459,15 @@ method steps are:
 <a lt="basic URL parser">basic URL parse</a> the given value, followed by U+003A (:), with
 <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and
 <a>scheme start state</a> as <a for="basic URL parser"><i>state override</i></a>.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setProtocolAttr</code> (<code>setter-protocol</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 53-58
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3834,6 +4484,15 @@ method steps are:
 
  <li><p><a for=url>Set the username</a> given <a>this</a>'s <a for=URL>URL</a> and the given value.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setUsernameAttr</code> (<code>setter-username</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 62-65
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3850,6 +4509,15 @@ method steps are:
 
  <li><p><a for=url>Set the password</a> given <a>this</a>'s <a for=URL>URL</a> and the given value.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setPasswordAttr</code> (<code>setter-password</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 69-72
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3884,6 +4552,15 @@ method steps are:
 <a lt="URL-port string">port</a>, <a>this</a>'s <a for=URL>URL</a>'s <a for=url>port</a> will not
 change. This can be unexpected as <code>host</code> getter does return a <a>URL-port string</a> so
 one might have assumed the setter to always "reset" both.
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setHostAttr</code> (<code>setter-host</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 76-83
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3908,6 +4585,15 @@ one might have assumed the setter to always "reset" both.
  <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>hostname state</a> as
  <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setHostnameAttr</code> (<code>setter-hostname</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 87-94
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3936,6 +4622,15 @@ one might have assumed the setter to always "reset" both.
  <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and
  <a>port state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setPortAttr</code> (<code>setter-port</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 98-106
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3955,6 +4650,15 @@ one might have assumed the setter to always "reset" both.
  <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>path start state</a> as
  <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setPathnameAttr</code> (<code>setter-pathname</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 110-118
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -3989,6 +4693,15 @@ one might have assumed the setter to always "reset" both.
  <li><p>Set <a>this</a>'s <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the
  result of <a lt="urlencoded string parser">parsing</a> <var>url</var>'s <a for=url>query</a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setSearchAttr</code> (<code>setter-search</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 122-131
+ </pre>
+</details>
 </div>
 
 <div algorithm>
@@ -4022,6 +4735,15 @@ one might have assumed the setter to always "reset" both.
  <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>fragment state</a> as
  <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+
+<details open class=lean-spec>
+ <summary>Lean 4: <code>setHashAttr</code> (<code>setter-hash</code>)</summary>
+ <pre class="include-code">
+ path: proofs/URL/Spec/Setters.lean
+ highlight: lean
+ show: 135-144
+ </pre>
+</details>
 </div>
 
 

@@ -1,5 +1,7 @@
 SHELL=/bin/bash -o pipefail
-.PHONY: local remote deploy
+LAKE ?= $(shell command -v lake 2>/dev/null || echo $(HOME)/.elan/bin/lake)
+BIKESHED ?= bikeshed
+.PHONY: local remote deploy verify-proof check
 
 remote: url.bs
 	@ (HTTP_STATUS=$$(curl https://www.w3.org/publications/spec-generator/ \
@@ -23,3 +25,12 @@ local: url.bs
 deploy: url.bs
 	curl --remote-name --fail https://resources.whatwg.org/build/deploy.sh
 	bash ./deploy.sh
+
+verify-proof: url.bs tools/check_sync.py proofs/sync-manifest.json
+	python3 tools/check_sync.py
+	"$(LAKE)" --dir proofs build
+	"$(LAKE)" --dir proofs env lean proofs/VerifyAxioms.lean
+	"$(BIKESHED)" -f --no-update --print plain spec url.bs /tmp/url-include-code-lean-check.html --md-Text-Macro="COMMIT-SHA LOCAL-COPY"
+	rm -f /tmp/url-include-code-lean-check.html
+
+check: verify-proof
