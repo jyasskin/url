@@ -2856,7 +2856,8 @@ and then runs these steps:
          <li>
           <p>If the <a lt="code point substring to the end of the string">code point substring</a>
           from <var>pointer</var> to the end of <var>input</var> does not
-          <a>start with a Windows drive letter</a> and <var>base</var>'s <a for=url>path</a>[0] is a
+          <a>start with a Windows drive letter</a>, <var>base</var>'s <a for=url>path</a>'s
+          <a for=list>size</a> is greater than 0, and <var>base</var>'s <a for=url>path</a>[0] is a
           <a>normalized Windows drive letter</a>, then <a for=list>append</a> <var>base</var>'s
           <a for=url>path</a>[0] to <var>url</var>'s <a for=url>path</a>.
 
