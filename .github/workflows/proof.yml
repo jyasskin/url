@@ -1,0 +1,44 @@
+name: Verify Spec-Proof Sync and Lean Proofs
+
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Sync, Lean Proofs, and Bikeshed
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.14"
+    - name: Install Bikeshed
+      run: |
+        pip install bikeshed
+        bikeshed update
+    - name: Install elan / Lean toolchain
+      run: |
+        curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat proofs/lean-toolchain)"
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+    - name: Verify prose-Lean sync manifest and include-code regions
+      run: python3 tools/check_sync.py
+    - name: Build Lean 4 specification, proofs, and url_cli
+      run: lake --dir proofs build
+    - name: Verify axioms and absence of sorry/admit/native_decide
+      run: |
+        lake --dir proofs env lean proofs/VerifyAxioms.lean
+        if rg -n '\b(sorry|admit|native_decide)\b|^\s*axiom\b' proofs/URL; then
+          echo "Forbidden axiom or incomplete proof detected"
+          exit 1
+        fi
+    - name: Smoke-test compiled Lean url_cli oracle
+      run: |
+        printf '{"input":"https://EXAMPLE.COM:80/a/../b?q=1#f","base":null}\n{"kind":"setter","url":"https://example.com/a","setter":"pathname","newValue":"/x/y"}\n' | proofs/.lake/build/bin/url_cli
+    - name: Verify Bikeshed spec build with embedded Lean snippets
+      run: bikeshed --die-on=warning spec url.bs /tmp/url-ci-check.html --md-Text-Macro="COMMIT-SHA CI-VERIFY"

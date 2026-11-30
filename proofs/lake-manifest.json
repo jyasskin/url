@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "url_grammar_equiv",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
