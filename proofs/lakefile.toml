@@ -1,0 +1,13 @@
+name = "url_grammar_equivalence"
+version = "0.1.0"
+defaultTargets = ["URL", "VerifyAxioms", "url_cli"]
+
+[[lean_lib]]
+name = "URL"
+
+[[lean_lib]]
+name = "VerifyAxioms"
+
+[[lean_exe]]
+name = "url_cli"
+root = "Main"
