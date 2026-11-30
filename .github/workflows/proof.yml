@@ -1,0 +1,59 @@
+name: Verify Spec & Proofs
+
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+jobs:
+  verify-proof:
+    name: Prose-to-Lean & Proofs
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 2
+
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.14"
+
+    - name: Install Bikeshed
+      run: pip install bikeshed && bikeshed update
+
+    - name: Install Lean toolchain via elan
+      run: |
+        TOOLCHAIN=$(cat proofs/lean-toolchain)
+        curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$TOOLCHAIN"
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+    - name: Generate Lean spec from natural Bikeshed prose
+      run: python3 tools/prose_to_lean.py url.bs -o proofs/URL/Spec/Generated.lean
+
+    - name: Build Lean proofs and CLI
+      run: lake --dir proofs build
+
+    - name: Verify axioms and examples
+      run: |
+        axioms_out=$(lake --dir proofs env lean proofs/VerifyAxioms.lean)
+        printf '%s\n' "$axioms_out"
+        if printf '%s\n' "$axioms_out" | grep -E 'sorryAx|ofReduceBool|trustCompiler|unexpected axiom'; then
+          exit 1
+        fi
+        lake --dir proofs env lean proofs/URL/Proofs/Examples.lean
+
+    - name: Check Bikeshed spec build
+      run: |
+        tmp_html=$(mktemp --suffix=.html)
+        trap 'rm -f "$tmp_html"' EXIT
+        bikeshed -f --no-update --print plain spec url.bs "$tmp_html" --md-Text-Macro="COMMIT-SHA LOCAL-COPY"
+
+    - name: Run WPT differential harness if available
+      run: |
+        if [ -f ../scripts/run_wpt_diff.py ]; then
+          python3 ../scripts/run_wpt_diff.py --cli proofs/.lake/build/bin/url_cli --name prose-to-lean-natural
+        fi
