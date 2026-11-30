@@ -1,0 +1,33 @@
+name: Proof & Prose Sync
+
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+jobs:
+  verify-proof:
+    name: Verify Lean proofs & generated prose
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install elan & Lean toolchain
+      uses: leanprover/lean-action@v1
+      with:
+        lake-package-directory: lean
+        build: false
+    - name: Build Lean proofs and generators
+      run: lake --dir lean build
+    - name: Verify standard axioms only
+      run: lake --dir lean env lean lean/VerifyAxioms.lean
+    - name: Verify concrete examples
+      run: lake --dir lean env lean lean/URL/Proofs/Examples.lean
+    - name: Check forbidden proof constructs
+      run: |
+        ! grep -rnE '\b(sorry|admit|native_decide|axiom)\b|Lean\.ofReduceBool' lean/URL lean/VerifyAxioms.lean lean/GenProse.lean lean/Main.lean
+    - name: Check generated Bikeshed prose is in sync with URL.Spec
+      run: lean/.lake/build/bin/gen_prose --check url.bs

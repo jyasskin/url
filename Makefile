@@ -1,5 +1,7 @@
 SHELL=/bin/bash -o pipefail
-.PHONY: local remote deploy
+.PHONY: local remote deploy verify-proof gen-prose check
+
+LAKE ?= lake
 
 remote: url.bs
 	@ (HTTP_STATUS=$$(curl https://www.w3.org/publications/spec-generator/ \
@@ -23,3 +25,15 @@ local: url.bs
 deploy: url.bs
 	curl --remote-name --fail https://resources.whatwg.org/build/deploy.sh
 	bash ./deploy.sh
+
+verify-proof:
+	$(LAKE) --dir lean build
+	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean
+	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean
+	lean/.lake/build/bin/gen_prose --check url.bs
+
+gen-prose:
+	$(LAKE) --dir lean build gen_prose
+	lean/.lake/build/bin/gen_prose --write url.bs
+
+check: verify-proof local

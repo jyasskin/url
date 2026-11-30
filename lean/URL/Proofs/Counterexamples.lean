@@ -1,0 +1,723 @@
+import URL.Spec.Grammar
+import URL.Proofs.HostEquiv
+import URL.Proofs.PhaseParser
+import URL.Proofs.Serializer
+
+/-!
+# Counterexamples Against Unmodified `url/url.bs`
+
+Machine-checked counterexamples demonstrating gaps in the unmodified specification `url/url.bs`:
+1. BOM-stripped IPv4 domain (`"\uFEFF1.2.3.4"` and `"https://\uFEFF1.2.3.4/"`): `url.bs:1140` checks
+   `domain` (after `utf8DecodeWithoutBOM`) instead of `input` (`url-patch` checks `input`), so
+   `hostParser_unmodified` and `basicURLParser_unmodified` accept non-ASCII BOM inputs with zero
+   validation errors even though no `#host-writing` / `#url-writing` derivation exists.
+2. Unmodified `#url-writing` missing `base ≠ null` guard (`url/url.bs:2107-2133`): `""`, `"#frag"`,
+   and `"/a"` satisfy `ValidURLDerivation_unmodified uts none`, yet `basicURLParser_unmodified` fails
+   with `.missingSchemeNonRelativeURL` (and patched `ValidURLDerivation uts none` rejects them).
+3. Empty opaque host (`""` with `isOpaque = true`): `hostParser` returns `some .empty` with zero
+   validation errors, whereas `ValidOpaqueHostDerivation` requires non-empty (`1*`) opaque hosts.
+4. `#url-representation` missing `file` non-empty path invariant: `{ scheme := "file",
+   host := some .empty, path := .list [] }` satisfies `URLInvariant`, yet violates
+   `BaseURLInvariant` and `file slash state`'s `base.path[0]` assumption (`url/url.bs:2858`).
+-/
+
+namespace URL
+
+private theorem mem_intercalate_elem {α : Type} (sep : α) (xs : List (List α)) (a : α) :
+    a ∈ List.intercalate [sep] xs → (∃ seg ∈ xs, a ∈ seg) ∨ a = sep := by
+  induction xs with
+  | nil => simp [List.intercalate]
+  | cons x rest ih =>
+      cases rest with
+      | nil =>
+          simp only [List.intercalate_singleton]
+          intro ha; exact Or.inl ⟨x, List.mem_cons_self, ha⟩
+      | cons y ys =>
+          have hcons : List.intercalate [sep] (x :: y :: ys) =
+              x ++ [sep] ++ List.intercalate [sep] (y :: ys) :=
+            List.intercalate_cons_of_ne_nil (List.cons_ne_nil y ys)
+          rw [hcons]
+          simp only [List.mem_append, List.mem_singleton]
+          rintro ((hx | rfl) | hr)
+          · exact Or.inl ⟨x, List.mem_cons_self, hx⟩
+          · exact Or.inr rfl
+          · rcases ih hr with ⟨seg, hseg, ha⟩ | rfl
+            · exact Or.inl ⟨seg, List.mem_cons_of_mem _ hseg, ha⟩
+            · exact Or.inr rfl
+
+private def stripLeadingBOM : List Char → List Char
+  | '\uFEFF' :: rest => stripLeadingBOM rest
+  | cs => cs
+
+private theorem isASCII_ne_bom {c : Char} (h : isASCII c = true) : c ≠ '\uFEFF' := by
+  intro heq; subst heq; revert h; decide
+
+private theorem stripLeadingBOM_ascii {cs : List Char} (h : cs.all isASCII = true) :
+    stripLeadingBOM cs = cs := by
+  cases cs with
+  | nil => rfl
+  | cons c rest =>
+      simp only [List.all_cons, Bool.and_eq_true] at h
+      have hnb : c ≠ '\uFEFF' := isASCII_ne_bom h.1
+      unfold stripLeadingBOM
+      split
+      · next heq => cases heq; exact False.elim (hnb rfl)
+      · rfl
+
+private theorem isValidIPv4PartList_chars {cs : List Char} (h : isValidIPv4PartList cs = true) :
+    ∀ c ∈ cs, isASCII c = true ∧ isForbiddenDomainCP c = false ∧ isURLHostDelimiter c = false ∧
+      asciiLowerChar c = c := by
+  simp only [isValidIPv4PartList, Bool.and_eq_true, List.all_eq_true] at h
+  intro c hc
+  have hd : isASCIIDigit c = true := h.1.1.2 c hc
+  have hlt : 0x30 ≤ c.toNat ∧ c.toNat ≤ 0x39 := by
+    simpa [isASCIIDigit, Bool.and_eq_true, decide_eq_true_eq] using hd
+  have h1 : isASCII c = true := by simp only [isASCII, decide_eq_true_eq]; omega
+  have htable : ∀ k : Nat, k < 10 →
+      let ch := Char.ofNat (0x30 + k)
+      isForbiddenDomainCP ch = false ∧ isURLHostDelimiter ch = false ∧ asciiLowerChar ch = ch := by
+    intro k hk
+    match k with
+    | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 => decide
+    | _ + 10 => omega
+  have hce : Char.ofNat (0x30 + (c.toNat - 0x30)) = c := Char.toNat_inj.mp (by
+    rw [char_ofNat_toNat_lt (Or.inl (by omega))]; omega)
+  have hp := htable (c.toNat - 0x30) (by omega)
+  rw [hce] at hp
+  exact ⟨h1, hp⟩
+
+private theorem isValidIPv4String_props {s : String} (h : isValidIPv4String s = true) :
+    s ≠ "" ∧ isASCIIString s = true ∧
+      (∀ c ∈ s.toList, isForbiddenDomainCP c = false ∧ isURLHostDelimiter c = false) ∧
+      asciiLowercase s = s := by
+  simp only [isValidIPv4String, Bool.and_eq_true, List.all_eq_true] at h
+  have hlen : (splitOnChar '.' s.toList).length = 4 := eq_of_beq h.1
+  have hne : s ≠ "" := by
+    intro heq; subst heq; revert hlen; decide
+  have hall : ∀ c ∈ s.toList,
+      isASCII c = true ∧ isForbiddenDomainCP c = false ∧ isURLHostDelimiter c = false ∧
+        asciiLowerChar c = c := by
+    intro c hc
+    have hmem : c ∈ List.intercalate ['.'] (splitOnChar '.' s.toList) := by
+      rw [splitOnChar_intercalate '.' s.toList]; exact hc
+    rcases mem_intercalate_elem '.' (splitOnChar '.' s.toList) c hmem with ⟨seg, hseg, hcseg⟩ | rfl
+    · exact isValidIPv4PartList_chars (h.2 seg hseg) c hcseg
+    · decide
+  refine ⟨hne, ?_, fun c hc => ⟨(hall c hc).2.1, (hall c hc).2.2.1⟩, ?_⟩
+  · simp only [isASCIIString, List.all_eq_true]
+    exact fun c hc => (hall c hc).1
+  · apply String.ext
+    simp only [asciiLowercase, String.toList_ofList]
+    suffices ∀ cs : List Char, (∀ c ∈ cs, asciiLowerChar c = c) → cs.map asciiLowerChar = cs from
+      this s.toList (fun c hc => (hall c hc).2.2.2)
+    intro cs hcs
+    induction cs with
+    | nil => rfl
+    | cons x xs ih =>
+        simp only [List.map_cons, hcs x List.mem_cons_self,
+          ih (fun z hz => hcs z (List.mem_cons_of_mem _ hz))]
+
+private theorem asciiLowerChar_props {c : Char}
+    (ha : isASCII c = true) (hf : isForbiddenDomainCP c = false) (hd : isURLHostDelimiter c = false) :
+    isASCII (asciiLowerChar c) = true ∧
+      isForbiddenDomainCP (asciiLowerChar c) = false ∧
+      isURLHostDelimiter (asciiLowerChar c) = false := by
+  unfold asciiLowerChar
+  split
+  · next hu =>
+    simp only [isASCIIUpperAlpha, Bool.and_eq_true, decide_eq_true_eq] at hu
+    have htable : ∀ k : Nat, k < 26 →
+        let ch := Char.ofNat (0x61 + k)
+        isASCII ch = true ∧ isForbiddenDomainCP ch = false ∧ isURLHostDelimiter ch = false := by
+      intro k hk
+      match k with
+      | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+      | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 => decide
+      | _ + 26 => omega
+    have hce : Char.ofNat (0x61 + (c.toNat - 0x41)) = Char.ofNat (c.toNat + 32) := by
+      congr 1; omega
+    have hp := htable (c.toNat - 0x41) (by omega)
+    rw [hce] at hp
+    exact hp
+  · exact ⟨ha, hf, hd⟩
+
+/-- Concrete `UTS46` witness demonstrating satisfiability of the 6 `UTS46` axioms. -/
+def counterexampleUTS46 : UTS46 where
+  toASCII s _ :=
+    let s' := String.ofList (stripLeadingBOM s.toList)
+    if s' != "" && isASCIIString s' &&
+        s'.toList.all (fun c => !isForbiddenDomainCP c && !isURLHostDelimiter c) then
+      some (asciiLowercase s')
+    else none
+  strict_valid s r h := by
+    dsimp only at h
+    split at h
+    · next hc =>
+      simp only [Option.some.injEq] at h
+      subst h
+      simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, isASCIIString, String.toList_ofList,
+        List.all_eq_true, Bool.not_eq_true'] at hc
+      refine ⟨?_, ?_, ?_⟩
+      · intro hnil
+        apply hc.1.1
+        apply String.ext
+        simpa [asciiLowercase] using congrArg String.toList hnil
+      · simp only [isASCIIString, asciiLowercase, String.toList_ofList, List.all_map, List.all_eq_true]
+        intro c hc'
+        exact (asciiLowerChar_props (hc.1.2 c hc') (hc.2 c hc').1 (hc.2 c hc').2).1
+      · simp only [asciiLowercase, String.toList_ofList, List.mem_map]
+        rintro c ⟨orig, ho, rfl⟩
+        exact (asciiLowerChar_props (hc.1.2 orig ho) (hc.2 orig ho).1 (hc.2 orig ho).2).2.1
+    · cases h
+  strict_ascii_eq_lower s r hasc h := by
+    dsimp only at h
+    split at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      simp only [isASCIIString] at hasc
+      rw [stripLeadingBOM_ascii hasc, String.ofList_toList]
+    · cases h
+  strict_implies_relaxed s r _ h := h
+  strict_ipv4 s hipv4 := by
+    rcases isValidIPv4String_props hipv4 with ⟨hne, hasc, hch, hlow⟩
+    have hsb : stripLeadingBOM s.toList = s.toList := by
+      simp only [isASCIIString] at hasc
+      exact stripLeadingBOM_ascii hasc
+    have hcond : (String.ofList (stripLeadingBOM s.toList) != "" &&
+        isASCIIString (String.ofList (stripLeadingBOM s.toList)) &&
+        (String.ofList (stripLeadingBOM s.toList)).toList.all
+          (fun c => !isForbiddenDomainCP c && !isURLHostDelimiter c)) = true := by
+      rw [hsb, String.ofList_toList]
+      simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, hasc, List.all_eq_true, Bool.not_eq_true']
+      exact ⟨⟨hne, trivial⟩, fun c hc => hch c hc⟩
+    dsimp only
+    simp only [hcond, ↓reduceIte]
+    rw [hsb, String.ofList_toList, hlow]
+  strict_no_delimiters s r h := by
+    intro c hc
+    dsimp only at h
+    split at h
+    · next hcnd =>
+      clear h
+      simp only [Bool.and_eq_true, String.toList_ofList, List.all_eq_true, Bool.not_eq_true'] at hcnd
+      suffices ∀ cs, (∀ x ∈ stripLeadingBOM cs, isURLHostDelimiter x = false) →
+          ∀ x ∈ cs, isURLHostDelimiter x = false by
+        exact this s.toList (fun x hx => (hcnd.2 x hx).2) c hc
+      intro cs hsb x hx
+      induction cs with
+      | nil => cases hx
+      | cons y ys ih =>
+          rcases List.mem_cons.mp hx with rfl | hx'
+          · by_cases hy : x = '\uFEFF'
+            · subst hy; decide
+            · apply hsb
+              have : stripLeadingBOM (x :: ys) = x :: ys := by
+                unfold stripLeadingBOM; split
+                · next heq => cases heq; exact False.elim (hy rfl)
+                · rfl
+              rw [this]; exact List.mem_cons_self
+          · by_cases hy : y = '\uFEFF'
+            · subst hy
+              apply ih (fun z hz => hsb z hz) hx'
+            · apply hsb
+              have : stripLeadingBOM (y :: ys) = y :: ys := by
+                unfold stripLeadingBOM; split
+                · next heq => cases heq; exact False.elim (hy rfl)
+                · rfl
+              rw [this]; exact List.mem_cons_of_mem _ hx'
+    · cases h
+  leading_bom_ignored s b := by
+    simp only [String.toList_append]
+    have hbom : stripLeadingBOM (("\uFEFF").toList ++ s.toList) = stripLeadingBOM s.toList := by
+      have : ("\uFEFF").toList = ['\uFEFF'] := rfl
+      rw [this, List.singleton_append]
+      rfl
+    rw [hbom]
+
+theorem uts46_satisfiable : Nonempty UTS46 := ⟨counterexampleUTS46⟩
+
+/-! ## Counterexample 1: BOM-Stripped IPv4 (`\uFEFF1.2.3.4`) -/
+
+private theorem validIPv4_chars_valid (v4 : ValidIPv4Derivation) (c : Char)
+    (hc : c ∈ v4.render.toList) :
+    (0x30 ≤ c.toNat ∧ c.toNat ≤ 0x39) ∨ c = '.' := by
+  have hmem : c ∈ List.intercalate ['.'] [v4.p1.chars, v4.p2.chars, v4.p3.chars, v4.p4.chars] := by
+    simpa [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList] using hc
+  rcases mem_intercalate_elem '.' [v4.p1.chars, v4.p2.chars, v4.p3.chars, v4.p4.chars] c hmem with
+    ⟨seg, hseg, hcseg⟩ | rfl
+  · have hpart : isValidIPv4PartList seg = true := by
+      rcases List.mem_cons.mp hseg with rfl | hseg
+      · exact v4.p1.valid
+      · rcases List.mem_cons.mp hseg with rfl | hseg
+        · exact v4.p2.valid
+        · rcases List.mem_cons.mp hseg with rfl | hseg
+          · exact v4.p3.valid
+          · rcases List.mem_cons.mp hseg with rfl | hseg
+            · exact v4.p4.valid
+            · cases hseg
+    simp only [isValidIPv4PartList, Bool.and_eq_true, List.all_eq_true] at hpart
+    left
+    simpa [isASCIIDigit, Bool.and_eq_true, decide_eq_true_eq] using hpart.1.1.2 c hcseg
+  · right; rfl
+
+/-- No patched `#host-writing` derivation exists for `"\uFEFF1.2.3.4"`, for ANY `UTS46`. -/
+theorem no_valid_host_bom_ipv4 (uts : UTS46) :
+    ¬ ∃ d : ValidHostDerivation uts, renderHost d = "\uFEFF1.2.3.4" := by
+  rintro ⟨d, hd⟩
+  cases d with
+  | ipv6 ps =>
+      have : ("\uFEFF1.2.3.4").toList.head? = some '[' := by
+        rw [← hd]; simp [renderHost, ValidIPv6Derivation.render]
+      revert this; decide
+  | ipv4 v4 =>
+      have hhead : '\uFEFF' ∈ (@renderHost uts (.ipv4 v4)).toList := by
+        rw [hd]; decide
+      have hasc : isASCII '\uFEFF' = true := by
+        simp only [renderHost] at hhead
+        rcases validIPv4_chars_valid v4 '\uFEFF' hhead with ⟨_, hdec⟩ | hdot
+        · simp only [isASCII, decide_eq_true_eq]; exact Nat.le_trans hdec (by decide)
+        · cases hdot
+      revert hasc; decide
+  | domain dom =>
+      simp only [renderHost] at hd
+      have hbom : dom.raw = "\uFEFF" ++ "1.2.3.4" := hd
+      have hta := dom.strictValid
+      rw [hbom, uts.leading_bom_ignored] at hta
+      have h1234 : uts.toASCII "1.2.3.4" true = some "1.2.3.4" := uts.strict_ipv4 "1.2.3.4" (by decide)
+      rw [h1234] at hta
+      simp only [Option.some.injEq] at hta
+      have hbad : endsInNumber "1.2.3.4" = false := by
+        rw [hta]
+        exact dom.noEndsInNumber
+      revert hbad; decide
+
+/-- Counterexample 1a: For EVERY `UTS46`, `hostParser_unmodified` accepts `"\uFEFF1.2.3.4"` with
+zero validation errors, whereas `hostParser_patched` records `.ipv4NonASCIIInput` and no
+`ValidHostDerivation` exists. -/
+theorem hostParser_bom_ipv4_counterexample (uts : UTS46) :
+    hostParser_unmodified uts "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), []⟩ ∧
+    hostParser_patched uts "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
+    ¬ ∃ d : ValidHostDerivation uts, renderHost d = "\uFEFF1.2.3.4" := by
+  have hpct : hasPercentEncodedByte "\uFEFF1.2.3.4" = false := by decide
+  have hdec : utf8DecodeWithoutBOM (percentDecodeString "\uFEFF1.2.3.4") = "1.2.3.4" := by
+    rw [utf8DecodeWithoutBOM_percentDecode_of_no_pct hpct]
+    rfl
+  have hend : endsInNumber "1.2.3.4" = true := by decide
+  have hasc1 : isASCIIString "1.2.3.4" = true := by decide
+  have hasc2 : isASCIIString "\uFEFF1.2.3.4" = false := by decide
+  have hlow : asciiLowercase "1.2.3.4" = "1.2.3.4" := by decide
+  have hnf : ("1.2.3.4").toList.any isForbiddenDomainCP = false := by decide
+  have hv4 : ipv4Parser "1.2.3.4" = ⟨some 0x01020304, []⟩ := by decide
+  have h1234 : uts.toASCII "1.2.3.4" true = some "1.2.3.4" := uts.strict_ipv4 "1.2.3.4" (by decide)
+  have hdom : domainParser uts "1.2.3.4" false = ⟨some "1.2.3.4", []⟩ := by
+    rw [domainParser_eq]
+    dsimp only
+    rw [h1234]
+    simp only [Option.isNone_some, Bool.false_eq_true, ↓reduceIte, hasc1, hlow, hnf, Bool.or_false]
+    decide
+  have hbomList : ("\uFEFF1.2.3.4").toList = ['\uFEFF', '1', '.', '2', '.', '3', '.', '4'] := rfl
+  refine ⟨?_, ?_, no_valid_host_bom_ipv4 uts⟩
+  · rw [hostParser_unmodified, hostParser_eq, hbomList]
+    simp [hpct, hdec, hdom, hend, hasc1, hv4]
+  · rw [hostParser_patched, hostParser_eq, hbomList]
+    simp [hpct, hdec, hdom, hend, hasc2, hv4]
+
+private theorem nonIPv6Host_no_auth_delims {uts : UTS46}
+    (h : ValidHostDerivation uts) (hn6 : ∀ ps, h ≠ .ipv6 ps) :
+    ∀ c ∈ (renderHost h).toList, c ≠ '/' ∧ c ≠ ':' ∧ c ≠ '?' ∧ c ≠ '#' := by
+  intro c hc
+  cases h with
+  | ipv6 ps => exact False.elim (hn6 ps rfl)
+  | domain dom =>
+      simp only [renderHost] at hc
+      have hd := uts.strict_no_delimiters dom.raw _ dom.strictValid c hc
+      simp only [isURLHostDelimiter, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hd
+      exact ⟨hd.1.1.1.1.1.1.1.1.2, hd.1.1.1.1.1.1.1.2, hd.1.1.1.1.1.1.2, hd.1.1.1.1.1.1.1.1.1.2⟩
+  | ipv4 v4 =>
+      simp only [renderHost] at hc
+      rcases validIPv4_chars_valid v4 c hc with ⟨h1, h2⟩ | rfl
+      · have hne_s : c ≠ '/' := fun he => by subst he; revert h1; decide
+        have hne_c : c ≠ ':' := fun he => by subst he; revert h2; decide
+        have hne_q : c ≠ '?' := fun he => by subst he; revert h2; decide
+        have hne_h : c ≠ '#' := fun he => by subst he; revert h1; decide
+        exact ⟨hne_s, hne_c, hne_q, hne_h⟩
+      · decide
+
+private theorem scanSchemePrefixList_exact (pre tail : List Char)
+    (hpre : ∃ c0 rest, pre = c0 :: rest ∧ isASCIIAlpha c0 = true ∧ ∀ x ∈ rest, isSchemeContChar x = true) :
+    scanSchemePrefixList (pre ++ ':' :: tail) =
+      some (String.ofList (pre.map asciiLowerChar), tail) := by
+  rcases hpre with ⟨c0, rest, rfl, hc0, hrest⟩
+  have hsp : splitFirstChar (fun c => !isSchemeContChar c) (rest ++ ':' :: tail) =
+      (rest, some (':', tail)) := by
+    apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
+    refine ⟨rfl, by decide, fun x hx => ?_⟩
+    simp [hrest x hx]
+  simp only [List.cons_append, scanSchemePrefixList, hc0, ↓reduceIte, hsp]
+
+private theorem validURLScheme_chars_split (s : ValidURLScheme) (tail : List Char) :
+    scanSchemePrefixList (s.raw.toList ++ ':' :: tail) = some (s.lower, tail) := by
+  have hvalid := s.valid
+  cases hcs : s.raw.toList with
+  | nil => simp [isURLSchemeString, hcs] at hvalid
+  | cons c0 rest =>
+      simp only [isURLSchemeString, hcs, Bool.and_eq_true, List.all_eq_true] at hvalid
+      have hres := scanSchemePrefixList_exact (c0 :: rest) tail ⟨c0, rest, rfl, hvalid.1, hvalid.2⟩
+      rw [← hcs] at hres
+      simpa [ValidURLScheme.lower, asciiLowercase, hcs] using hres
+
+/-- Counterexample 1b: For EVERY `UTS46` and `QueryEncoder`, full URL `"https://\uFEFF1.2.3.4/"`
+parses with zero errors in `basicURLParser_unmodified`, whereas `basicURLParser_patched` records
+`.ipv4NonASCIIInput` and no `ValidURLDerivation uts none` exists for it. -/
+theorem urlParser_bom_ipv4_counterexample (uts : UTS46) (enc : QueryEncoder) :
+    let expected : URLRecord := { scheme := "https", host := some (.ipv4 0x01020304), path := .list [""] }
+    basicURLParser_unmodified uts enc "https://\uFEFF1.2.3.4/" none = ⟨some expected, []⟩ ∧
+    basicURLParser_patched uts enc "https://\uFEFF1.2.3.4/" none = ⟨some expected, [.ipv4NonASCIIInput]⟩ ∧
+    ¬ ∃ d : ValidURLDerivation uts none, renderURLGrammar d = "https://\uFEFF1.2.3.4/" := by
+  rcases hostParser_bom_ipv4_counterexample uts with ⟨hunm, hpat, hnohost⟩
+  have hpre : preprocessInputList ("https://\uFEFF1.2.3.4/").toList =
+      (("https://\uFEFF1.2.3.4/").toList, []) := by decide
+  have hscan : scanSchemePrefixList ("https://\uFEFF1.2.3.4/").toList =
+      some ("https", ['/', '/', '\uFEFF', '1', '.', '2', '.', '3', '.', '4', '/']) := by decide
+  have hemp_low : asciiLowercase "" = "" := by decide
+  have hsp_https : isSpecialScheme "https" = true := by decide
+  have hdd_emp : isDoubleDotSegment "" = false := by decide
+  have hsd_emp : isSingleDotSegment "" = false := by decide
+  refine ⟨?_, ?_, ?_⟩
+  · rw [basicURLParser_unmodified_eq_phasedParser]
+    unfold phasedParser_unmodified phasedParserWith
+    rw [hpre]; dsimp only; rw [hscan]; dsimp only
+    simp [URLRecord.isSpecial, hsp_https, phaseIgnoreSlashesAuthority,
+      stripLeadingIgnoreSlashes, phaseAuthority, splitFirstChar, isAuthDelim, splitLastChar,
+      phaseHostPort, splitHostPort, show String.ofList ['\uFEFF', '1', '.', '2', '.', '3', '.', '4'] = "\uFEFF1.2.3.4" from rfl,
+      hunm, phasePathStart, phasePath, phasePathBody, applyPathSegment,
+      hdd_emp, hsd_emp, appendPathSegment]
+  · rw [basicURLParser_patched_eq_phasedParser]
+    unfold phasedParser_patched phasedParserWith
+    rw [hpre]; dsimp only; rw [hscan]; dsimp only
+    simp [URLRecord.isSpecial, hsp_https, phaseIgnoreSlashesAuthority,
+      stripLeadingIgnoreSlashes, phaseAuthority, splitFirstChar, isAuthDelim, splitLastChar,
+      phaseHostPort, splitHostPort, show String.ofList ['\uFEFF', '1', '.', '2', '.', '3', '.', '4'] = "\uFEFF1.2.3.4" from rfl,
+      hpat, phasePathStart, phasePath, phasePathBody, applyPathSegment,
+      hdd_emp, hsd_emp, appendPathSegment]
+  · rintro ⟨d, hd⟩
+    cases d with
+    | relative rel =>
+        cases rel with
+        | opaqueBaseFrag _ hb _ _ => cases hb
+        | nonOpaque hbase _ _ _ => cases hbase.1
+    | absolute abs f? =>
+        have hlist : (@renderURLGrammar uts none (.absolute abs f?)).toList = ("https://\uFEFF1.2.3.4/").toList :=
+          congrArg String.toList hd
+        cases abs with
+        | file s hf body q? =>
+            have hcs : (@renderURLGrammar uts none (.absolute (.file s hf body q?) f?)).toList =
+                s.raw.toList ++ ':' :: (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList := by
+              simp [renderURLGrammar, ValidAbsoluteURL.render, String.toList_append]
+            rw [hcs] at hlist
+            have hs1 := validURLScheme_chars_split s
+                (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList
+            rw [hlist, hscan] at hs1
+            have hs_eq : s.lower = "https" := by
+              injection hs1 with hs'; exact (Prod.mk.inj hs').1.symm
+            have hkf := hf
+            simp only [ValidURLScheme.kind, hs_eq] at hkf
+            revert hkf; decide
+        | nonSpecial s hnsp body q? =>
+            have hcs : (@renderURLGrammar uts none (.absolute (.nonSpecial s hnsp body q?) f?)).toList =
+                s.raw.toList ++ ':' :: (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList := by
+              simp [renderURLGrammar, ValidAbsoluteURL.render, String.toList_append]
+            rw [hcs] at hlist
+            have hs1 := validURLScheme_chars_split s
+                (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList
+            rw [hlist, hscan] at hs1
+            have hs_eq : s.lower = "https" := by
+              injection hs1 with hs'; exact (Prod.mk.inj hs').1.symm
+            have hkn := hnsp
+            simp [ValidURLScheme.kind, hs_eq, hsp_https] at hkn
+        | special s hsp sr q? =>
+            have hcs : (@renderURLGrammar uts none (.absolute (.special s hsp sr q?) f?)).toList =
+                s.raw.toList ++ ':' :: ('/' :: '/' :: (renderHost sr.host).toList ++
+                  ((sr.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+                    (sr.path?.map (·.render) |>.getD "") ++
+                    (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                    (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList) := by
+              simp [renderURLGrammar, ValidAbsoluteURL.render, ValidSchemeRelativeSpecial.render,
+                String.toList_append]
+            rw [hcs] at hlist
+            have hs1 := validURLScheme_chars_split s
+                ('/' :: '/' :: (renderHost sr.host).toList ++
+                  ((sr.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+                    (sr.path?.map (·.render) |>.getD "") ++
+                    (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                    (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList)
+            rw [hlist, hscan] at hs1
+            have hcons := (Prod.mk.inj (Option.some.inj hs1)).2
+            have htail : (renderHost sr.host).toList ++
+                ((sr.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+                  (sr.path?.map (·.render) |>.getD "") ++
+                  (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList =
+                ['\uFEFF', '1', '.', '2', '.', '3', '.', '4', '/'] := by
+              have hcons' := hcons.symm
+              exact List.cons.inj (List.cons.inj hcons').2 |>.2
+            have hn6 : ∀ ps, sr.host ≠ .ipv6 ps := by
+              rintro ps heq
+              rw [heq] at htail
+              simp [renderHost, String.toList_append] at htail
+            have hno := nonIPv6Host_no_auth_delims sr.host hn6
+            have hsplit : splitFirstChar (fun c => c == '/' || c == ':' || c == '?' || c == '#')
+                ['\uFEFF', '1', '.', '2', '.', '3', '.', '4', '/'] =
+                (['\uFEFF', '1', '.', '2', '.', '3', '.', '4'], some ('/', [])) := by decide
+            have hsuf :
+                ((sr.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+                  (sr.path?.map (·.render) |>.getD "") ++
+                  (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")) = "" ∨
+                ∃ d rem, ((sr.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+                  (sr.path?.map (·.render) |>.getD "") ++
+                  (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                  (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList = d :: rem ∧
+                  (d = ':' ∨ d = '/' ∨ d = '?' ∨ d = '#') := by
+              have hcol : ":".toList = [':'] := rfl
+              have hqm : "?".toList = ['?'] := rfl
+              have hha : "#".toList = ['#'] := rfl
+              cases sr.port? with
+              | some p =>
+                  right
+                  cases hs : ((":" ++ p.raw) ++ (sr.path?.map (·.render) |>.getD "") ++
+                      (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                      (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList with
+                  | nil =>
+                      simp [String.toList_append, hcol] at hs
+                  | cons d rem =>
+                      have h1 := hs
+                      simp [String.toList_append, hcol] at h1
+                      exact ⟨d, rem, hs, Or.inl h1.1.symm⟩
+              | none =>
+                  cases sr.path? with
+                  | some pa =>
+                      right
+                      cases hs : ("" ++ pa.render ++
+                          (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+                          (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList with
+                      | nil =>
+                          simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList,
+                            String.toList_append] at hs
+                      | cons d rem =>
+                          have h1 := hs
+                          simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList,
+                            String.toList_append] at h1
+                          exact ⟨d, rem, hs, Or.inr (Or.inl h1.1.symm)⟩
+                  | none =>
+                      cases q? with
+                      | some q =>
+                          right
+                          cases hs : (("" ++ "") ++ ("?" ++ q.render) ++
+                              (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList with
+                          | nil =>
+                              simp [String.toList_append, hqm] at hs
+                          | cons d rem =>
+                              have h1 := hs
+                              simp [String.toList_append, hqm] at h1
+                              exact ⟨d, rem, hs, Or.inr (Or.inr (Or.inl h1.1.symm))⟩
+                      | none =>
+                          cases f? with
+                          | some f =>
+                              right
+                              cases hs : (("" ++ "" ++ "") ++ ("#" ++ f.render)).toList with
+                              | nil =>
+                                  simp [String.toList_append, hha] at hs
+                              | cons d rem =>
+                                  have h1 := hs
+                                  simp [String.toList_append, hha] at h1
+                                  exact ⟨d, rem, hs, Or.inr (Or.inr (Or.inr h1.1.symm))⟩
+                          | none => left; simp
+            rcases hsuf with hemp | ⟨d, rem, hrem, hd_del⟩
+            · rw [hemp] at htail
+              simp only [String.toList_empty, List.append_nil] at htail
+              have hmem : '/' ∈ (renderHost sr.host).toList := by rw [htail]; decide
+              exact (hno '/' hmem).1 rfl
+            · rw [hrem] at htail
+              have hsp1 : splitFirstChar (fun c => c == '/' || c == ':' || c == '?' || c == '#')
+                  ((renderHost sr.host).toList ++ d :: rem) =
+                  ((renderHost sr.host).toList, some (d, rem)) := by
+                apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
+                refine ⟨rfl, ?_, fun x hx => ?_⟩
+                · rcases hd_del with rfl | rfl | rfl | rfl <;> decide
+                · rcases hno x hx with ⟨h1, h2, h3, h4⟩
+                  simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
+                  exact ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
+              rw [htail, hsplit] at hsp1
+              have hfst : (renderHost sr.host).toList = ['\uFEFF', '1', '.', '2', '.', '3', '.', '4'] :=
+                (congrArg Prod.fst hsp1).symm
+              exact hnohost ⟨sr.host, String.ext hfst⟩
+
+/-! ## Counterexample 2: Unmodified `#url-writing` with `base = none` -/
+
+private def emptyPathSegment : ValidURLPathSegment :=
+  ⟨[], fun _ h => by cases h⟩
+
+private def charPathSegment (c : Char) (hc : isURLCodePoint c = true) (hns : c ≠ '/') (hnq : c ≠ '?') :
+    ValidURLPathSegment :=
+  ⟨[.cp c], fun u hu => by
+    simp only [List.mem_singleton] at hu
+    subst hu
+    simp [URLUnit.valid, hc, hns, hnq]⟩
+
+private def makeUnmodifiedRelative (uts : UTS46) (body : ValidRelativeBody uts none)
+    (f? : Option ValidURLFragment) : ValidURLDerivation_unmodified uts none :=
+  .relative (.nonOpaque (fun _ h => by cases h) body none f?)
+
+/-- Counterexample 2: `""`, `"#frag"`, and `"/a"` satisfy `ValidURLDerivation_unmodified uts none`,
+yet `basicURLParser_unmodified` fails with `.missingSchemeNonRelativeURL` and patched
+`ValidURLDerivation uts none` rejects them. -/
+theorem unmodified_grammar_no_base_counterexample (uts : UTS46) (enc : QueryEncoder) :
+    (∃ d₁ d₂ d₃ : ValidURLDerivation_unmodified uts none,
+      renderURLGrammar_unmodified d₁ = "" ∧
+      renderURLGrammar_unmodified d₂ = "#frag" ∧
+      renderURLGrammar_unmodified d₃ = "/a") ∧
+    basicURLParser_unmodified uts enc "" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
+    basicURLParser_unmodified uts enc "#frag" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
+    basicURLParser_unmodified uts enc "/a" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
+    (¬ ∃ d : ValidURLDerivation uts none, renderURLGrammar d = "") ∧
+    (¬ ∃ d : ValidURLDerivation uts none, renderURLGrammar d = "#frag") ∧
+    (¬ ∃ d : ValidURLDerivation uts none, renderURLGrammar d = "/a") := by
+  let prEmpty : ValidPathRelativeSchemeLess :=
+    { path := ⟨[emptyPathSegment], by simp, trivial⟩
+      noSchemePrefix := by decide }
+  let d₁ : ValidURLDerivation_unmodified uts none :=
+    makeUnmodifiedRelative uts (.pathRelativeSchemeLess prEmpty) none
+  let fragUnits : ValidURLFragment :=
+    ⟨[.cp 'f', .cp 'r', .cp 'a', .cp 'g'], fun u hu => by
+      rcases List.mem_cons.mp hu with rfl | hu
+      · decide
+      · rcases List.mem_cons.mp hu with rfl | hu
+        · decide
+        · rcases List.mem_cons.mp hu with rfl | hu
+          · decide
+          · rcases List.mem_cons.mp hu with rfl | hu
+            · decide
+            · cases hu⟩
+  let d₂ : ValidURLDerivation_unmodified uts none :=
+    makeUnmodifiedRelative uts (.pathRelativeSchemeLess prEmpty) (some fragUnits)
+  let segA : ValidURLPathSegment := charPathSegment 'a' (by decide) (by decide) (by decide)
+  let paA : ValidPathAbsoluteNonAuthority :=
+    { path := ⟨[segA], by simp⟩, notDoubleSlash := trivial }
+  let d₃ : ValidURLDerivation_unmodified uts none :=
+    makeUnmodifiedRelative uts (.pathAbsoluteNonAuth paA) none
+  have hr₁ : renderURLGrammar_unmodified d₁ = "" := rfl
+  have hr₂ : renderURLGrammar_unmodified d₂ = "#frag" := rfl
+  have hr₃ : renderURLGrammar_unmodified d₃ = "/a" := rfl
+  have hpre₁ : preprocessInputList ("").toList = ([], []) := by decide
+  have hpre₂ : preprocessInputList ("#frag").toList = (['#', 'f', 'r', 'a', 'g'], []) := by decide
+  have hpre₃ : preprocessInputList ("/a").toList = (['/', 'a'], []) := by decide
+  have hp₁ : basicURLParser_unmodified uts enc "" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ := by
+    rw [basicURLParser_unmodified_eq_phasedParser]
+    unfold phasedParser_unmodified phasedParserWith
+    rw [hpre₁]; dsimp only
+    simp [scanSchemePrefixList, phaseNoScheme]
+  have hp₂ : basicURLParser_unmodified uts enc "#frag" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ := by
+    rw [basicURLParser_unmodified_eq_phasedParser]
+    unfold phasedParser_unmodified phasedParserWith
+    rw [hpre₂]; dsimp only
+    simp [scanSchemePrefixList, isASCIIAlpha, isASCIIUpperAlpha, isASCIILowerAlpha, phaseNoScheme]
+  have hp₃ : basicURLParser_unmodified uts enc "/a" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ := by
+    rw [basicURLParser_unmodified_eq_phasedParser]
+    unfold phasedParser_unmodified phasedParserWith
+    rw [hpre₃]; dsimp only
+    simp [scanSchemePrefixList, isASCIIAlpha, isASCIIUpperAlpha, isASCIILowerAlpha, phaseNoScheme]
+  have hno_abs : ∀ (s : String), (s = "" ∨ s = "#frag" ∨ s = "/a") →
+      ¬ ∃ d : ValidURLDerivation uts none, renderURLGrammar d = s := by
+    intro s hs ⟨d, hd⟩
+    cases d with
+    | relative rel =>
+        cases rel with
+        | opaqueBaseFrag _ hb _ _ => cases hb
+        | nonOpaque hbase _ _ _ => cases hbase.1
+    | absolute abs f? =>
+        have hcolon : ':' ∈ s.toList := by
+          rw [← hd]
+          cases abs <;>
+            simp [renderURLGrammar, ValidAbsoluteURL.render, String.toList_append]
+        rcases hs with rfl | rfl | rfl <;> revert hcolon <;> decide
+  exact ⟨⟨d₁, d₂, d₃, hr₁, hr₂, hr₃⟩, hp₁, hp₂, hp₃,
+    hno_abs "" (Or.inl rfl), hno_abs "#frag" (Or.inr (Or.inl rfl)), hno_abs "/a" (Or.inr (Or.inr rfl))⟩
+
+/-! ## Counterexample 3: Empty Opaque Host (`""`, `isOpaque = true`) -/
+
+/-- Counterexample 3: `""` parses with `isOpaque = true` to `some .empty` with zero errors,
+whereas `ValidOpaqueHostDerivation` models the non-empty (`1*`) `#host-writing` grammar. -/
+theorem opaque_empty_host_counterexample (uts : UTS46) :
+    hostParser_unmodified uts "" true = ⟨some .empty, []⟩ ∧
+    hostParser_patched uts "" true = ⟨some .empty, []⟩ ∧
+    ¬ ∃ d : ValidOpaqueHostDerivation, renderOpaqueHost d = "" := by
+  refine ⟨?_, ?_, ?_⟩
+  · have hop_emp : opaqueHostParser "" = ⟨some .empty, []⟩ := by decide
+    rw [hostParser_unmodified, hostParser_eq]
+    simp [show ("" : String).toList = [] from rfl, hop_emp]
+  · have hop_emp : opaqueHostParser "" = ⟨some .empty, []⟩ := by decide
+    rw [hostParser_patched, hostParser_eq]
+    simp [show ("" : String).toList = [] from rfl, hop_emp]
+  · rintro ⟨d, hd⟩
+    cases d with
+    | units us hne _ =>
+        cases us with
+        | nil => exact absurd hne (by decide)
+        | cons u _ =>
+            cases u with
+            | cp c => simp [renderOpaqueHost, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
+            | pct h1 h2 => simp [renderOpaqueHost, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
+    | ipv6 v6 =>
+        have : "".toList.head? = some '[' := by rw [← hd]; simp [renderOpaqueHost]
+        revert this; decide
+
+/-! ## Counterexample 4: `#url-representation` Missing `file` Non-Empty Path Invariant -/
+
+/-- Counterexample 4: A `file` URL record with `path = .list []` satisfies `URLInvariant`,
+yet violates `BaseURLInvariant` and leaves `file slash state`'s `base.path[0]` undefined. -/
+theorem urlInvariant_file_empty_path_counterexample (uts : UTS46) (enc : QueryEncoder) :
+    let badFileBase : URLRecord := { scheme := "file", host := some .empty, path := .list [] }
+    URLInvariant badFileBase ∧
+    ¬ BaseURLInvariant badFileBase ∧
+    badFileBase.path = .list [] ∧
+    (basicURLParser_patched uts enc "file:/a" none).value.map (·.path) = some (.list ["a"]) := by
+  let badFileBase : URLRecord := { scheme := "file", host := some .empty, path := .list [] }
+  have hinv : URLInvariant badFileBase :=
+    { scheme_valid := ⟨by decide, by decide⟩
+      username_ascii := by decide
+      password_ascii := by decide
+      host_valid := Or.inl rfl
+      credentials_guard := fun _ => ⟨rfl, rfl⟩
+      port_guard := fun p hp => by cases hp
+      path_valid := fun s hs => by cases hs
+      query_ascii := fun q hq => by cases hq
+      fragment_ascii := fun f hf => by cases hf }
+  have hnbase : ¬ BaseURLInvariant badFileBase := by
+    rintro ⟨_, hf⟩
+    rcases hf rfl with ⟨segs, hpath, hne⟩
+    cases hpath
+    exact hne rfl
+  have hfa : (basicURLParser_patched uts enc "file:/a" none).value.map (·.path) = some (.list ["a"]) := by
+    rw [basicURLParser_patched_eq_phasedParser]
+    have hpre : preprocessInputList ("file:/a").toList = (("file:/a").toList, []) := by decide
+    have hscan : scanSchemePrefixList ("file:/a").toList = some ("file", ['/', 'a']) := by decide
+    have ha_c : String.ofList (utf8PercentEncodeCharList inPathEncodeSet 'a') = "a" := by
+      have : utf8PercentEncodeCharList inPathEncodeSet 'a' = ['a'] :=
+        utf8PercentEncodeChar_ascii_unencoded (by decide)
+          (by simp [inPathEncodeSet, evalEncodeSet, evalEncodeSetItem, encodeSetSpec])
+      rw [this]
+    have ha_dd : isDoubleDotSegment "a" = false := by decide
+    have ha_sd : isSingleDotSegment "a" = false := by decide
+    have ha_wd : isWindowsDriveLetter "a" = false := by decide
+    unfold phasedParser_patched phasedParserWith
+    rw [hpre]; dsimp only; rw [hscan]
+    simp [phaseFile, phaseFileSlash, phasePath, phasePathBody, applyPathSegment,
+      ha_c, ha_dd, ha_sd, ha_wd, appendPathSegment, splitFirstChar]
+  exact ⟨hinv, hnbase, rfl, hfa⟩
+
+end URL
