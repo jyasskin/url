@@ -1093,6 +1093,10 @@ leading zeros are not allowed. [[RFC5952]]
 <p class=note>This is not part of the definition of <a>valid host string</a> as it requires context
 to be distinguished.
 
+<p class=note>A <a>valid opaque-host string</a> excludes the empty string, matching an
+<a>opaque host</a> being non-empty; an <a>empty host</a> (the empty string) is instead handled by
+<a>opaque-host-and-port string</a>.
+
 
 <h3 id=host-parsing>Host parsing</h3>
 
@@ -1482,8 +1486,8 @@ actually doing that with the editors of this document first.
 
 <div algorithm>
 <p>The <dfn export id=concept-opaque-host-parser>opaque-host parser</dfn> takes a
-<a>scalar value string</a> <var>input</var>, and then runs these steps. They return failure or an
-<a for=/>opaque host</a>.
+<a>scalar value string</a> <var>input</var>, and then runs these steps. They return failure, an
+<a for=/>opaque host</a>, or an <a>empty host</a>.
 
 <ol>
  <li><p>If <var>input</var> contains a <a>forbidden host code point</a>,
@@ -2075,8 +2079,9 @@ if all of the following are true:
 
 <!-- http://tantek.com/2011/238/b1/many-ways-slice-url-name-pieces -->
 
-<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either a
-<a>relative-URL-with-fragment string</a> or an <a>absolute-URL-with-fragment string</a>.
+<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either an
+<a>absolute-URL-with-fragment string</a>, or, when a non-null <a>base URL</a> is given, a
+<a>relative-URL-with-fragment string</a>.
 
 <p>An
 <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be
@@ -2105,9 +2110,9 @@ followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), a
 [[RFC7595]]
 
 <p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn>
-must be U+0023 (#) followed by a <a>URL-fragment string</a>, if <a>base URL</a> has an
-<a for=url>opaque path</a>; otherwise, a <a>relative-URL string</a>, optionally followed by U+0023
-(#) and a <a>URL-fragment string</a>.
+requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
+<a>URL-fragment string</a>, if <a>base URL</a> has an <a for=url>opaque path</a>; otherwise, a
+<a>relative-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
 
 <p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be:
 
@@ -2160,12 +2165,12 @@ be "<code>//</code>", optionally followed by one of the following:
 </ul>
 
 <p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must be U+002F (/),
-followed by zero or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
+followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
 
 <p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a>
 that does not start with two U+002F (/) code points.
 
-<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be zero or more
+<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more
 <a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with
 U+002F (/).
 
@@ -2856,7 +2861,8 @@ and then runs these steps:
          <li>
           <p>If the <a lt="code point substring to the end of the string">code point substring</a>
           from <var>pointer</var> to the end of <var>input</var> does not
-          <a>start with a Windows drive letter</a> and <var>base</var>'s <a for=url>path</a>[0] is a
+          <a>start with a Windows drive letter</a>, <var>base</var>'s <a for=url>path</a>'s
+          <a for=list>size</a> is greater than 0, and <var>base</var>'s <a for=url>path</a>[0] is a
           <a>normalized Windows drive letter</a>, then <a for=list>append</a> <var>base</var>'s
           <a for=url>path</a>[0] to <var>url</var>'s <a for=url>path</a>.
 
