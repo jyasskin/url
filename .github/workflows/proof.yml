@@ -1,0 +1,59 @@
+name: Proof Verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Bikeshed
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install bikeshed
+          bikeshed update
+
+      - name: Install Lean toolchain
+        run: |
+          TOOLCHAIN=$(cat proofs/lean-toolchain)
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$TOOLCHAIN"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Lean spec from structured url.bs prose
+        run: |
+          python3 tools/prose_to_lean.py --input url.bs --output proofs/URL/Spec/Generated.lean
+
+      - name: Build Lean proofs and url_cli (strict zero-warning check)
+        run: |
+          set -o pipefail
+          lake --dir proofs build 2>&1 | tee /tmp/lake-build.log
+          if grep -E '^warning: URL/|^warning: Main\.lean|^warning: VerifyAxioms\.lean' /tmp/lake-build.log; then
+            echo "Unexpected Lean compiler warnings found."
+            exit 1
+          fi
+
+      - name: Verify axioms and disallow sorry/admit/native_decide
+        run: |
+          ! grep -rnE '\b(sorry|admit|native_decide)\b' proofs/URL/ proofs/Main.lean proofs/VerifyAxioms.lean
+          lake --dir proofs env lean proofs/VerifyAxioms.lean | tee /tmp/axioms.log
+          ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/axioms.log
+          lake --dir proofs env lean proofs/URL/Proofs/Examples.lean
+
+      - name: Offline Bikeshed build check
+        run: |
+          bikeshed -f --no-update --print plain spec url.bs /tmp/url-spec-check.html --md-Text-Macro="COMMIT-SHA LOCAL-COPY"
+
+      - name: Smoke test url_cli (and full WPT diff if parent suite is present)
+        run: |
+          echo '{"input":"https://example.com:80/a/../b?x=1#y","base":null}' | ./proofs/.lake/build/bin/url_cli
+          if [ -f ../scripts/run_wpt_diff.py ]; then
+            python3 ../scripts/run_wpt_diff.py --cli proofs/.lake/build/bin/url_cli --name prose-to-lean-uniform
+          fi

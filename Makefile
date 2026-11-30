@@ -23,3 +23,18 @@ local: url.bs
 deploy: url.bs
 	curl --remote-name --fail https://resources.whatwg.org/build/deploy.sh
 	bash ./deploy.sh
+
+
+LAKE ?= $(shell command -v lake 2>/dev/null || echo $(HOME)/.elan/bin/lake)
+BIKESHED ?= bikeshed
+
+.PHONY: verify-proof check
+verify-proof:
+	python3 tools/prose_to_lean.py --input url.bs --output proofs/URL/Spec/Generated.lean
+	$(LAKE) --dir proofs build
+	$(LAKE) --dir proofs env lean proofs/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
+	$(LAKE) --dir proofs env lean proofs/URL/Proofs/Examples.lean
+	! grep -rnE '\b(sorry|admit|native_decide)\b' proofs/URL/ proofs/Main.lean proofs/VerifyAxioms.lean
+	$(BIKESHED) -f --no-update --print plain spec url.bs /tmp/url-verify-proof.html --md-Text-Macro="COMMIT-SHA LOCAL-COPY" && rm -f /tmp/url-verify-proof.html
+
+check: verify-proof
