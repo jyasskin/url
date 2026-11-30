@@ -1,5 +1,16 @@
 SHELL=/bin/bash -o pipefail
-.PHONY: local remote deploy
+LAKE ?= $(or $(shell command -v lake 2>/dev/null),$(HOME)/.elan/bin/lake)
+.PHONY: remote local deploy check verify-proof
+
+verify-proof:
+	python3 tools/check_regions.py
+	$(LAKE) --dir lean build
+	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean
+	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean
+	bikeshed --no-update --print plain spec url.bs /tmp/url-normative-lean-check.html --md-Text-Macro="COMMIT-SHA LOCAL-COPY"
+	rm -f /tmp/url-normative-lean-check.html
+
+check: verify-proof
 
 remote: url.bs
 	@ (HTTP_STATUS=$$(curl https://www.w3.org/publications/spec-generator/ \
