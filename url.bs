@@ -406,9 +406,11 @@ following this advice is fatal, whereas for <a href="#url-rendering-i18n">URL re
 <a>percent-encoded bytes</a> would not be rendered <a for=string>percent-decoded</a>.
 
 <div algorithm>
+<!-- BEGIN GENERATED: percent-encode-byte -->
 <p>To <dfn for=byte id=percent-encode>percent-encode</dfn> a <a for=/>byte</a> <var>byte</var>,
 return a <a for=/>string</a> consisting of U+0025 (%), followed by two <a>ASCII upper hex digits</a>
 representing <var>byte</var>.
+<!-- END GENERATED: percent-encode-byte -->
 </div>
 
 <div algorithm>
@@ -418,6 +420,7 @@ representing <var>byte</var>.
 <p class=warning>Using anything but <a>UTF-8 decode without BOM</a> when <var>input</var> contains
 bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
+<!-- BEGIN GENERATED: percent-decode -->
 <ol>
  <li><p>Let <var>output</var> be an empty <a>byte sequence</a>.
 
@@ -428,8 +431,7 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
    <li><p>If <var>byte</var> is not 0x25 (%), then append <var>byte</var> to <var>output</var>.
 
    <li><p>Otherwise, if <var>byte</var> is 0x25 (%) and the next two bytes after
-   <var>byte</var> in <var>input</var> are not in the ranges 0x30 (0) to 0x39 (9),
-   0x41 (A) to 0x46 (F), and 0x61 (a) to 0x66 (f), all inclusive, append <var>byte</var> to
+   <var>byte</var> in <var>input</var> are not in the ranges 0x30 (0) to 0x39 (9), 0x41 (A) to 0x46 (F), and 0x61 (a) to 0x66 (f), all inclusive, append <var>byte</var> to
    <var>output</var>.
 
    <li>
@@ -449,6 +451,7 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
  <li><p>Return <var>output</var>.
 </ol>
+<!-- END GENERATED: percent-decode -->
 </div>
 
 <div algorithm>
@@ -469,35 +472,36 @@ the input, and percent-decoding results in a byte sequence with less 0x25 (%) by
 
 <p>A <dfn>percent-encode set</dfn> is a <a for=/>set</a> of <a for=/>code points</a>.
 
-<p>The <dfn oldids=simple-encode-set>C0 control percent-encode set</dfn> is a
-<a>percent-encode set</a> consisting of <a>C0 controls</a> and all <a>code points</a> greater than
-U+007E (~).
+<!-- BEGIN GENERATED: encode-set-c0-control -->
+<p>The <dfn oldids=simple-encode-set>C0 control percent-encode set</dfn> is a <a>percent-encode set</a> consisting of <a>C0 controls</a> and all <a>code points</a> greater than U+007E (~).
+<!-- END GENERATED: encode-set-c0-control -->
 
-<p>The <dfn>fragment percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
-<a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+003C (&lt;), U+003E (>), and
-U+0060 (`).
+<!-- BEGIN GENERATED: encode-set-fragment -->
+<p>The <dfn>fragment percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+003C (&lt;), U+003E (>), and U+0060 (`).
+<!-- END GENERATED: encode-set-fragment -->
 
-<p>The <dfn>query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
-<a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+0023 (#), U+003C (&lt;), and
-U+003E (>).
+<!-- BEGIN GENERATED: encode-set-query -->
+<p>The <dfn>query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+0023 (#), U+003C (&lt;), and U+003E (>).
+<!-- END GENERATED: encode-set-query -->
 
 <p class=note>The <a>query percent-encode set</a> cannot be defined in terms of the
 <a>fragment percent-encode set</a> due to the omission of U+0060 (`).
 
-<p>The <dfn>special-query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
-the <a>query percent-encode set</a> and U+0027 (').
+<!-- BEGIN GENERATED: encode-set-special-query -->
+<p>The <dfn>special-query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>query percent-encode set</a> and U+0027 (').
+<!-- END GENERATED: encode-set-special-query -->
 
-<p>The <dfn oldids=default-encode-set>path percent-encode set</dfn> is a <a>percent-encode set</a>
-consisting of the <a>query percent-encode set</a> and U+003F (?), U+005E (^), U+0060 (`),
-U+007B ({), and U+007D (}).
+<!-- BEGIN GENERATED: encode-set-path -->
+<p>The <dfn oldids=default-encode-set>path percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>query percent-encode set</a> and U+003F (?), U+005E (^), U+0060 (`), U+007B ({), and U+007D (}).
+<!-- END GENERATED: encode-set-path -->
 
-<p>The <dfn oldids=userinfo-encode-set>userinfo percent-encode set</dfn> is a
-<a>percent-encode set</a> consisting of the <a>path percent-encode set</a> and U+002F (/),
-U+003A (:), U+003B (;), U+003D (=), U+0040 (@), U+005B ([) to U+005D (]), inclusive, and U+007C (|).
+<!-- BEGIN GENERATED: encode-set-userinfo -->
+<p>The <dfn oldids=userinfo-encode-set>userinfo percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>path percent-encode set</a> and U+002F (/), U+003A (:), U+003B (;), U+003D (=), U+0040 (@), U+005B ([) to U+005D (]), inclusive, and U+007C (|).
+<!-- END GENERATED: encode-set-userinfo -->
 
-<p>The <dfn export>component percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
-the <a>userinfo percent-encode set</a> and U+0024 ($) to U+0026 (&amp;), inclusive, U+002B (+), and
-U+002C (,).
+<!-- BEGIN GENERATED: encode-set-component -->
+<p>The <dfn export>component percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>userinfo percent-encode set</a> and U+0024 ($) to U+0026 (&amp;), inclusive, U+002B (+), and U+002C (,).
+<!-- END GENERATED: encode-set-component -->
 
 <p class=note>This is used by <cite>HTML</cite> for
 {{NavigatorContentUtils/registerProtocolHandler()}}, and could also be used by other standards to
@@ -506,9 +510,9 @@ percent-encode data that can then be embedded in a <a for=/>URL</a>'s <a for=url
 <a for=string>UTF-8 percent-encode</a> gives identical results to JavaScript's
 <a method><code>encodeURIComponent()</code> [sic]</a>. [[HTML]] [[ECMA-262]]
 
-<p>The <dfn><code>application/x-www-form-urlencoded</code> percent-encode set</dfn> is a
-<a>percent-encode set</a> consisting of the <a>component percent-encode set</a> and U+0021 (!),
-U+0027 (') to U+0029 RIGHT PARENTHESIS, inclusive, and U+007E (~).
+<!-- BEGIN GENERATED: encode-set-form-urlencoded -->
+<p>The <dfn><code>application/x-www-form-urlencoded</code> percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the <a>component percent-encode set</a> and U+0021 (!), U+0027 (') to U+0029 RIGHT PARENTHESIS, inclusive, and U+007E (~).
+<!-- END GENERATED: encode-set-form-urlencoded -->
 
 <p class=note>The <a><code>application/x-www-form-urlencoded</code> percent-encode set</a> contains
 all code points, except the <a>ASCII alphanumeric</a>, U+002A (*), U+002D (-), U+002E (.), and
@@ -931,6 +935,7 @@ concepts.
 <a for=/>scalar value string</a> <var>domain</var> and a boolean <var>beStrict</var>, runs these
 steps. They return failure or a <a for=/>domain</a>.
 
+<!-- BEGIN GENERATED: domain-parser -->
 <ol>
  <li><p>Let <var>strictResult</var> be the result of running <a>domain parser ToASCII</a> with
  <var>domain</var> and true.
@@ -981,6 +986,7 @@ steps. They return failure or a <a for=/>domain</a>.
 
  <li><p>Return <var>result</var>.
 </ol>
+<!-- END GENERATED: domain-parser -->
 
 <p class=note>This document and the web platform at large use
 <cite>Unicode IDNA Compatibility Processing</cite> and not IDNA2008. For instance,
@@ -1023,20 +1029,17 @@ set to false. [[!UTS46]]
 
 <h3 id=host-writing oldids=host-syntax>Host writing</h3>
 
-<p>A <dfn export oldids=syntax-host>valid host string</dfn> must be a <a>valid domain string</a>, a
-<a>valid IPv4-address string</a>, or: U+005B ([), followed by a
-<a>valid IPv6-address string</a>, followed by U+005D (]).
+<!-- BEGIN GENERATED: host-writing -->
+<p>A <dfn export oldids=syntax-host>valid host string</dfn> must be a <a>valid domain string</a>, a <a>valid IPv4-address string</a>, or: U+005B ([), followed by a <a>valid IPv6-address string</a>, followed by U+005D (]).
 
 <p>A <a for=/>string</a> <var>input</var> is a <dfn>valid domain</dfn> if these steps return true:
 
 <ol>
- <li><p>Let <var>domain</var> be the result of running <a>domain parser</a> with <var>input</var>
- and true.
+ <li><p>Let <var>domain</var> be the result of running <a>domain parser</a> with <var>input</var> and true.
 
  <li><p>If <var>domain</var> is failure, then return false.
 
- <li><p>If running the <a>ends in a number checker</a> on <var>domain</var> returns true, then
- return false.
+ <li><p>If running the <a>ends in a number checker</a> on <var>domain</var> returns true, then return false.
 
  <li><p>Return true.
 </ol>
@@ -1045,34 +1048,23 @@ set to false. [[!UTS46]]
 <a>valid domain</a> rather than through a whack-a-mole:
 <a href=https://github.com/whatwg/url/issues/245>issue 245</a>.
 
-<p>A <dfn export oldids=syntax-host-domain>valid domain string</dfn> must be a string that is a
-<a>valid domain</a>.
+<p>A <dfn export oldids=syntax-host-domain>valid domain string</dfn> must be a string that is a <a>valid domain</a>.
 
-<p>A <dfn export oldids=syntax-host-ipv4>valid IPv4-address string</dfn> must be four shortest
-possible strings of <a>ASCII digits</a>, representing a decimal number in the range 0 to 255,
-inclusive, separated from each other by U+002E (.).
+<p>A <dfn export oldids=syntax-host-ipv4>valid IPv4-address string</dfn> must be four shortest possible strings of <a>ASCII digits</a>, representing a decimal number in the range 0 to 255, inclusive, separated from each other by U+002E (.).
 
-<p>A <dfn export oldids=syntax-host-ipv6>valid IPv6-address string</dfn> must be one of the
-following:
+<p>A <dfn export oldids=syntax-host-ipv6>valid IPv6-address string</dfn> must be one of the following:
 
 <ul class=brief>
  <li><p>a <a>valid IPv6-pieces string</a> with <a>effective piece length</a> 8.
  <li><p>a <a>valid IPv6-pieces-and-IPv4 string</a> with <a>effective piece length</a> 8.
- <li><p>U+003A U+003A (::), optionally preceded by a <a>valid IPv6-pieces string</a>, and
- optionally followed by either a <a>valid IPv6-pieces string</a> or a
- <a>valid IPv6-pieces-and-IPv4 string</a>, such that the sum of the <a>effective piece lengths</a>
- of the preceding and following strings is at most 7.
+ <li><p>U+003A U+003A (::), optionally preceded by a <a>valid IPv6-pieces string</a>, and optionally followed by either a <a>valid IPv6-pieces string</a> or a <a>valid IPv6-pieces-and-IPv4 string</a>, such that the sum of the <a>effective piece lengths</a> of the preceding and following strings is at most 7.
 </ul>
 
-<p>A <dfn>valid IPv6-pieces-and-IPv4 string</dfn> is either a <a>valid IPv6-pieces string</a>,
-followed by U+003A (:), followed by a <a>valid IPv4-address string</a>; or a
-<a>valid IPv4-address string</a> alone.
+<p>A <dfn>valid IPv6-pieces-and-IPv4 string</dfn> is either a <a>valid IPv6-pieces string</a>, followed by U+003A (:), followed by a <a>valid IPv4-address string</a>; or a <a>valid IPv4-address string</a> alone.
 
-<p>A <dfn>valid IPv6-pieces string</dfn> is one or more <a>valid IPv6-piece strings</a>, separated
-from each other by U+003A (:).
+<p>A <dfn>valid IPv6-pieces string</dfn> is one or more <a>valid IPv6-piece strings</a>, separated from each other by U+003A (:).
 
-<p>A <dfn>valid IPv6-piece string</dfn> is a shortest possible string of <a>ASCII hex digits</a>,
-representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
+<p>A <dfn>valid IPv6-piece string</dfn> is a shortest possible string of <a>ASCII hex digits</a>, representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
 
 <p>The <dfn>effective piece length</dfn> of a <a>valid IPv6-pieces string</a> is the number of
 <a>valid IPv6-piece strings</a> it contains. The <a>effective piece length</a> of a
@@ -1086,9 +1078,10 @@ leading zeros are not allowed. [[RFC5952]]
 <p>A <dfn export>valid opaque-host string</dfn> must be one of the following:
 
 <ul class=brief>
- <li><p>one or more <a>URL units</a> excluding <a>forbidden host code points</a>
+ <li><p>one or more <a>URL units</a> excluding <a>forbidden host code points</a>.
  <li><p>U+005B ([), followed by a <a>valid IPv6-address string</a>, followed by U+005D (]).
 </ul>
+<!-- END GENERATED: host-writing -->
 
 <p class=note>This is not part of the definition of <a>valid host string</a> as it requires context
 to be distinguished.
@@ -1105,6 +1098,7 @@ to be distinguished.
 <a>scalar value string</a> <var>input</var> with an optional boolean <var>isOpaque</var> (default
 false), and then runs these steps. They return failure or a <a for=/>host</a>.
 
+<!-- BEGIN GENERATED: host-parser -->
 <ol>
  <li>
   <p>If <var>input</var> starts with U+005B ([), then:
@@ -1130,7 +1124,7 @@ false), and then runs these steps. They return failure or a <a for=/>host</a>.
   <a for=string>percent-decoding</a> of <var>input</var>.
 
   <p class=note>Alternatively <a>UTF-8 decode without BOM or fail</a> can be used, coupled with an
-  early return for failure, as the <a>domain parser</a> fails on U+FFFD (�).
+  early return for failure, as the <a>domain parser</a> fails on U+FFFD ().
 
  <li><p>Let <var>asciiDomain</var> be the result of running <a>domain parser</a> with
  <var>domain</var> and false.
@@ -1149,6 +1143,7 @@ false), and then runs these steps. They return failure or a <a for=/>host</a>.
 
  <li><p>Return <var>asciiDomain</var>.
 </ol>
+<!-- END GENERATED: host-parser -->
 </div>
 
 <hr>
@@ -1489,6 +1484,7 @@ actually doing that with the editors of this document first.
 <a>scalar value string</a> <var>input</var>, and then runs these steps. They return failure, an
 <a for=/>opaque host</a>, or an <a>empty host</a>.
 
+<!-- BEGIN GENERATED: opaque-host-parser -->
 <ol>
  <li><p>If <var>input</var> contains a <a>forbidden host code point</a>,
  <a>host-invalid-code-point</a> <a>validation error</a>, return failure.
@@ -1502,6 +1498,7 @@ actually doing that with the editors of this document first.
  <li><p>Return the result of running <a for=string>UTF-8 percent-encode</a> on <var>input</var>
  using the <a>C0 control percent-encode set</a>.
 </ol>
+<!-- END GENERATED: opaque-host-parser -->
 </div>
 
 
@@ -1967,6 +1964,7 @@ directory or a file, but has no predefined meaning.
 <cite>URL Pattern</cite> does while canonicalizing patterns, so that is not an invariant.
 [[URLPATTERN]]
 
+<!-- BEGIN GENERATED: dot-segments -->
 <p>A
 <dfn export id=single-dot-path-segment oldids=syntax-url-path-segment-dot>single-dot URL path segment</dfn>
 is a <a for=/>URL path segment</a> that is "<code>.</code>" or an <a>ASCII case-insensitive</a>
@@ -1978,6 +1976,7 @@ match for "<code>%2e</code>".
 is a <a for=/>URL path segment</a> that is "<code>..</code>" or an <a>ASCII case-insensitive</a>
 match for "<code>.%2e</code>", "<code>%2e.</code>", or "<code>%2e%2e</code>".
 <!-- Referenced by EPUB. -->
+<!-- END GENERATED: dot-segments -->
 
 
 <h3 id=url-miscellaneous>URL miscellaneous</h3>
@@ -1987,6 +1986,7 @@ of the following table. The <dfn export>default port</dfn> for a <a>special sche
 the second column on the same row. The <a>default port</a> for any other <a>ASCII string</a> is
 null.
 
+<!-- BEGIN GENERATED: special-schemes -->
 <table>
  <tr><th><a>Special scheme</a>
      <th><a>Default port</a>
@@ -1997,6 +1997,7 @@ null.
  <tr><td>"<code>ws</code>"<td>80
  <tr><td>"<code>wss</code>"<td>443
 </table>
+<!-- END GENERATED: special-schemes -->
 
 <p>A <a for=/>URL</a> <dfn export>is special</dfn> if its <a for=url>scheme</a> is a
 <a>special scheme</a>. A <a for=/>URL</a> <dfn>is not special</dfn> if its <a for=url>scheme</a> is
@@ -2079,40 +2080,28 @@ if all of the following are true:
 
 <!-- http://tantek.com/2011/238/b1/many-ways-slice-url-name-pieces -->
 
-<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either an
-<a>absolute-URL-with-fragment string</a>, or, when a non-null <a>base URL</a> is given, a
-<a>relative-URL-with-fragment string</a>.
+<!-- BEGIN GENERATED: url-writing-rules -->
+<p>A <dfn export oldids=syntax-url>valid URL string</dfn> must be either an <a>absolute-URL-with-fragment string</a>, or when a non-null <a>base URL</a> is given, a <a>relative-URL-with-fragment string</a>.
 
-<p>An
-<dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be
-an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
+<p>An <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and an <a>URL-fragment string</a>.
 
 <p>An <dfn export oldids=syntax-url-absolute>absolute-URL string</dfn> must be one of the following:
 
 <ul class=brief>
- <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for a
- <a>special scheme</a> and not an <a>ASCII case-insensitive</a> match for "<code>file</code>",
- followed by U+003A (:) and a <a>scheme-relative-special-URL string</a>
- <li><p>a <a>URL-scheme string</a> that is <em>not</em> an <a>ASCII case-insensitive</a> match for a
- <a>special scheme</a>, followed by U+003A (:) and one of: a <a>scheme-relative-URL string</a>, a
- <a>path-absolute-non-authority-URL string</a>, or an <a>opaque-path-URL string</a>
- <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for
- "<code>file</code>", followed by U+003A (:) and a <a>scheme-relative-file-URL string</a>
+ <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for a <a>special scheme</a> and not an <a>ASCII case-insensitive</a> match for "<code>file</code>", followed by U+003A (:) and a <a>scheme-relative-special-URL string</a>
+ <li><p>a <a>URL-scheme string</a> that is <em>not</em> an <a>ASCII case-insensitive</a> match for a <a>special scheme</a>, followed by U+003A (:) and one of: a <a>scheme-relative-URL string</a>, a <a>path-absolute-non-authority-URL string</a>, or an <a>opaque-path-URL string</a>
+ <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for "<code>file</code>", followed by U+003A (:) and a <a>scheme-relative-file-URL string</a>
 </ul>
 
-<p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
+<p>any optionally followed by U+003F (?) and an <a>URL-query string</a>.
 
-<p>A <dfn export oldids=syntax-url-scheme>URL-scheme string</dfn> must be one <a>ASCII alpha</a>,
-followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), and U+002E (.).
+<p>An <dfn export oldids=syntax-url-scheme>URL-scheme string</dfn> must be one <a>ASCII alpha</a>, followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), and U+002E (.).
 <a lt="URL-scheme string">Schemes</a> should be registered in the
 <cite>IANA URI [sic] Schemes</cite> registry.
 [[!IANA-URI-SCHEMES]]
 [[RFC7595]]
 
-<p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn>
-requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
-<a>URL-fragment string</a>, if <a>base URL</a> has an <a for=url>opaque path</a>; otherwise, a
-<a>relative-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
+<p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn> requires a non-null <a>base URL</a>. It must be U+0023 (#) and an <a>URL-fragment string</a>, if <a>base URL</a> has an <a for=url>opaque path</a>; otherwise, a <a>relative-URL string</a>, optionally followed by U+0023 (#) and an <a>URL-fragment string</a>.
 
 <p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be:
 
@@ -2132,71 +2121,55 @@ requires a non-null <a>base URL</a>. It must be U+0023 (#) followed by a
   </dl>
 </ul>
 
-<p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
+<p>any optionally followed by U+003F (?) and an <a>URL-query string</a>.
 
 <p class=note>A non-null <a>base URL</a> is necessary when <a lt="URL parser">parsing</a> a
 <a>relative-URL-with-fragment string</a>.
 
-<p>A <dfn export>scheme-relative-special-URL string</dfn> must be "<code>//</code>", followed by a
-<a>valid host string</a>, optionally followed by U+003A (:) and a <a>URL-port string</a>, optionally
-followed by a <a>path-absolute-URL string</a>.
+<p>A <dfn export>scheme-relative-special-URL string</dfn> must be "<code>//</code>", followed by a <a>valid host string</a>, optionally followed by U+003A (:) and an <a>URL-port string</a>, optionally a <a>path-absolute-URL string</a>.
 
-<p>A <dfn export oldids=syntax-url-port>URL-port string</dfn> must be one of the following:
+<p>An <dfn export oldids=syntax-url-port>URL-port string</dfn> must be one of the following:
 
 <ul class=brief>
  <li><p>the empty string
- <li><p>one or more <a>ASCII digits</a> representing a decimal number that is a
- <a for=/>16-bit unsigned integer</a>.
+ <li><p>one or more <a>ASCII digits</a> representing a decimal number that is a <a for=/>16-bit unsigned integer</a>.
 </ul>
 
-<p>A <dfn export oldids=syntax-url-scheme-relative>scheme-relative-URL string</dfn> must be
-"<code>//</code>", followed by an <a>opaque-host-and-port string</a>, optionally followed by a
-<a>path-absolute-URL string</a>.
+<p>A <dfn export oldids=syntax-url-scheme-relative>scheme-relative-URL string</dfn> must be "<code>//</code>", followed by an <a>opaque-host-and-port string</a>, optionally followed by a <a>path-absolute-URL string</a>.
 
-<p>An <dfn export>opaque-host-and-port string</dfn> must be either the empty string or: a
-<a>valid opaque-host string</a>, optionally followed by U+003A (:) and a <a>URL-port string</a>.
+<p>An <dfn export>opaque-host-and-port string</dfn> must be either the empty string or: a <a>valid opaque-host string</a>, optionally followed by U+003A (:) and an <a>URL-port string</a>.
 
-<p>A <dfn export oldids=syntax-url-file-scheme-relative>scheme-relative-file-URL string</dfn> must
-be "<code>//</code>", optionally followed by one of the following:
+<p>A <dfn export oldids=syntax-url-file-scheme-relative>scheme-relative-file-URL string</dfn> must be "<code>//</code>", optionally followed by one of the following:
 
 <ul class=brief>
  <li><p>a <a>valid host string</a>, optionally followed by a <a>path-absolute-URL string</a>
- <li><p>a <a>path-absolute-URL string</a>.
+ <li><p>a <a>path-absolute-URL string</a>
 </ul>
 
-<p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must be U+002F (/),
-followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
+<p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must be U+002F (/), followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
 
-<p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a>
-that does not start with two U+002F (/) code points.
+<p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a> that does not start with two U+002F (/) code points.
 
-<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more
-<a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with
-U+002F (/).
+<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with U+002F (/).
 
-<p>A
-<dfn export oldids=syntax-url-path-relative-scheme-less>path-relative-scheme-less-URL string</dfn>
-must be a <a>path-relative-URL string</a> that does not start with: a <a>URL-scheme string</a>,
-followed by U+003A (:).
+<p>A <dfn export oldids=syntax-url-path-relative-scheme-less>path-relative-scheme-less-URL string</dfn> must be a <a>path-relative-URL string</a> that does not start with: a <a>URL-scheme string</a>, followed by U+003A (:).
 
-<p>An <dfn export>opaque-path-URL string</dfn> must be zero or more <a>URL units</a> excluding
-U+003F (?), the first of which (if any) is not U+002F (/).
+<p>An <dfn export>opaque-path-URL string</dfn> must be zero or more <a>URL units</a> excluding U+003F (?), the first of which (if any) is not U+002F (/).
 
-<p>A <dfn export oldids=syntax-url-path-segment>URL-path-segment string</dfn> must be one of the
-following:
+<p>An <dfn export oldids=syntax-url-path-segment>URL-path-segment string</dfn> must be one of the following:
 
 <ul class=brief>
- <li><p>zero or more <a>URL units</a> excluding U+002F (/) and U+003F (?), that together are not a
- <a>single-dot URL path segment</a> or a <a>double-dot URL path segment</a>.
+ <li><p>zero or more <a>URL units</a> excluding U+002F (/) and U+003F (?), that together are not a <a>single-dot URL path segment</a> or a <a>double-dot URL path segment</a>.
  <li><p>a <a>single-dot URL path segment</a>
  <li><p>a <a>double-dot URL path segment</a>.
 </ul>
 
-<p>A <dfn export oldids=syntax-url-query>URL-query string</dfn> must be zero or more <a>URL units</a>.
+<p>An <dfn export oldids=syntax-url-query>URL-query string</dfn> must be zero or more <a>URL units</a>.
 
-<p>A <dfn export oldids=syntax-url-fragment>URL-fragment string</dfn> must be zero or more
-<a>URL units</a>.
+<p>An <dfn export oldids=syntax-url-fragment>URL-fragment string</dfn> must be zero or more <a>URL units</a>.
+<!-- END GENERATED: url-writing-rules -->
 
+<!-- BEGIN GENERATED: url-code-points -->
 <p>The <dfn export lt="URL code point" id=url-code-points>URL code points</dfn> are
 <a>ASCII alphanumeric</a>,
 U+0021 (!),<!-- sub-delims -->
@@ -2218,8 +2191,8 @@ U+003F (?),<!-- iquery/ifragment -->
 U+0040 (@),<!-- ipchar -->
 U+005F (_),<!-- iunreserved -->
 U+007E (~),<!-- iunreserved -->
-and <a>code points</a> in the range U+00A0 to U+10FFFD, inclusive, excluding <a>surrogates</a> and
-<a>noncharacters</a>.
+and <a>code points</a> in the range U+00A0 to U+10FFFD, inclusive, excluding <a>surrogates</a> and <a>noncharacters</a>.
+<!-- END GENERATED: url-code-points -->
 <!-- IRI also excludes the ranges U+E000 to U+F8FF, U+FFF0 to U+FFFD, and U+E0000 to U+E09FF, all
      inclusive. We don't to align with HTML. -->
 
@@ -2245,7 +2218,9 @@ different document encoding. Using the <a>UTF-8</a> encoding everywhere solves t
  be "<code>sm%C3%B6rg%C3%A5sbord</code>".
 </div>
 
+<!-- BEGIN GENERATED: url-units -->
 <p>The <dfn>URL units</dfn> are <a>URL code points</a> and <a>percent-encoded bytes</a>.
+<!-- END GENERATED: url-units -->
 
 <p class=note><a>Percent-encoded bytes</a> can be used to encode code points that are not
 <a>URL code points</a> or are excluded from being written.
@@ -2343,201 +2318,280 @@ and then runs these steps:
   <var>pointer</var> points to the <a>EOF code point</a>, go to the next step. Otherwise, increase
   <var>pointer</var> by 1 and continue with the state machine.
 
+<!-- BEGIN GENERATED: basic-url-parser-states -->
   <dl class=switch>
    <dt><dfn export for="basic URL parser" id=scheme-start-state>scheme start state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is an <a>ASCII alpha</a>,
-     append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>, and
-     set <var>state</var> to <a>scheme state</a>.
-
-     <li><p>Otherwise, if <var>state override</var> is not given, set <var>state</var> to
-     <a>no scheme state</a> and decrease <var>pointer</var> by 1.
-
      <li>
-      <p>Otherwise, return failure.
-      <!-- API validation error -->
-
-      <p class=note>This indication of failure is used exclusively by the {{Location}} object's
-      {{Location/protocol}} setter.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=scheme-state>scheme state</dfn>
-   <dd>
-    <ol>
-     <li><p>If <a>c</a> is an <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), or U+002E (.),
-     append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>.
-
-     <li>
-      <p>Otherwise, if <a>c</a> is U+003A (:), then:
+      <p>If <a>c</a> is an <a>ASCII alpha</a>, then:
 
       <ol>
-       <li>
-        <p>If <var>state override</var> is given, then:
-
-        <ol>
-         <li><p>If <var>url</var>'s <a for=url>scheme</a> is a <a>special scheme</a> and
-         <var>buffer</var> is not a <a>special scheme</a>, then return.
-
-         <li><p>If <var>url</var>'s <a for=url>scheme</a> is not a <a>special scheme</a> and
-         <var>buffer</var> is a <a>special scheme</a>, then return.
-
-         <li><p>If <var>url</var> <a>includes credentials</a> or has a non-null <a for=url>port</a>,
-         and <var>buffer</var> is "<code>file</code>", then return.
-
-         <li><p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>" and its
-         <a for=url>host</a> is an <a>empty host</a>, then return.
-        </ol>
-
-       <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>buffer</var>.
-
-       <li>
-         <p>If <var>state override</var> is given, then:
-
-         <ol>
-          <li><p>If <var>url</var>'s <a for=url>port</a> is <var>url</var>'s <a for=url>scheme</a>'s
-          <a>default port</a>, then set <var>url</var>'s <a for=url>port</a> to null.
-
-          <li><p>Return.
-         </ol>
-
-       <li><p>Set <var>buffer</var> to the empty string.
-
-       <li>
-        <p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
-
-        <ol>
-         <li><p>If <a>remaining</a> does not start with "<code>//</code>",
-         <a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
-
-         <li><p>Set <var>state</var> to <a>file state</a>.
-        </ol>
-
-       <li>
-        <p>Otherwise, if <var>url</var> <a>is special</a>, <var>base</var> is non-null, and
-        <var>base</var>'s <a for=url>scheme</a> is <var>url</var>'s <a for=url>scheme</a>:
-
-        <ol>
-         <li><p><a for=/>Assert</a>: <var>base</var> <a>is special</a> (and therefore does not have
-         an <a for=url>opaque path</a>).
-
-         <li><p>Set <var>state</var> to <a>special relative or authority state</a>.
-        </ol>
-
-       <li><p>Otherwise, if <var>url</var> <a>is special</a>, set <var>state</var> to
-       <a>special authority slashes state</a>.
-
-       <li><p>Otherwise, if <a>remaining</a> starts with an U+002F (/), set <var>state</var> to
-       <a>path or authority state</a> and increase <var>pointer</var> by 1.
-
-       <li><p>Otherwise, set <var>url</var>'s <a for=url>path</a> to the empty string and set
-       <var>state</var> to <a>opaque path state</a>.
+        <li><p>Append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>.
+        <li><p>Set <var>state</var> to <a>scheme state</a>.
       </ol>
 
-     <li><p>Otherwise, if <var>state override</var> is not given, set
-     <var>buffer</var> to the empty string, <var>state</var> to
-     <a>no scheme state</a>, and start over (from the first code point
-     in <var>input</var>).
-
      <li>
-      <p>Otherwise, return failure.
-      <!-- API validation error -->
+      <p>Otherwise, if <var>state override</var> is not given, then:
 
-      <p class=note>This indication of failure is used exclusively by the {{Location}} object's
-      {{Location/protocol}} setter. Furthermore, the non-failure termination earlier in this state
-      is an intentional difference for defining that setter.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=no-scheme-state>no scheme state</dfn>
-   <dd>
-    <ol>
-     <li><p>If <var>base</var> is null, or <var>base</var> has an <a for=url>opaque path</a> and
-     <a>c</a> is not U+0023 (#), <a>missing-scheme-non-relative-URL</a> <a>validation error</a>,
-     return failure.
-
-     <li><p>Otherwise, if <var>base</var> has an <a for=url>opaque path</a> and <a>c</a> is
-     U+0023 (#), set <var>url</var>'s <a for=url>scheme</a> to
-     <var>base</var>'s <a for=url>scheme</a>,
-     <var>url</var>'s <a for=url>path</a> to
-     <var>base</var>'s <a for=url>path</a>,
-     <var>url</var>'s <a for=url>query</a> to
-     <var>base</var>'s <a for=url>query</a>,
-     <var>url</var>'s <a for=url>fragment</a> to the empty string, and set <var>state</var> to
-     <a>fragment state</a>.
-
-     <li><p>Otherwise, if <var>base</var>'s <a for=url>scheme</a> is not "<code>file</code>", set
-     <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
-
-     <li><p>Otherwise, set <var>state</var> to <a>file state</a> and decrease <var>pointer</var>
-     by 1.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=special-relative-or-authority-state>special relative or authority state</dfn>
-   <dd>
-    <ol>
-     <li><p>If <a>c</a> is U+002F (/) and <a>remaining</a> starts with U+002F (/), then set
-     <var>state</var> to <a>special authority ignore slashes state</a> and increase
-     <var>pointer</var> by 1.
-
-     <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>, set
-     <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=path-or-authority-state>path or authority state</dfn>
-   <dd>
-    <ol>
-     <li><p>If <a>c</a> is U+002F (/), then set <var>state</var> to <a>authority state</a>.
-
-     <li><p>Otherwise, set <var>state</var> to <a>path state</a>, and decrease <var>pointer</var>
-     by 1.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=relative-state>relative state</dfn>
-   <dd>
-    <ol>
-     <li><p>Assert: <var>base</var>'s <a for=url>scheme</a> is not "<code>file</code>".
-
-     <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>base</var>'s <a for=url>scheme</a>.
-
-     <li><p>If <a>c</a> is U+002F (/), then set <var>state</var> to <a>relative slash state</a>.
-
-     <li><p>Otherwise, if <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
-     <a>invalid-reverse-solidus</a> <a>validation error</a>, set <var>state</var> to
-     <a>relative slash state</a>.
+      <ol>
+        <li><p>Set <var>state</var> to <a>no scheme state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
 
      <li>
       <p>Otherwise:
 
       <ol>
-       <li><p>Set <var>url</var>'s <a for=url>username</a> to
-       <var>base</var>'s <a for=url>username</a>,
-       <var>url</var>'s <a for=url>password</a> to
-       <var>base</var>'s <a for=url>password</a>,
-       <var>url</var>'s <a for=url>host</a> to
-       <var>base</var>'s <a for=url>host</a>,
-       <var>url</var>'s <a for=url>port</a> to
-       <var>base</var>'s <a for=url>port</a>,
-       <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of
-       <var>base</var>'s <a for=url>path</a>, and
-       <var>url</var>'s <a for=url>query</a> to
-       <var>base</var>'s <a for=url>query</a>.
+        <li><p>Return failure.
+      </ol>
+    </ol>
 
-       <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string, and <var>state</var> to <a>query state</a>.
+   <dt><dfn export for="basic URL parser" id=scheme-state>scheme state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <a>c</a> is an <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), or U+002E (.), then:
 
-       <li><p>Otherwise, if <a>c</a> is U+0023 (#), set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+      <ol>
+        <li><p>Append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>.
+      </ol>
 
-       <li>
-        <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
+     <li>
+      <p>Otherwise, if <a>c</a> is U+003A (:), then:
 
-        <ol>
-         <li><p>Set <var>url</var>'s <a for=url>query</a> to null.
+      <ol>
+        <li>
+         <p>If <var>state override</var> is given, then:
 
-         <li><p><a>Shorten</a> <var>url</var>'s <a for=url>path</a>.
+         <ol>
+           <li>
+            <p>If <var>url</var> <a>is special</a> and <var>buffer</var> is not a <a>special scheme</a>, then:
 
-         <li><p>Set <var>state</var> to <a>path state</a> and decrease <var>pointer</var> by 1.
-        </ol>
+            <ol>
+              <li><p>Return.
+            </ol>
+           <li>
+            <p>If <var>url</var> <a>is not special</a> and <var>buffer</var> is a <a>special scheme</a>, then:
+
+            <ol>
+              <li><p>Return.
+            </ol>
+           <li>
+            <p>If <var>url</var> <a>includes credentials</a> or <var>url</var>'s <a for=url>port</a> is non-null and <var>buffer</var> is "<code>file</code>", then:
+
+            <ol>
+              <li><p>Return.
+            </ol>
+           <li>
+            <p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>" and <var>url</var>'s <a for=url>host</a> is the <a>empty host</a>, then:
+
+            <ol>
+              <li><p>Return.
+            </ol>
+         </ol>
+        <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>buffer</var>.
+        <li>
+         <p>If <var>state override</var> is given, then:
+
+         <ol>
+           <li><p>If <var>url</var>'s <a for=url>port</a> is <var>url</var>'s <a for=url>scheme</a>'s <a>default port</a>, then set <var>url</var>'s <a for=url>port</a> to null.
+           <li><p>Return.
+         </ol>
+        <li><p>Set <var>buffer</var> to the empty string.
+        <li>
+         <p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
+
+         <ol>
+           <li>
+            <p>If <a>remaining</a> does not start with "<code>//</code>", then:
+
+            <ol>
+              <li><p><a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
+            </ol>
+           <li><p>Set <var>state</var> to <a>file state</a>.
+         </ol>
+
+        <li>
+         <p>Otherwise, if <var>url</var> <a>is special</a> and <var>base</var> is non-null and <var>base</var>'s <a for=url>scheme</a> is <var>url</var>'s <a for=url>scheme</a>, then:
+
+         <ol>
+           <li><p>Assert: base is special (and therefore does not have an opaque path)..
+           <li><p>Set <var>state</var> to <a>special relative or authority state</a>.
+         </ol>
+
+        <li>
+         <p>Otherwise, if <var>url</var> <a>is special</a>, then:
+
+         <ol>
+           <li><p>Set <var>state</var> to <a>special authority slashes state</a>.
+         </ol>
+
+        <li>
+         <p>Otherwise, if <a>remaining</a> starts with "<code>/</code>", then:
+
+         <ol>
+           <li><p>Set <var>state</var> to <a>path or authority state</a>.
+           <li><p>Increase <var>pointer</var> by 1.
+         </ol>
+
+        <li>
+         <p>Otherwise:
+
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>path</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>opaque path state</a>.
+         </ol>
+      </ol>
+
+     <li>
+      <p>Otherwise, if <var>state override</var> is not given, then:
+
+      <ol>
+        <li><p>Set <var>buffer</var> to the empty string.
+        <li><p>Set <var>state</var> to <a>no scheme state</a>.
+        <li><p>Set <var>pointer</var> to the start of <var>input</var> (start over).
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Return failure.
+      </ol>
+    </ol>
+
+   <dt><dfn export for="basic URL parser" id=no-scheme-state>no scheme state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <var>base</var> is null or <var>base</var> has an <a for=url>opaque path</a> and <a>c</a> is not U+0023 (#), then:
+
+      <ol>
+        <li><p><a>missing-scheme-non-relative-URL</a> <a>validation error</a>.
+        <li><p>Return failure.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <var>base</var> has an <a for=url>opaque path</a> and <a>c</a> is U+0023 (#), then:
+
+      <ol>
+        <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>base</var>'s <a for=url>scheme</a>.
+        <li><p>Set <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s <a for=url>path</a>.
+        <li><p>Set <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
+        <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+        <li><p>Set <var>state</var> to <a>fragment state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <var>base</var>'s <a for=url>scheme</a> is not "<code>file</code>", then:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>relative state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>file state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+    </ol>
+
+   <dt><dfn export for="basic URL parser" id=special-relative-or-authority-state>special relative or authority state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <a>c</a> is U+002F (/) and <a>remaining</a> starts with "<code>/</code>", then:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
+        <li><p>Increase <var>pointer</var> by 1.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p><a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
+        <li><p>Set <var>state</var> to <a>relative state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+    </ol>
+
+   <dt><dfn export for="basic URL parser" id=path-or-authority-state>path or authority state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <a>c</a> is U+002F (/), then:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>authority state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+    </ol>
+
+   <dt><dfn export for="basic URL parser" id=relative-state>relative state</dfn>
+   <dd>
+    <ol>
+     <li><p>Assert: base's scheme is not "file"..
+
+     <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>base</var>'s <a for=url>scheme</a>.
+
+     <li>
+      <p>If <a>c</a> is U+002F (/), then:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>relative slash state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then:
+
+      <ol>
+        <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+        <li><p>Set <var>state</var> to <a>relative slash state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Set <var>url</var>'s <a for=url>username</a> to <var>base</var>'s <a for=url>username</a>, <var>url</var>'s <a for=url>password</a> to <var>base</var>'s <a for=url>password</a>, <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>, <var>url</var>'s <a for=url>port</a> to <var>base</var>'s <a for=url>port</a>, <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s <a for=url>path</a>, and <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
+        <li>
+         <p>If <a>c</a> is U+003F (?), then:
+
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>query state</a>.
+         </ol>
+
+        <li>
+         <p>Otherwise, if <a>c</a> is U+0023 (#), then:
+
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>fragment state</a>.
+         </ol>
+
+        <li>
+         <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then:
+
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>query</a> to null.
+           <li><p><a lt="shorten a url's path">Shorten</a> <var>url</var>'s <a for=url>path</a>.
+           <li><p>Set <var>state</var> to <a>path state</a>.
+           <li><p>Decrease <var>pointer</var> by 1.
+         </ol>
       </ol>
     </ol>
 
@@ -2545,49 +2599,73 @@ and then runs these steps:
    <dd>
     <ol>
      <li>
-      <p>If <var>url</var> <a>is special</a> and <a>c</a> is U+002F (/) or U+005C (\), then:
+      <p>If <var>url</var> <a>is special</a> and <a>c</a> is U+002F (/) or <a>c</a> is U+005C (\), then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a>
-       <a>validation error</a>.
+        <li>
+         <p>If <a>c</a> is U+005C (\), then:
 
-       <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
+         <ol>
+           <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+         </ol>
+        <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
       </ol>
 
-     <li><p>Otherwise, if <a>c</a> is U+002F (/), then set <var>state</var> to
-     <a>authority state</a>.
+     <li>
+      <p>Otherwise, if <a>c</a> is U+002F (/), then:
 
-     <li><p>Otherwise, set
-     <var>url</var>'s <a for=url>username</a> to
-     <var>base</var>'s <a for=url>username</a>,
-     <var>url</var>'s <a for=url>password</a> to
-     <var>base</var>'s <a for=url>password</a>,
-     <var>url</var>'s <a for=url>host</a> to
-     <var>base</var>'s <a for=url>host</a>,
-     <var>url</var>'s <a for=url>port</a> to
-     <var>base</var>'s <a for=url>port</a>,
-     <var>state</var> to <a>path state</a>, and then, decrease <var>pointer</var> by 1.
+      <ol>
+        <li><p>Set <var>state</var> to <a>authority state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Set <var>url</var>'s <a for=url>username</a> to <var>base</var>'s <a for=url>username</a>, <var>url</var>'s <a for=url>password</a> to <var>base</var>'s <a for=url>password</a>, <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>, and <var>url</var>'s <a for=url>port</a> to <var>base</var>'s <a for=url>port</a>.
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=special-authority-slashes-state>special authority slashes state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is U+002F (/) and <a>remaining</a> starts with U+002F (/), then set
-     <var>state</var> to <a>special authority ignore slashes state</a> and increase
-     <var>pointer</var> by 1.
+     <li>
+      <p>If <a>c</a> is U+002F (/) and <a>remaining</a> starts with "<code>/</code>", then:
 
-     <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>, set
-     <var>state</var> to <a>special authority ignore slashes state</a> and decrease
-     <var>pointer</var> by 1.
+      <ol>
+        <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
+        <li><p>Increase <var>pointer</var> by 1.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p><a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
+        <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=special-authority-ignore-slashes-state>special authority ignore slashes state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is neither U+002F (/) nor U+005C (\), then set <var>state</var> to
-     <a>authority state</a> and decrease <var>pointer</var> by 1.
+     <li>
+      <p>If <a>c</a> is not U+002F (/) and <a>c</a> is not U+005C (\), then:
 
-     <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
+      <ol>
+        <li><p>Set <var>state</var> to <a>authority state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p><a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=authority-state>authority state</dfn>
@@ -2597,179 +2675,154 @@ and then runs these steps:
       <p>If <a>c</a> is U+0040 (@), then:
 
       <ol>
-       <li><p><a>Invalid-credentials</a> <a>validation error</a>.
+        <li><p><a>invalid-credentials</a> <a>validation error</a>.
+        <li>
+         <p>If <var>atSignSeen</var> is true, then:
 
-       <li><p>If <var>atSignSeen</var> is true, then prepend "<code>%40</code>" to
-       <var>buffer</var>.
-
-       <li><p>Set <var>atSignSeen</var> to true.
-
-       <li>
-        <p>For each <var>codePoint</var> in <var>buffer</var>:
-
-        <ol>
-         <li><p>If <var>codePoint</var> is U+003A (:) and <var>passwordTokenSeen</var> is false,
-         then set <var>passwordTokenSeen</var> to true and <a for=iteration>continue</a>.
-
-         <li><p>Let <var>encodedCodePoints</var> be the result of running
-         <a for="code point">UTF-8 percent-encode</a> <var>codePoint</var> using the
-         <a>userinfo percent-encode set</a>.
-
-         <li><p>If <var>passwordTokenSeen</var> is true, then append <var>encodedCodePoints</var> to
-         <var>url</var>'s <a for=url>password</a>.
-
-         <li><p>Otherwise, append <var>encodedCodePoints</var> to <var>url</var>'s
-         <a for=url>username</a>.
-        </ol>
-
-       <li><p>Set <var>buffer</var> to the empty string.
+         <ol>
+           <li><p>Prepend "<code>%40</code>" to <var>buffer</var>.
+         </ol>
+        <li><p>Set <var>atSignSeen</var> to true.
+        <li><p>For each <var>codePoint</var> in <var>buffer</var>: if <var>codePoint</var> is U+003A (:) and <var>passwordTokenSeen</var> is false, set <var>passwordTokenSeen</var> to true; otherwise append <var>codePoint</var>, <a for=string>UTF-8 percent-encoded</a> with the <a>userinfo percent-encode set</a>, to <var>url</var>'s <a for=url>password</a> if <var>passwordTokenSeen</var> is true, or to <var>url</var>'s <a for=url>username</a> otherwise. Set <var>buffer</var> to the empty string.
+        <li><p>Set <var>buffer</var> to the empty string.
       </ol>
 
      <li>
-      <p>Otherwise, if one of the following is true:
-
-      <ul class=brief>
-       <li><p><a>c</a> is the <a>EOF code point</a>, U+002F (/), U+003F (?), or U+0023 (#)
-       <li><p><var>url</var> <a>is special</a> and <a>c</a> is U+005C (\)
-      </ul>
-
-      <p>then:
+      <p>Otherwise, if <a>c</a> is the <a>EOF code point</a> or <a>c</a> is U+002F (/) or <a>c</a> is U+003F (?) or <a>c</a> is U+0023 (#) or <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then:
 
       <ol>
-       <li><p>If <var>atSignSeen</var> is true and <var>buffer</var> is the empty string,
-       <a>host-missing</a> <a>validation error</a>, return failure.
-       <!-- No URLs with userinfo, but without host. For special URLs it would also not be
-            idempotent:
-            https://@/example.org/ -> https:///example.org/ -> https://example.org/ -->
+        <li>
+         <p>If <var>atSignSeen</var> is true and <var>buffer</var> is the empty string, then:
 
-       <li><p>Decrease <var>pointer</var> by <var>buffer</var>'s
-       <a for=string>code point length</a> + 1, set <var>buffer</var> to the empty string, and set
-       <var>state</var> to <a>host state</a>.
-      </ol>
-
-     <li><p>Otherwise, append <a>c</a> to <var>buffer</var>.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=host-state>host state</dfn>
-   <dt><dfn export for="basic URL parser" id=hostname-state>hostname state</dfn>
-   <dd>
-    <ol>
-     <li><p>If <var>state override</var> is given and <var>url</var>'s <a for=url>scheme</a> is
-     "<code>file</code>", then decrease <var>pointer</var> by 1 and set <var>state</var> to
-     <a>file host state</a>.
-
-     <li>
-      <p>Otherwise, if <a>c</a> is U+003A (:) and <var>insideBrackets</var> is false:
-
-      <ol>
-       <li><p>If <var>buffer</var> is the empty string, <a>host-missing</a> <a>validation error</a>,
-       return failure.
-       <!-- No URLs with port, but without host. -->
-
-       <li><p>If <var>state override</var> is given and <var>state override</var> is
-       <a>hostname state</a>, then return failure.
-       <!-- API validation error -->
-
-       <li><p>Let <var>host</var> be the result of <a>host parsing</a> <var>buffer</var> with
-       <var>url</var> <a>is not special</a>.
-
-       <li><p>If <var>host</var> is failure, then return failure.
-
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to
-       <var>host</var>, <var>buffer</var> to the empty string,
-       and <var>state</var> to <a>port state</a>.
-      </ol>
-
-     <li>
-      <p>Otherwise, if one of the following is true:
-
-      <ul class=brief>
-       <li><p><a>c</a> is the <a>EOF code point</a>, U+002F (/), U+003F (?), or U+0023 (#)
-       <li><p><var>url</var> <a>is special</a> and <a>c</a> is U+005C (\)
-      </ul>
-
-      <p>then decrease <var>pointer</var> by 1, and:
-
-      <ol>
-       <li><p>If <var>url</var> <a>is special</a> and <var>buffer</var> is the empty string,
-       <a>host-missing</a> <a>validation error</a>, return failure.
-       <!-- http://? -> failure
-            test://? -> test://? -->
-
-       <li><p>Otherwise, if <var>state override</var> is given, <var>buffer</var> is the empty
-       string, and either <var>url</var> <a>includes credentials</a> or <var>url</var>'s
-       <a for=url>port</a> is non-null, then return failure.
-       <!-- API validation error -->
-
-       <li><p>Let <var>host</var> be the result of <a>host parsing</a> <var>buffer</var> with
-       <var>url</var> <a>is not special</a>.
-
-       <li><p>If <var>host</var> is failure, then return failure.
-
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to
-       <var>host</var>, <var>buffer</var> to the empty string,
-       and <var>state</var> to <a>path start state</a>.
-
-       <li><p>If <var>state override</var> is given, then return.
+         <ol>
+           <li><p><a>host-missing</a> <a>validation error</a>.
+           <li><p>Return failure.
+         </ol>
+        <li><p>Decrease <var>pointer</var> by the length of <var>buffer</var> plus 1.
+        <li><p>Set <var>buffer</var> to the empty string.
+        <li><p>Set <var>state</var> to <a>host state</a>.
       </ol>
 
      <li>
       <p>Otherwise:
 
       <ol>
-       <li><p>If <a>c</a> is U+005B ([), then set <var>insideBrackets</var> to true.
+        <li><p>Append <a>c</a> to <var>buffer</var>.
+      </ol>
+    </ol>
 
-       <li><p>If <a>c</a> is U+005D (]), then set <var>insideBrackets</var> to false.
+   <dt><dfn export for="basic URL parser" id=host-state>host state</dfn>
+   <dt><dfn export for="basic URL parser" id=hostname-state>hostname state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <var>state override</var> is given and <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
 
-       <li><p>Append <a>c</a> to <var>buffer</var>.
+      <ol>
+        <li><p>Decrease <var>pointer</var> by 1.
+        <li><p>Set <var>state</var> to <a>file host state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <a>c</a> is U+003A (:) and <var>insideBrackets</var> is false, then:
+
+      <ol>
+        <li>
+         <p>If <var>buffer</var> is the empty string, then:
+
+         <ol>
+           <li><p><a>host-missing</a> <a>validation error</a>.
+           <li><p>Return failure.
+         </ol>
+        <li>
+         <p>If <var>state override</var> is given and <var>state override</var> is <a>hostname state</a>, then:
+
+         <ol>
+           <li><p>Return failure.
+         </ol>
+        <li><p>Let <var>host</var> be the result of <a lt="host parser">host parsing</a> <var>buffer</var> with <var>isOpaque</var> set to whether <var>url</var> <a>is not special</a>. If <var>host</var> is failure, then return failure. Set <var>url</var>'s <a for=url>host</a> to <var>host</var> and <var>buffer</var> to the empty string. Set <var>state</var> to <a>port state</a>.
+        <li><p>Set <var>buffer</var> to the empty string.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <a>c</a> is the <a>EOF code point</a> or <a>c</a> is U+002F (/) or <a>c</a> is U+003F (?) or <a>c</a> is U+0023 (#) or <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then:
+
+      <ol>
+        <li>
+         <p>Decrease <var>pointer</var> by 1, and then:
+
+         <ol>
+           <li>
+            <p>If <var>url</var> <a>is special</a> and <var>buffer</var> is the empty string, then:
+
+            <ol>
+              <li><p><a>host-missing</a> <a>validation error</a>.
+              <li><p>Return failure.
+            </ol>
+
+           <li>
+            <p>Otherwise, if <var>state override</var> is given and <var>buffer</var> is the empty string and <var>url</var> <a>includes credentials</a> or <var>url</var>'s <a for=url>port</a> is non-null, then:
+
+            <ol>
+              <li><p>Return failure.
+            </ol>
+           <li><p>Let <var>host</var> be the result of <a lt="host parser">host parsing</a> <var>buffer</var> with <var>isOpaque</var> set to whether <var>url</var> <a>is not special</a>. If <var>host</var> is failure, then return failure. Set <var>url</var>'s <a for=url>host</a> to <var>host</var> and <var>buffer</var> to the empty string. Set <var>state</var> to <a>path start state</a>.
+           <li><p>Set <var>buffer</var> to the empty string.
+           <li>
+            <p>If <var>state override</var> is given, then:
+
+            <ol>
+              <li><p>Return.
+            </ol>
+         </ol>
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>If <a>c</a> is U+005B ([), then set <var>insideBrackets</var> to true; otherwise if <a>c</a> is U+005D (]), then set <var>insideBrackets</var> to false.
+        <li><p>Append <a>c</a> to <var>buffer</var>.
       </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=port-state>port state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is an <a>ASCII digit</a>, append <a>c</a> to <var>buffer</var>.
-
      <li>
-      <p>Otherwise, if one of the following is true:
-
-      <ul class=brief>
-       <li><p><a>c</a> is the <a>EOF code point</a>, U+002F (/), U+003F (?), or U+0023 (#);
-       <li><p><var>url</var> <a>is special</a> and <a>c</a> is U+005C (\); or
-       <li><p><var>state override</var> is given,
-      </ul>
-
-      <p>then:
+      <p>If <a>c</a> is an <a>ASCII digit</a>, then:
 
       <ol>
-       <li>
-        <p>If <var>buffer</var> is not the empty string:
-
-        <ol>
-         <li><p>Let <var>port</var> be the mathematical integer value that is represented
-         by <var>buffer</var> in radix-10 using <a>ASCII digits</a> for digits with values
-         0 through 9.
-
-         <li><p>If <var>port</var> is not a <a for=/>16-bit unsigned integer</a>,
-         <a>port-out-of-range</a> <a>validation error</a>, return failure.
-
-         <li><p>Set <var>url</var>'s <a for=url>port</a> to null, if <var>port</var> is
-         <var>url</var>'s <a for=url>scheme</a>'s <a>default port</a>; otherwise to <var>port</var>.
-
-         <li><p>Set <var>buffer</var> to the empty string.
-
-         <li><p>If <var>state override</var> is given, then return.
-         <!-- API validation error: we'd have to check what c is at this point if we cared about
-              this. In particular when it's not EOF it's a bit dodgy. -->
-        </ol>
-
-       <li><p>If <var>state override</var> is given, then return failure.
-       <!-- API validation error -->
-
-       <li><p>Set <var>state</var> to <a>path start state</a> and decrease <var>pointer</var> by 1.
+        <li><p>Append <a>c</a> to <var>buffer</var>.
       </ol>
 
-     <li><p>Otherwise, <a>port-invalid</a> <a>validation error</a>, return failure.
+     <li>
+      <p>Otherwise, if <a>c</a> is the <a>EOF code point</a> or <a>c</a> is U+002F (/) or <a>c</a> is U+003F (?) or <a>c</a> is U+0023 (#), <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), or <var>state override</var> is given, then:
+
+      <ol>
+        <li>
+         <p>If <var>buffer</var> is not the empty string, then:
+
+         <ol>
+           <li><p>If <var>buffer</var> is not the empty string, parse <var>buffer</var> in base 10: if the result is strictly greater than 2<sup>16</sup> &minus; 1, <a>port-out-of-range</a> <a>validation error</a> and return failure; otherwise set <var>url</var>'s <a for=url>port</a> to null if it equals <var>url</var>'s <a for=url>scheme</a>'s <a>default port</a>, or to the parsed integer otherwise, and set <var>buffer</var> to the empty string. If <var>state override</var> is given, then return.
+         </ol>
+        <li>
+         <p>If <var>state override</var> is given, then:
+
+         <ol>
+           <li><p>Return failure.
+         </ol>
+        <li><p>Set <var>state</var> to <a>path start state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p><a>port-invalid</a> <a>validation error</a>.
+        <li><p>Return failure.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=file-state>file state</dfn>
@@ -2777,100 +2830,111 @@ and then runs these steps:
     <ol>
      <li><p>Set <var>url</var>'s <a for=url>scheme</a> to "<code>file</code>".
 
-     <li><p>Set <var>url</var>'s <a for=url>host</a> to the empty string.
+     <li><p>Set <var>url</var>'s <a for=url>host</a> to the <a>empty host</a>.
 
      <li>
-      <p>If <a>c</a> is U+002F (/) or U+005C (\), then:
+      <p>If <a>c</a> is U+002F (/) or <a>c</a> is U+005C (\), then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
+        <li>
+         <p>If <a>c</a> is U+005C (\), then:
 
-       <li><p>Set <var>state</var> to <a>file slash state</a>.
+         <ol>
+           <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+         </ol>
+        <li><p>Set <var>state</var> to <a>file slash state</a>.
       </ol>
 
      <li>
-      <p>Otherwise, if <var>base</var> is non-null and <var>base</var>'s <a for=url>scheme</a> is
-      "<code>file</code>":
+      <p>Otherwise, if <var>base</var> is non-null and <var>base</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
 
       <ol>
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>,
-       <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s
-       <a for=url>path</a>, and <var>url</var>'s <a for=url>query</a> to <var>base</var>'s
-       <a for=url>query</a>.
+        <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+        <li><p>Set <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s <a for=url>path</a>.
+        <li><p>Set <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
+        <li>
+         <p>If <a>c</a> is U+003F (?), then:
 
-       <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string and <var>state</var> to <a>query state</a>.
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>query state</a>.
+         </ol>
 
-       <li><p>Otherwise, if <a>c</a> is U+0023 (#), set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+        <li>
+         <p>Otherwise, if <a>c</a> is U+0023 (#), then:
 
-       <li>
-        <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>fragment state</a>.
+         </ol>
 
-        <ol>
-         <li><p>Set <var>url</var>'s <a for=url>query</a> to null.
+        <li>
+         <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then:
 
-         <li><p>If the
-         <a lt="code point substring to the end of the string">code point substring</a> from
-         <var>pointer</var> to the end of <var>input</var> does not
-         <a>start with a Windows drive letter</a>, then <a>shorten</a> <var>url</var>'s
-         <a for=url>path</a>.
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>query</a> to null.
+           <li>
+            <p>If <var>input</var> from <var>pointer</var> does not <a>start with a Windows drive letter</a>, then:
 
-         <li>
-          <p>Otherwise:
+            <ol>
+              <li><p><a lt="shorten a url's path">Shorten</a> <var>url</var>'s <a for=url>path</a>.
+            </ol>
 
-          <ol>
-           <li><p><a>File-invalid-Windows-drive-letter</a> <a>validation error</a>.
+           <li>
+            <p>Otherwise:
 
-           <li><p>Set <var>url</var>'s <a for=url>path</a> to « ».
-          </ol>
-
-          <p class=note>This is a (platform-independent) Windows drive letter quirk.
-
-         <li><p>Set <var>state</var> to <a>path state</a> and decrease <var>pointer</var> by 1.
-        </ol>
-      </ol>
-
-     <li><p>Otherwise, set <var>state</var> to <a>path state</a>, and decrease <var>pointer</var>
-     by 1.
-    </ol>
-
-   <dt><dfn export for="basic URL parser" id=file-slash-state>file slash state</dfn>
-   <dd>
-    <ol>
-     <li>
-      <p>If <a>c</a> is U+002F (/) or U+005C (\), then:
-
-      <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
-
-       <li><p>Set <var>state</var> to <a>file host state</a>.
+            <ol>
+              <li><p><a>file-invalid-Windows-drive-letter</a> <a>validation error</a>.
+              <li><p>Set <var>url</var>'s <a for=url>path</a> to the empty list.
+            </ol>
+           <li><p>Set <var>state</var> to <a>path state</a>.
+           <li><p>Decrease <var>pointer</var> by 1.
+         </ol>
       </ol>
 
      <li>
       <p>Otherwise:
 
       <ol>
-       <li>
-        <p>If <var>base</var> is non-null and <var>base</var>'s <a for=url>scheme</a> is
-        "<code>file</code>", then:
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
+      </ol>
+    </ol>
 
-        <ol>
-         <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+   <dt><dfn export for="basic URL parser" id=file-slash-state>file slash state</dfn>
+   <dd>
+    <ol>
+     <li>
+      <p>If <a>c</a> is U+002F (/) or <a>c</a> is U+005C (\), then:
 
-         <li>
-          <p>If the <a lt="code point substring to the end of the string">code point substring</a>
-          from <var>pointer</var> to the end of <var>input</var> does not
-          <a>start with a Windows drive letter</a>, <var>base</var>'s <a for=url>path</a>'s
-          <a for=list>size</a> is greater than 0, and <var>base</var>'s <a for=url>path</a>[0] is a
-          <a>normalized Windows drive letter</a>, then <a for=list>append</a> <var>base</var>'s
-          <a for=url>path</a>[0] to <var>url</var>'s <a for=url>path</a>.
+      <ol>
+        <li>
+         <p>If <a>c</a> is U+005C (\), then:
 
-          <p class=note>This is a (platform-independent) Windows drive letter quirk.
+         <ol>
+           <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+         </ol>
+        <li><p>Set <var>state</var> to <a>file host state</a>.
+      </ol>
 
-        </ol>
+     <li>
+      <p>Otherwise:
 
-       <li><p>Set <var>state</var> to <a>path state</a>, and decrease <var>pointer</var> by 1.
+      <ol>
+        <li>
+         <p>If <var>base</var> is non-null and <var>base</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
+
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+           <li>
+            <p>If <var>input</var> from <var>pointer</var> does not <a>start with a Windows drive letter</a> and <var>base</var>'s <a for=url>path</a>[0] is a <a>normalized Windows drive letter</a>, then:
+
+            <ol>
+              <li><p>Append <var>base</var>'s <a for=url>path</a>[0] to <var>url</var>'s <a for=url>path</a>.
+            </ol>
+         </ol>
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li><p>Decrease <var>pointer</var> by 1.
       </ol>
     </ol>
 
@@ -2878,51 +2942,58 @@ and then runs these steps:
    <dd>
     <ol>
      <li>
-      <p>If <a>c</a> is the <a>EOF code point</a>, U+002F (/), U+005C (\), U+003F (?), or
-      U+0023 (#), then decrease <var>pointer</var> by 1 and then:
+      <p>If <a>c</a> is the <a>EOF code point</a> or <a>c</a> is U+002F (/) or <a>c</a> is U+005C (\) or <a>c</a> is U+003F (?) or <a>c</a> is U+0023 (#), then:
 
       <ol>
-       <li>
-        <p>If <var>state override</var> is not given and <var>buffer</var> is a
-        <a>Windows drive letter</a>, <a>file-invalid-Windows-drive-letter-host</a>
-        <a>validation error</a>, set <var>state</var> to <a>path state</a>.
+        <li>
+         <p>Decrease <var>pointer</var> by 1, and then:
 
-        <p class=note>This is a (platform-independent) Windows drive letter quirk. <var>buffer</var>
-        is not reset here and instead used in the <a>path state</a>.
+         <ol>
+           <li>
+            <p>If <var>state override</var> is not given and <var>buffer</var> is a <a>Windows drive letter</a>, then:
 
-       <li>
-        <p>Otherwise, if <var>buffer</var> is the empty string, then:
+            <ol>
+              <li><p><a>file-invalid-Windows-drive-letter-host</a> <a>validation error</a>.
+              <li><p>Set <var>state</var> to <a>path state</a>.
+            </ol>
 
-        <ol>
-         <li><p>Set <var>url</var>'s <a for=url>host</a> to the empty string.
+           <li>
+            <p>Otherwise, if <var>buffer</var> is the empty string, then:
 
-         <li><p>If <var>state override</var> is given, then return.
+            <ol>
+              <li><p>Set <var>url</var>'s <a for=url>host</a> to the <a>empty host</a>.
+              <li>
+               <p>If <var>state override</var> is given, then:
 
-         <li><p>Set <var>state</var> to <a>path start state</a>.
-        </ol>
+               <ol>
+                 <li><p>Return.
+               </ol>
+              <li><p>Set <var>state</var> to <a>path start state</a>.
+            </ol>
 
-       <li>
-        <p>Otherwise, run these steps:
+           <li>
+            <p>Otherwise:
 
-        <ol>
-         <li><p>Let <var>host</var> be the result of <a>host parsing</a> <var>buffer</var> with
-         <var>url</var> <a>is not special</a>.
+            <ol>
+              <li><p>Let <var>host</var> be the result of <a lt="host parser">host parsing</a> <var>buffer</var> with <var>isOpaque</var> set to whether <var>url</var> <a>is not special</a>. If <var>host</var> is failure, then return failure. If <var>host</var> is "<code>localhost</code>", then set <var>host</var> to the <a>empty host</a>. Set <var>url</var>'s <a for=url>host</a> to <var>host</var> and <var>buffer</var> to the empty string.
+              <li>
+               <p>If <var>state override</var> is given, then:
 
-         <li><p>If <var>host</var> is failure, then return failure.
-
-         <li><p>If <var>host</var> is "<code title>localhost</code>", then set <var>host</var> to
-         the empty string.
-
-         <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>host</var>.
-
-         <li><p>If <var>state override</var> is given, then return.
-
-         <li><p>Set <var>buffer</var> to the empty string and <var>state</var> to
-         <a>path start state</a>.
-        </ol>
+               <ol>
+                 <li><p>Return.
+               </ol>
+              <li><p>Set <var>buffer</var> to the empty string.
+              <li><p>Set <var>state</var> to <a>path start state</a>.
+            </ol>
+         </ol>
       </ol>
 
-     <li><p>Otherwise, append <a>c</a> to <var>buffer</var>.
+     <li>
+      <p>Otherwise:
+
+      <ol>
+        <li><p>Append <a>c</a> to <var>buffer</var>.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=path-start-state>path start state</dfn>
@@ -2932,146 +3003,129 @@ and then runs these steps:
       <p>If <var>url</var> <a>is special</a>, then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
+        <li>
+         <p>If <a>c</a> is U+005C (\), then:
 
-       <li><p>Set <var>state</var> to <a>path state</a>.
+         <ol>
+           <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+         </ol>
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li>
+         <p>If <a>c</a> is not U+002F (/) and <a>c</a> is not U+005C (\), then:
 
-       <li><p>If <a>c</a> is neither U+002F (/) nor U+005C (\), then decrease <var>pointer</var>
-       by 1.
+         <ol>
+           <li><p>Decrease <var>pointer</var> by 1.
+         </ol>
       </ol>
-
-     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+003F (?), set
-     <var>url</var>'s <a for=url>query</a> to the empty string and <var>state</var> to
-     <a>query state</a>.
-
-     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+0023 (#), set
-     <var>url</var>'s <a for=url>fragment</a> to the empty string and <var>state</var> to
-     <a>fragment state</a>.
 
      <li>
-      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
+      <p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+003F (?), then:
 
       <ol>
-       <li><p>Set <var>state</var> to <a>path state</a>.
-
-       <li><p>If <a>c</a> is not U+002F (/), then decrease <var>pointer</var> by 1.
+        <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
+        <li><p>Set <var>state</var> to <a>query state</a>.
       </ol>
 
-     <li><p>Otherwise, if <var>state override</var> is given and <var>url</var>'s
-     <a for=url>host</a> is null, <a for=list>append</a> the empty string to <var>url</var>'s
-     <a for=url>path</a>.
+     <li>
+      <p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+0023 (#), then:
+
+      <ol>
+        <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+        <li><p>Set <var>state</var> to <a>fragment state</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then:
+
+      <ol>
+        <li><p>Set <var>state</var> to <a>path state</a>.
+        <li>
+         <p>If <a>c</a> is not U+002F (/), then:
+
+         <ol>
+           <li><p>Decrease <var>pointer</var> by 1.
+         </ol>
+      </ol>
+
+     <li>
+      <p>Otherwise, if <var>state override</var> is given and <var>url</var>'s <a for=url>host</a> is null, then:
+
+      <ol>
+        <li><p>Append the empty string to <var>url</var>'s <a for=url>path</a>.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=path-state>path state</dfn>
    <dd>
     <ol>
      <li>
-      <p>If one of the following is true:
-
-      <ul class=brief>
-       <li><p><a>c</a> is the <a>EOF code point</a> or U+002F (/)
-       <li><p><var>url</var> <a>is special</a> and <a>c</a> is U+005C (\)
-       <li><p><var>state override</var> is not given and <a>c</a> is U+003F (?) or U+0023 (#)
-      </ul>
-
-      <p>then:
+      <p>If <a>c</a> is the <a>EOF code point</a> or <a>c</a> is U+002F (/), <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), or <var>state override</var> is not given and <a>c</a> is U+003F (?) or <a>c</a> is U+0023 (#), then:
 
       <ol>
-       <li><p>If <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
-       <a>invalid-reverse-solidus</a> <a>validation error</a>.
+        <li>
+         <p>If <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then:
 
-       <li>
-        <p>If <var>buffer</var> is a <a>double-dot URL path segment</a>, then:
+         <ol>
+           <li><p><a>invalid-reverse-solidus</a> <a>validation error</a>.
+         </ol>
+        <li><p>Finalize the path segment in <var>buffer</var> (emitting <a>invalid-reverse-solidus</a> <a>validation error</a> if <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), handling <a>double-dot URL path segment</a> and <a>single-dot URL path segment</a>, normalizing an initial <a>Windows drive letter</a> for "<code>file</code>", and appending to <var>url</var>'s <a for=url>path</a>), set <var>buffer</var> to the empty string, and transition to <a>query state</a> on U+003F (?) or <a>fragment state</a> on U+0023 (#).
+        <li><p>Set <var>buffer</var> to the empty string.
+        <li>
+         <p>If <a>c</a> is U+003F (?), then:
 
-        <ol>
-         <li><p><a>Shorten</a> <var>url</var>'s <a for=url>path</a>.
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>query state</a>.
+         </ol>
+        <li>
+         <p>If <a>c</a> is U+0023 (#), then:
 
-         <li>
-          <p>If neither <a>c</a> is U+002F (/), nor <var>url</var> <a>is special</a> and <a>c</a> is
-          U+005C (\), <a for=list>append</a> the empty string to <var>url</var>'s
-          <a for=url>path</a>.
-
-          <p class=note>This means that for input <code>/usr/..</code> the result is <code>/</code>
-          and not a lack of a path.
-        </ol>
-
-       <li><p>Otherwise, if <var>buffer</var> is a <a>single-dot URL path segment</a> and if neither
-       <a>c</a> is U+002F (/), nor <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
-       <a for=list>append</a> the empty string to <var>url</var>'s <a for=url>path</a>.
-
-       <li>
-        <p>Otherwise, if <var>buffer</var> is not a <a>single-dot URL path segment</a>, then:
-
-        <ol>
-         <li>
-          <p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", <var>url</var>'s
-          <a for=url>path</a> <a for=list>is empty</a>, and <var>buffer</var> is a
-          <a>Windows drive letter</a>, then replace the second code point in <var>buffer</var> with
-          U+003A (:).
-
-          <p class=note>This is a (platform-independent) Windows drive letter quirk.
-
-         <li><p><a for=list>Append</a> <var>buffer</var> to <var>url</var>'s <a for=url>path</a>.
-        </ol>
-
-       <li><p>Set <var>buffer</var> to the empty string.
-
-       <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string and <var>state</var> to <a>query state</a>.
-
-       <li><p>If <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a> to the
-       empty string and <var>state</var> to <a>fragment state</a>.
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>fragment state</a>.
+         </ol>
       </ol>
 
      <li>
-      <p>Otherwise, run these steps:
+      <p>Otherwise:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
-       <a>invalid-URL-unit</a> <a>validation error</a>.
-
-       <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
-
-       <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
-       <a>path percent-encode set</a> and append the result to <var>buffer</var>.
+        <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%), or if <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>. <a for=string>UTF-8 percent-encode</a> <a>c</a> using the <a>path percent-encode set</a> and append the result to <var>buffer</var>.
       </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=cannot-be-a-base-url-path-state>opaque path state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-     string and <var>state</var> to <a>query state</a>.
-
-     <li><p>Otherwise, if <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a>
-     to the empty string and <var>state</var> to <a>fragment state</a>.
-
      <li>
-      <p>Otherwise, if <a>c</a> is U+0020 SPACE:
+      <p>If <a>c</a> is U+003F (?), then:
 
       <ol>
-       <li><p><a>Invalid-URL-unit</a> <a>validation error</a>.
-
-       <li><p>If <a>remaining</a> starts with U+003F (?) or U+0023 (#), then append
-       "<code>%20</code>" to <var>url</var>'s <a for=url>path</a>.
-
-       <li><p>Otherwise, append U+0020 SPACE to <var>url</var>'s <a for=url>path</a>.
+        <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
+        <li><p>Set <var>state</var> to <a>query state</a>.
       </ol>
 
      <li>
-      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
+      <p>Otherwise, if <a>c</a> is U+0023 (#), then:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%), <a>invalid-URL-unit</a>
-       <a>validation error</a>.
+        <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+        <li><p>Set <var>state</var> to <a>fragment state</a>.
+      </ol>
 
-       <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+     <li>
+      <p>Otherwise, if <a>c</a> is U+0020 SPACE, then:
 
-       <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
-       <a>C0 control percent-encode set</a> and append the result to <var>url</var>'s
-       <a for=url>path</a>.
+      <ol>
+        <li><p><a>invalid-URL-unit</a> <a>validation error</a>.
+        <li><p>If <a>remaining</a> starts with U+003F (?) or U+0023 (#), append "<code>%20</code>" to <var>url</var>'s <a for=url>path</a>; otherwise append U+0020 SPACE to <var>url</var>'s <a for=url>path</a>.
+      </ol>
+
+     <li>
+      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then:
+
+      <ol>
+        <li><p>If <a>c</a> is not the <a>EOF code point</a>, not a <a>URL code point</a>, and not U+0025 (%), or if <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>. If <a>c</a> is not the <a>EOF code point</a>, <a for=string>UTF-8 percent-encode</a> <a>c</a> using the <a>C0 control percent-encode set</a> and append the result to <var>url</var>'s <a for=url>path</a>.
       </ol>
     </ol>
 
@@ -3079,55 +3133,32 @@ and then runs these steps:
    <dd>
     <ol>
      <li>
-      <p>If <var>encoding</var> is not <a>UTF-8</a> and one of the following is true:
-
-      <ul class=brief>
-       <li><p><var>url</var> <a>is not special</a>
-       <li><p><var>url</var>'s <a for=url>scheme</a> is "<code>ws</code>" or "<code>wss</code>"
-      </ul>
-
-      <p>then set <var>encoding</var> to <a>UTF-8</a>.
-      <!-- https://simon.html5.org/test/url/url-encoding.html -->
-
-     <li>
-      <p>If one of the following is true:
-
-      <ul class=brief>
-       <li><p><var>state override</var> is not given and <a>c</a> is U+0023 (#)
-       <li><p><a>c</a> is the <a>EOF code point</a>
-      </ul>
-
-      <p>then:
+      <p>If <var>encoding</var> is not <a>UTF-8</a> and <var>url</var> <a>is not special</a> or <var>url</var>'s <a for=url>scheme</a> is "<code>ws</code>" or <var>url</var>'s <a for=url>scheme</a> is "<code>wss</code>", then:
 
       <ol>
-       <li><p>Let <var>queryPercentEncodeSet</var> be the <a>special-query percent-encode set</a> if
-       <var>url</var> <a>is special</a>; otherwise the <a>query percent-encode set</a>.
-
-       <li>
-        <p><a for=string>Percent-encode after encoding</a>, with <var>encoding</var>,
-        <var>buffer</var>, and <var>queryPercentEncodeSet</var>, and append the result to
-        <var>url</var>'s <a for=url>query</a>.
-
-        <p class=note>This operation cannot be invoked code-point-for-code-point due to the stateful
-        <a>ISO-2022-JP encoder</a>.
-
-       <li><p>Set <var>buffer</var> to the empty string.
-
-       <li><p>If <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+        <li><p>Set <var>encoding</var> to <a>UTF-8</a>.
       </ol>
 
      <li>
-      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
+      <p>If <var>state override</var> is not given and <a>c</a> is U+0023 (#) or <a>c</a> is the <a>EOF code point</a>, then:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
-       <a>invalid-URL-unit</a> <a>validation error</a>.
+        <li><p>Let <var>queryPercentEncodeSet</var> be the <a>special-query percent-encode set</a> if <var>url</var> <a>is special</a>; otherwise the <a>query percent-encode set</a>. <a for=string>Percent-encode after encoding</a>, with <var>encoding</var>, <var>buffer</var>, and <var>queryPercentEncodeSet</var>, and append the result to <var>url</var>'s <a for=url>query</a>. Set <var>buffer</var> to the empty string.
+        <li><p>Set <var>buffer</var> to the empty string.
+        <li>
+         <p>If <a>c</a> is U+0023 (#), then:
 
-       <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+         <ol>
+           <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+           <li><p>Set <var>state</var> to <a>fragment state</a>.
+         </ol>
+      </ol>
 
-       <li><p>Append <a>c</a> to <var>buffer</var>.
+     <li>
+      <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then:
+
+      <ol>
+        <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%), or if <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>. Append <a>c</a> to <var>buffer</var>.
       </ol>
     </ol>
 
@@ -3138,18 +3169,11 @@ and then runs these steps:
       <p>If <a>c</a> is not the <a>EOF code point</a>, then:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
-       <a>invalid-URL-unit</a> <a>validation error</a>.
-
-       <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
-
-       <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
-       <a>fragment percent-encode set</a> and append the result to <var>url</var>'s
-       <a for=url>fragment</a>.
+        <li><p>If <a>c</a> is not the <a>EOF code point</a>, not a <a>URL code point</a>, and not U+0025 (%), or if <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>. <a for=string>UTF-8 percent-encode</a> <a>c</a> using the <a>fragment percent-encode set</a> and append the result to <var>url</var>'s <a for=url>fragment</a>.
       </ol>
     </ol>
   </dl>
+<!-- END GENERATED: basic-url-parser-states -->
 
  <li><p>Return <var>url</var>.
 </ol>
@@ -3782,11 +3806,11 @@ method steps are:
 </div>
 
 <div algorithm="href setter">
+<!-- BEGIN GENERATED: setter-href -->
 <p>The <code><a attribute for=URL>href</a></code> setter steps are:
 
 <ol>
- <li><p>Let <var>parsedURL</var> be the result of running the <a>basic URL parser</a> on the given
- value.
+ <li><p>Let <var>parsedURL</var> be the result of running the <a>basic URL parser</a> on the given value.
 
  <li><p>If <var>parsedURL</var> is failure, then <a>throw</a> a {{TypeError}}.
 
@@ -3796,10 +3820,9 @@ method steps are:
 
  <li><p>Let <var>query</var> be <a>this</a>'s <a for=URL>URL</a>'s <a for=url>query</a>.
 
- <li><p>If <var>query</var> is non-null, then set <a>this</a>'s
- <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the result of
- <a lt="urlencoded string parser">parsing</a> <var>query</var>.
+ <li><p>If <var>query</var> is non-null, then set <a>this</a>'s <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the result of <a lt="urlencoded string parser">parsing</a> <var>query</var>.
 </ol>
+<!-- END GENERATED: setter-href -->
 </div>
 
 <div algorithm>
@@ -3814,10 +3837,12 @@ method steps are:
 </div>
 
 <div algorithm="protocol setter">
+<!-- BEGIN GENERATED: setter-protocol -->
 <p>The <code><a attribute for=URL>protocol</a></code> setter steps are to
 <a lt="basic URL parser">basic URL parse</a> the given value, followed by U+003A (:), with
 <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and
 <a>scheme start state</a> as <a for="basic URL parser"><i>state override</i></a>.
+<!-- END GENERATED: setter-protocol -->
 </div>
 
 <div algorithm>
@@ -3826,14 +3851,15 @@ method steps are:
 </div>
 
 <div algorithm="username setter">
+<!-- BEGIN GENERATED: setter-username -->
 <p>The <code><a attribute for=URL>username</a></code> setter steps are:
 
 <ol>
- <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then
- return.
+ <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then return.
 
  <li><p><a for=url>Set the username</a> given <a>this</a>'s <a for=URL>URL</a> and the given value.
 </ol>
+<!-- END GENERATED: setter-username -->
 </div>
 
 <div algorithm>
@@ -3842,14 +3868,15 @@ method steps are:
 </div>
 
 <div algorithm="password setter">
+<!-- BEGIN GENERATED: setter-password -->
 <p>The <code><a attribute for=URL>password</a></code> setter steps are:
 
 <ol>
- <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then
- return.
+ <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then return.
 
  <li><p><a for=url>Set the password</a> given <a>this</a>'s <a for=URL>URL</a> and the given value.
 </ol>
+<!-- END GENERATED: setter-password -->
 </div>
 
 <div algorithm>
@@ -3870,15 +3897,15 @@ method steps are:
 </div>
 
 <div algorithm="host setter">
+<!-- BEGIN GENERATED: setter-host -->
 <p>The <code><a attribute for=URL>host</a></code> setter steps are:
 
 <ol>
  <li><p>If <a>this</a>'s <a for=URL>URL</a> has an <a for=url>opaque path</a>, then return.
 
- <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s
- <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>host state</a> as
- <a for="basic URL parser"><i>state override</i></a>.
+ <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>host state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+<!-- END GENERATED: setter-host -->
 
 <p class=note>If the given value for the <code><a attribute for=URL>host</a></code> setter lacks a
 <a lt="URL-port string">port</a>, <a>this</a>'s <a for=URL>URL</a>'s <a for=url>port</a> will not
@@ -3899,15 +3926,15 @@ one might have assumed the setter to always "reset" both.
 </div>
 
 <div algorithm="hostname setter">
+<!-- BEGIN GENERATED: setter-hostname -->
 <p>The <code><a attribute for=URL>hostname</a></code> setter steps are:
 
 <ol>
  <li><p>If <a>this</a>'s <a for=URL>URL</a> has an <a for=url>opaque path</a>, then return.
 
- <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s
- <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>hostname state</a> as
- <a for="basic URL parser"><i>state override</i></a>.
+ <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>hostname state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+<!-- END GENERATED: setter-hostname -->
 </div>
 
 <div algorithm>
@@ -3923,19 +3950,17 @@ one might have assumed the setter to always "reset" both.
 </div>
 
 <div algorithm="port setter">
+<!-- BEGIN GENERATED: setter-port -->
 <p>The <code><a attribute for=URL>port</a></code> setter steps are:
 
 <ol>
- <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then
- return.
+ <li><p>If <a>this</a>'s <a for=URL>URL</a> <a>cannot have a username/password/port</a>, then return.
 
- <li><p>If the given value is the empty string, then set <a>this</a>'s <a for=URL>URL</a>'s
- <a for=url>port</a> to null.
+ <li><p>If the given value is the empty string, then set <a>this</a>'s <a for=URL>URL</a>'s <a for=url>port</a> to null.
 
- <li><p>Otherwise, <a lt="basic URL parser">basic URL parse</a> the given value with
- <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and
- <a>port state</a> as <a for="basic URL parser"><i>state override</i></a>.
+ <li><p>Otherwise, <a lt="basic URL parser">basic URL parse</a> the given value with <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>port state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+<!-- END GENERATED: setter-port -->
 </div>
 
 <div algorithm>
@@ -3944,17 +3969,17 @@ one might have assumed the setter to always "reset" both.
 </div>
 
 <div algorithm="pathname setter">
+<!-- BEGIN GENERATED: setter-pathname -->
 <p>The <code><a attribute for=URL>pathname</a></code> setter steps are:
 
 <ol>
  <li><p>If <a>this</a>'s <a for=URL>URL</a> has an <a for=url>opaque path</a>, then return.
 
- <li><p><a for=list>Empty</a> <a>this</a>'s <a for=URL>URL</a>'s <a for=url>path</a>.
+ <li><p>Set <a>this</a>'s <a for=URL>URL</a>'s <a for=url>path</a> to the empty list.
 
- <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s
- <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>path start state</a> as
- <a for="basic URL parser"><i>state override</i></a>.
+ <li><p><a lt="basic URL parser">Basic URL parse</a> the given value with <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>path start state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+<!-- END GENERATED: setter-pathname -->
 </div>
 
 <div algorithm>
@@ -3969,26 +3994,32 @@ one might have assumed the setter to always "reset" both.
 </div>
 
 <div algorithm="search setter">
+<!-- BEGIN GENERATED: setter-search -->
 <p>The <code><a attribute for=URL>search</a></code> setter steps are:
 
 <ol>
  <li><p>Let <var>url</var> be <a>this</a>'s <a for=URL>URL</a>.
 
- <li><p>If the given value is the empty string, then set <var>url</var>'s <a for=url>query</a> to
- null, <a for=list>empty</a> <a>this</a>'s <a for=URL>query object</a>'s
- <a for=URLSearchParams>list</a>, and return.
+ <li>
+  <p>If the given value is the empty string:
+
+  <ol>
+   <li><p>Set <var>url</var>'s <a for=url>query</a> to null.
+
+   <li><p>Empty <a>this</a>'s <a for=URL>query object</a>'s <a for=URLSearchParams>list</a>.
+
+   <li><p>Return.
+  </ol>
 
  <li><p>Let <var>input</var> be the given value with a single leading U+003F (?) removed, if any.
 
  <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
 
- <li><p><a lt="basic URL parser">Basic URL parse</a> <var>input</var> with <var>url</var> as
- <a for="basic URL parser"><i>url</i></a> and <a>query state</a> as
- <a for="basic URL parser"><i>state override</i></a>.
+ <li><p><a lt="basic URL parser">Basic URL parse</a> <var>input</var> with <var>url</var> as <a for="basic URL parser"><i>url</i></a> and <a>query state</a> as <a for="basic URL parser"><i>state override</i></a>.
 
- <li><p>Set <a>this</a>'s <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the
- result of <a lt="urlencoded string parser">parsing</a> <var>url</var>'s <a for=url>query</a>.
+ <li><p>Set <a>this</a>'s <a for=URL>query object</a>'s <a for=URLSearchParams>list</a> to the result of <a lt="urlencoded string parser">parsing</a> <var>input</var>.
 </ol>
+<!-- END GENERATED: setter-search -->
 </div>
 
 <div algorithm>
@@ -4008,20 +4039,26 @@ one might have assumed the setter to always "reset" both.
 </div>
 
 <div algorithm="hash setter">
+<!-- BEGIN GENERATED: setter-hash -->
 <p>The <code><a attribute for=URL>hash</a></code> setter steps are:
 
 <ol>
- <li><p>If the given value is the empty string, then set <a>this</a>'s <a for=URL>URL</a>'s
- <a for=url>fragment</a> to null and return.
+ <li>
+  <p>If the given value is the empty string:
+
+  <ol>
+   <li><p>Set <a>this</a>'s <a for=URL>URL</a>'s <a for=url>fragment</a> to null.
+
+   <li><p>Return.
+  </ol>
 
  <li><p>Let <var>input</var> be the given value with a single leading U+0023 (#) removed, if any.
 
  <li><p>Set <a>this</a>'s <a for=URL>URL</a>'s <a for=url>fragment</a> to the empty string.
 
- <li><p><a lt="basic URL parser">Basic URL parse</a> <var>input</var> with <a>this</a>'s
- <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>fragment state</a> as
- <a for="basic URL parser"><i>state override</i></a>.
+ <li><p><a lt="basic URL parser">Basic URL parse</a> <var>input</var> with <a>this</a>'s <a for=URL>URL</a> as <a for="basic URL parser"><i>url</i></a> and <a>fragment state</a> as <a for="basic URL parser"><i>state override</i></a>.
 </ol>
+<!-- END GENERATED: setter-hash -->
 </div>
 
 
