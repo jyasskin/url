@@ -2160,12 +2160,12 @@ be "<code>//</code>", optionally followed by one of the following:
 </ul>
 
 <p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must be U+002F (/),
-followed by zero or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
+followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
 
 <p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a>
 that does not start with two U+002F (/) code points.
 
-<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be zero or more
+<p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more
 <a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with
 U+002F (/).
 
