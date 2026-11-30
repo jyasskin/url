@@ -1,0 +1,48 @@
+name: Proof and Spec Integrity
+
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify Spec Regions, Lean Proofs, and Bikeshed
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.14"
+    - uses: leanprover/lean-action@v1
+      with:
+        lake-project-directory: lean
+        build: false
+    - name: Verify Lean spec includes and region sync
+      run: python3 tools/check_regions.py
+    - name: Build Lean normative spec, proofs, and CLI
+      run: lake --dir lean build
+    - name: Verify axioms and disallow sorry/admit/native_decide
+      run: |
+        python3 -c '
+        import pathlib, re, sys
+        bad = []
+        pat = re.compile(r"\b(sorry|admit|native_decide|axiom)\b")
+        for p in [*pathlib.Path("lean/URL").rglob("*.lean"), pathlib.Path("lean/Main.lean"), pathlib.Path("lean/VerifyAxioms.lean")]:
+            for i, line in enumerate(p.read_text().splitlines(), 1):
+                if pat.search(line):
+                    bad.append(f"{p}:{i}: {line}")
+        if bad:
+            print("\n".join(bad))
+            sys.exit(1)
+        '
+        lake --dir lean env lean lean/VerifyAxioms.lean
+        lake --dir lean env lean lean/URL/Proofs/Examples.lean
+    - name: Verify offline Bikeshed build
+      run: |
+        pip install bikeshed && bikeshed update
+        bikeshed --no-update --print plain spec url.bs /tmp/url.html --md-Text-Macro="COMMIT-SHA CI"
