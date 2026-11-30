@@ -409,10 +409,8 @@ following this advice is fatal, whereas for <a href="#url-rendering-i18n">URL re
 <p>To <dfn for=byte id=percent-encode>percent-encode</dfn> a <a for=/>byte</a> <var ignore>byte</var>,
 run <code>percentEncodeByte</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 18-23
+<pre class="include">
+path: lean/includes/percent-encode.inc
 </pre>
 </div>
 
@@ -423,10 +421,8 @@ show: 18-23
 <p class=warning>Using anything but <a>UTF-8 decode without BOM</a> when <var>input</var> contains
 bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 60-75
+<pre class="include">
+path: lean/includes/percent-decode.inc
 </pre>
 </div>
 
@@ -434,10 +430,8 @@ show: 60-75
 <p>To <dfn export for=string>percent-decode</dfn> a <a for=/>scalar value string</a>
 <var>input</var>, run <code>percentDecodeString</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 79-82
+<pre class="include">
+path: lean/includes/string-percent-decode.inc
 </pre>
 
 <p class=note>In general, percent-encoding results in a string with more U+0025 (%) code points than
@@ -461,10 +455,8 @@ over UTF-8 <a>bytes</a> by the predicates below):
  <li><p>The <dfn><code>application/x-www-form-urlencoded</code> percent-encode set</dfn> extends the <a>component percent-encode set</a> (<code>inFormUrlencodedEncodeSet</code>).
 </ul>
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 88-111
+<pre class="include">
+path: lean/includes/percent-encode-sets.inc
 </pre>
 
 <p class=note>The <a>query percent-encode set</a> cannot be defined in terms of the
@@ -487,10 +479,8 @@ U+005F (_).
 <a>percent-encode set</a> <var>percentEncodeSet</var>, and an optional boolean
 <var ignore>spaceAsPlus</var> (default false), run <code>percentEncodeAfterEncoding</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 129-152
+<pre class="include">
+path: lean/includes/percent-encode-after-encoding.inc
 </pre>
 
 <p class=note>The internal encode loop processes each contiguous run of <a>scalar values</a> until an
@@ -518,10 +508,8 @@ return the result of running <a for=string>percent-encode after encoding</a> wit
 <a for=string>percent-encode after encoding</a> with <a for=/>UTF-8</a>,
 <code>utf8PercentEncodeString</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/PercentEncoding.lean
-highlight: lean
-show: 156-162
+<pre class="include">
+path: lean/includes/utf8-percent-encode.inc
 </pre>
 </div>
 
@@ -857,10 +845,8 @@ concepts.
 <code>domainParser</code> (invoking <a>domain parser ToASCII</a> via <code>oracle</code> and
 recording a <a>domain-to-ASCII</a> <a>validation error</a> on strict failure):
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 19-36
+<pre class="include">
+path: lean/includes/domain-parser.inc
 </pre>
 
 <p class=note>When <var>beStrict</var> is false and <var>domain</var> is an <a>ASCII string</a>,
@@ -918,20 +904,16 @@ set to false. [[!UTS46]]
 <p>A <dfn export oldids=syntax-host>valid host string</dfn> must match
 <code>ValidHostDerivation</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/HostGrammar.lean
-highlight: lean
-show: 112-117
+<pre class="include">
+path: lean/includes/valid-host-string.inc
 </pre>
 
 <p>A <a for=/>string</a> <var ignore>input</var> is a <dfn>valid domain</dfn>
 (<code>ValidDomainDerivation</code>), and a
 <dfn export oldids=syntax-host-domain>valid domain string</dfn> is a string matching it:
 
-<pre class="include-code">
-path: lean/URL/Spec/HostGrammar.lean
-highlight: lean
-show: 96-108
+<pre class="include">
+path: lean/includes/valid-domain.inc
 </pre>
 
 <p class=XXX>Ideally we define this in terms of a sequence of code points that make up a
@@ -941,10 +923,8 @@ show: 96-108
 <p>A <dfn export oldids=syntax-host-ipv4>valid IPv4-address string</dfn> must match
 <code>ValidIPv4Derivation</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/HostGrammar.lean
-highlight: lean
-show: 18-38
+<pre class="include">
+path: lean/includes/valid-ipv4-address-string.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-host-ipv6>valid IPv6-address string</dfn> must match
@@ -954,10 +934,8 @@ show: 18-38
 <dfn>valid IPv6-piece string</dfn> (<code>ValidIPv6Piece</code>), and
 <dfn>effective piece length</dfn> (<code>effLen</code>):
 
-<pre class="include-code">
-path: lean/URL/Spec/HostGrammar.lean
-highlight: lean
-show: 44-90
+<pre class="include">
+path: lean/includes/valid-ipv6-address-string.inc
 </pre>
 
 <p class=note><code>ValidIPv6Derivation</code> enforces the <a>effective piece length</a> of
@@ -968,10 +946,8 @@ leading zeros are not allowed. [[RFC5952]]
 
 <p>A <dfn export>valid opaque-host string</dfn> must match <code>ValidOpaqueHostDerivation</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/HostGrammar.lean
-highlight: lean
-show: 121-126
+<pre class="include">
+path: lean/includes/valid-opaque-host-string.inc
 </pre>
 
 <p class=note>This is not part of the definition of <a>valid host string</a> as it requires context
@@ -991,10 +967,8 @@ to be distinguished.
 <a>IPv6-unclosed</a>, <a>domain-percent-encoded</a>, and <a>IPv4-non-ASCII-input</a>
 <a>validation errors</a> where specified):
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 319-347
+<pre class="include">
+path: lean/includes/host-parser.inc
 </pre>
 
 <p class=note>Alternatively <a>UTF-8 decode without BOM or fail</a> can be used, coupled with an
@@ -1007,10 +981,8 @@ early return for failure, as the <a>domain parser</a> fails on U+FFFD (�).
 <p>The <dfn>ends in a number checker</dfn> takes an <a>ASCII string</a> <var ignore>input</var> and
 runs <code>endsInNumber</code> (checking the <code>last</code> non-empty part via <a>IPv4 number parser</a>):
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 74-85
+<pre class="include">
+path: lean/includes/ends-in-a-number.inc
 </pre>
 
 <p class=note>The erroneous input "<code>09</code>" will be caught by the <a>IPv4 parser</a> at a
@@ -1030,10 +1002,8 @@ recording <a>IPv4-empty-part</a>, <a>IPv4-too-few-parts</a>, <a>IPv4-too-many-pa
 <p class=note>The <a for=/>IPv4 parser</a> is not to be invoked directly. Instead check that the
 <a>ends in a number checker</a> returns true.
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 93-132
+<pre class="include">
+path: lean/includes/ipv4-parser.inc
 </pre>
 </div>
 
@@ -1041,10 +1011,8 @@ show: 93-132
 <p>The <dfn>IPv4 number parser</dfn> takes an <a>ASCII string</a> <var ignore>input</var> and runs
 <code>parseIPv4Number</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 42-70
+<pre class="include">
+path: lean/includes/ipv4-number-parser.inc
 </pre>
 </div>
 
@@ -1062,10 +1030,8 @@ show: 42-70
 <p class=note>The <a for=/>IPv6 parser</a> could in theory be invoked directly, but please discuss
 any such needs with the editors of this standard.
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 142-280
+<pre class="include">
+path: lean/includes/ipv6-parser.inc
 </pre>
 </div>
 
@@ -1077,10 +1043,8 @@ show: 142-280
 (recording <a>host-invalid-code-point</a> and <a>invalid-URL-unit</a> <a>validation errors</a> and
 encoding with the <a>C0 control percent-encode set</a>):
 
-<pre class="include-code">
-path: lean/URL/Spec/HostParser.lean
-highlight: lean
-show: 305-315
+<pre class="include">
+path: lean/includes/opaque-host-parser.inc
 </pre>
 </div>
 
@@ -1662,19 +1626,15 @@ if all of the following are true:
 <p>A <dfn export oldids=syntax-url>valid URL string</dfn> must match
 <code>ValidURLDerivation</code> (requiring a non-null <a>base URL</a> for relative URLs):
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 327-332
+<pre class="include">
+path: lean/includes/valid-url-string.inc
 </pre>
 
 <p>An <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn>
 must match <code>ValidAbsoluteURLWithFragment</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 270-274
+<pre class="include">
+path: lean/includes/absolute-url-with-fragment.inc
 </pre>
 
 <p>An <dfn export oldids=syntax-url-absolute>absolute-URL string</dfn> must match
@@ -1682,10 +1642,8 @@ show: 270-274
 <a>path-absolute-non-authority-URL string</a>, or <a>opaque-path-URL string</a> for non-special
 schemes):
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 242-256
+<pre class="include">
+path: lean/includes/absolute-url.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-scheme>URL-scheme string</dfn> must match
@@ -1694,28 +1652,22 @@ show: 242-256
 [[!IANA-URI-SCHEMES]]
 [[RFC7595]]
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 15-28
+<pre class="include">
+path: lean/includes/url-scheme-string.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-relative-with-fragment>relative-URL-with-fragment string</dfn>
 must match <code>ValidRelativeURLWithFragment</code> (requiring a non-null <a>base URL</a>):
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 306-316
+<pre class="include">
+path: lean/includes/relative-url-with-fragment.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must match
 <code>ValidRelativeURL</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 278-294
+<pre class="include">
+path: lean/includes/relative-url.inc
 </pre>
 
 <p class=note>A non-null <a>base URL</a> is necessary when <a lt="URL parser">parsing</a> a
@@ -1724,118 +1676,92 @@ show: 278-294
 <p>A <dfn export>scheme-relative-special-URL string</dfn> must match
 <code>ValidSchemeRelativeSpecial</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 194-199
+<pre class="include">
+path: lean/includes/scheme-relative-special-url.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-port>URL-port string</dfn> must match <code>ValidURLPort</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 47-54
+<pre class="include">
+path: lean/includes/url-port-string.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-scheme-relative>scheme-relative-URL string</dfn> must match
 <code>ValidSchemeRelative</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 208-212
+<pre class="include">
+path: lean/includes/scheme-relative-url.inc
 </pre>
 
 <p>An <dfn export>opaque-host-and-port string</dfn> must match <code>ValidOpaqueHostAndPort</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 182-186
+<pre class="include">
+path: lean/includes/opaque-host-and-port.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-file-scheme-relative>scheme-relative-file-URL string</dfn> must
 match <code>ValidSchemeRelativeFile</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 219-228
+<pre class="include">
+path: lean/includes/scheme-relative-file-url.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-path-absolute>path-absolute-URL string</dfn> must match
 <code>ValidPathAbsolute</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 112-116
+<pre class="include">
+path: lean/includes/path-absolute-url.inc
 </pre>
 
 <p>A <dfn>path-absolute-non-authority-URL string</dfn> must match
 <code>ValidPathAbsoluteNonAuthority</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 126-133
+<pre class="include">
+path: lean/includes/path-absolute-non-authority-url.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must match
 <code>ValidPathRelative</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 140-148
+<pre class="include">
+path: lean/includes/path-relative-url.inc
 </pre>
 
 <p>A
 <dfn export oldids=syntax-url-path-relative-scheme-less>path-relative-scheme-less-URL string</dfn>
 must match <code>ValidPathRelativeSchemeLess</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 169-173
+<pre class="include">
+path: lean/includes/path-relative-scheme-less-url.inc
 </pre>
 
 <p>An <dfn export>opaque-path-URL string</dfn> must match <code>ValidOpaquePath</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 101-105
+<pre class="include">
+path: lean/includes/opaque-path-url.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-path-segment>URL-path-segment string</dfn> must match
 <code>ValidURLPathSegment</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 84-97
+<pre class="include">
+path: lean/includes/url-path-segment.inc
 </pre>
 
 <p>A <dfn export oldids=syntax-url-query>URL-query string</dfn> (<code>ValidURLQuery</code>) and a
 <dfn export oldids=syntax-url-fragment>URL-fragment string</dfn> (<code>ValidURLFragment</code>)
 are defined by:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLGrammar.lean
-highlight: lean
-show: 76-80
+<pre class="include">
+path: lean/includes/url-query-fragment.inc
 </pre>
 
 <p>The <dfn export lt="URL code point" id=url-code-points>URL code points</dfn> are defined by
 <code>isURLCodePoint</code> (including non-<a>surrogate</a>, non-<a>noncharacter</a> code points in
 U+00A0 to U+10FFFD):
 
-<pre class="include-code">
-path: lean/URL/Spec/Types.lean
-highlight: lean
-show: 172-181
+<pre class="include">
+path: lean/includes/url-code-points.inc
 </pre>
 
 <p class=note>Code points greater than U+007F DELETE will be converted to
@@ -1863,10 +1789,8 @@ different document encoding. Using the <a>UTF-8</a> encoding everywhere solves t
 <p>The <dfn>URL units</dfn> are <a>URL code points</a> and <a>percent-encoded bytes</a>
 (<code>URLUnit</code> and <code>ValidURLUnits</code>):
 
-<pre class="include-code">
-path: lean/URL/Spec/Types.lean
-highlight: lean
-show: 319-338
+<pre class="include">
+path: lean/includes/url-units.inc
 </pre>
 
 <p class=note><a>Percent-encoded bytes</a> can be used to encode code points that are not
@@ -1911,6 +1835,181 @@ show: 319-338
 
 <hr>
 
+<h4 id=parser-monad-operations>State-machine monad operations</h4>
+
+<p>The <a>basic URL parser</a> state handlers operate inside a state-and-early-exit monad over the
+machine's mutable state.
+These operations define the state types, pointer control actions, validation-error recording, state
+accessors/mutators, and domain helpers used across the Lean state machine:
+
+<dl>
+ <dt>Core types and driver
+ <dd>
+  <ul>
+   <li><p><code><dfn for=StepM>ParserState</dfn></code>: Enumeration of the 21 parser states
+   (<code>schemeStart</code> through <code>fragment</code>), corresponding to the states in
+   <a>basic URL parser</a>.
+
+   <li><p><code><dfn for=StepM>URLMachineState</dfn></code>: Mutable machine record containing
+   <code>url</code> (a <a for=/>URL record</a>, initially empty), <code>state</code> (a
+   <code><a for=StepM>ParserState</a></code>, initially <code>schemeStart</code>),
+   <code>buffer</code> (a list of code points, initially empty), boolean flags
+   <code>atSignSeen</code>, <code>insideBrackets</code>, and <code>passwordTokenSeen</code>
+   (initially false), and <code>errors</code> (a list of <a lt="validation error">validation
+   errors</a>, initially empty).
+
+   <li><p><code><dfn for=StepM>StepM</dfn></code>: Step monad combining mutable
+   <code><a for=StepM>URLMachineState</a></code> with immediate control-flow early exit so each
+   branch ends in one explicit step action.
+
+   <li><p><code><dfn for=StepM>preprocessInputWith</dfn></code>: Given boolean
+   <code>stripOuterC0</code> and raw input string <code>rawInput</code>, returns a preprocessed
+   code-point list and initial <a>validation errors</a>.
+   When <code>stripOuterC0</code> is true (no existing <a for=/>URL</a> was supplied), it records
+   <a>invalid-URL-unit</a> if leading or trailing <a>C0 control or space</a> code points are
+   present and trims them.
+   It then records <a>invalid-URL-unit</a> if any <a>ASCII tab or newline</a> appears and removes
+   all <a>ASCII tab or newline</a> code points.
+
+   <li><p><code><dfn for=StepM>runMachineFuel</dfn></code>: Bounded execution loop taking domain
+   oracle, query codec, preprocessed code-point list <code>cs</code>, optional <a>base URL</a>,
+   optional state override, remaining fuel, <code><a for=StepM>URLMachineState</a></code>, and
+   0-based <a>pointer</a> <code>ptr</code>.
+   At each iteration it runs the handler for the current <code>state</code> on
+   <code>cs[ptr]?</code> and applies the emitted <code><a for=StepM>StepM</a></code> control action
+   until termination; exhausting fuel returns failure.
+  </ul>
+
+ <dt>Control flow and pointer actions
+ <dd>
+  <ul>
+   <li><p><code><dfn for=StepM>stay</dfn></code>: Keeps <code>state</code> unchanged and advances
+   <code>ptr</code> by 1 if <code>ptr &lt; cs.length</code>; otherwise terminates with success.
+
+   <li><p><code><dfn for=StepM>transitionTo</dfn></code>: Sets <code>state</code> to the target
+   <code><a for=StepM>ParserState</a></code> and advances <code>ptr</code> to
+   <code>min (ptr + 1) cs.length</code>.
+
+   <li><p><code><dfn for=StepM>reconsumeIn</dfn></code>: Sets <code>state</code> to the target
+   <code><a for=StepM>ParserState</a></code> while keeping <code>ptr</code> unchanged so the next
+   step re-reads the current code point (or <a>EOF code point</a>).
+
+   <li><p><code><dfn for=StepM>skipOneTo</dfn></code>: Sets <code>state</code> to the target
+   <code><a for=StepM>ParserState</a></code> and advances <code>ptr</code> to
+   <code>min (ptr + 2) cs.length</code>, skipping the immediately following code point.
+
+   <li><p><code><dfn for=StepM>rewindBufferTo</dfn></code>: Clears <code>buffer</code>, sets
+   <code>state</code> to the target <code><a for=StepM>ParserState</a></code>, and rewinds
+   <code>ptr</code> by the step's initial <code>buffer.length</code>
+   (<code>ptr - st.buffer.length</code>) before continuing.
+
+   <li><p><code><dfn for=StepM>startOverIn</dfn></code>: Clears <code>buffer</code>, sets
+   <code>state</code> to the target <code><a for=StepM>ParserState</a></code>, and resets
+   <code>ptr</code> to <code>0</code>.
+
+   <li><p><code><dfn for=StepM>finish</dfn></code>: Terminates the state machine with success
+   (<code>failed = false</code>), returning the current <code>url</code> and <code>errors</code>.
+
+   <li><p><code><dfn for=StepM>fail</dfn></code>: Terminates the state machine with failure
+   (<code>failed = true</code>), returning the current <code>url</code> and <code>errors</code>.
+  </ul>
+
+ <dt>Validation error recording
+ <dd>
+  <ul>
+   <li><p><code><dfn for=StepM>validationError</dfn></code>: Appends a <a>validation error</a> to
+   <code>errors</code> without altering <code>state</code> or <code>ptr</code>.
+  </ul>
+
+ <dt>Machine state accessors and mutators
+ <dd>
+  <ul>
+   <li><p><code><dfn for=StepM>getURL</dfn></code>,
+   <code><dfn for=StepM>setURL</dfn></code>, and
+   <code><dfn for=StepM>modifyURL</dfn></code>: Read, replace, or update <code>url</code> in the
+   machine state.
+
+   <li><p><code><dfn for=StepM>getBuffer</dfn></code>,
+   <code><dfn for=StepM>getBufferString</dfn></code>,
+   <code><dfn for=StepM>clearBuffer</dfn></code>,
+   <code><dfn for=StepM>appendBuffer</dfn></code>, and
+   <code><dfn for=StepM>appendBufferStr</dfn></code>: Read <code>buffer</code> as a code-point
+   list or string, clear <code>buffer</code> to empty, or append a single code point or string to
+   <code>buffer</code>.
+
+   <li><p><code><dfn for=StepM>getAtSignSeen</dfn></code> and
+   <code><dfn for=StepM>setAtSignSeen</dfn></code>: Read or set the <code>atSignSeen</code> flag.
+
+   <li><p><code><dfn for=StepM>getInsideBrackets</dfn></code> and
+   <code><dfn for=StepM>setInsideBrackets</dfn></code>: Read or set the
+   <code>insideBrackets</code> flag.
+
+   <li><p><code><dfn for=StepM>getPasswordTokenSeen</dfn></code> and
+   <code><dfn for=StepM>setPasswordTokenSeen</dfn></code>: Read or set the
+   <code>passwordTokenSeen</code> flag.
+
+   <li><p><code><dfn for=StepM>setScheme</dfn></code>,
+   <code><dfn for=StepM>setHost</dfn></code>,
+   <code><dfn for=StepM>setPort</dfn></code>,
+   <code><dfn for=StepM>setQuery</dfn></code>,
+   <code><dfn for=StepM>setFragment</dfn></code>,
+   <code><dfn for=StepM>setPath</dfn></code>, and
+   <code><dfn for=StepM>setOpaquePath</dfn></code>: Set the corresponding component of
+   <code>url</code> (where <code><a for=StepM>setOpaquePath</a></code> sets <a for=url>path</a> to
+   an opaque segment string).
+
+   <li><p><code><dfn for=StepM>shortenURLPath</dfn></code>: Applies <a>shorten a url’s path</a> to
+   <code>url</code>.
+
+   <li><p><code><dfn for=StepM>appendPathSegment</dfn></code>: Appends a segment string to
+   <code>url</code>'s list <a for=url>path</a> (no-op when <a for=url>path</a> is opaque).
+
+   <li><p><code><dfn for=StepM>appendOpaquePath</dfn></code>: Appends a string chunk to
+   <code>url</code>'s opaque <a for=url>path</a> (initializing an opaque path if needed).
+
+   <li><p><code><dfn for=StepM>appendQuery</dfn></code> and
+   <code><dfn for=StepM>appendFragment</dfn></code>: Append a string chunk to <code>url</code>'s
+   <a for=url>query</a> or <a for=url>fragment</a>, treating null as empty before concatenation.
+
+   <li><p><code><dfn for=StepM>copyAuthorityFrom</dfn></code>: Copies <a for=url>username</a>,
+   <a for=url>password</a>, <a for=url>host</a>, and <a for=url>port</a> from a <a>base URL</a>
+   record into <code>url</code>.
+
+   <li><p><code><dfn for=StepM>copyAuthorityPathQueryFrom</dfn></code>: Copies
+   <a for=url>username</a>, <a for=url>password</a>, <a for=url>host</a>, <a for=url>port</a>,
+   <a for=url>path</a>, and <a for=url>query</a> from a <a>base URL</a> record into
+   <code>url</code>.
+  </ul>
+
+ <dt>Domain-specific helpers
+ <dd>
+  <ul>
+   <li><p><code><dfn for=StepM>remainingStartsWith</dfn></code>: Returns true if <a>remaining</a>
+   begins with the given code point.
+
+   <li><p><code><dfn for=StepM>remainingStartsWithDoubleSlash</dfn></code>: Returns true if
+   <a>remaining</a> begins with two U+002F (/) code points.
+
+   <li><p><code><dfn for=StepM>parseHostOrFail</dfn></code>: Runs the <a>host parser</a> on the
+   given string with <code>isOpaque</code>, appends any recorded <a>validation errors</a> to
+   <code>errors</code>, and returns the parsed <a for=/>host</a> or exits via
+   <code><a for=StepM>fail</a></code>.
+
+   <li><p><code><dfn for=StepM>validateURLUnit</dfn></code>: Checks whether a code point and its
+   following <a>remaining</a> tail form a <a>URL unit</a>, recording <a>invalid-URL-unit</a> if
+   the code point is neither a <a>URL code point</a> nor U+0025 (%), or if U+0025 (%) is not
+   followed by two <a>ASCII hex digits</a>.
+
+   <li><p><code><dfn for=StepM>encodeQueryForScheme</dfn></code>: Encodes a query buffer string for
+   a scheme: uses the query codec when the scheme is a <a>special scheme</a> other than
+   "<code>ws</code>" or "<code>wss</code>", and otherwise applies <a for=string>UTF-8
+   percent-encode</a> with the <a>special-query percent-encode set</a> or <a>query percent-encode
+   set</a>.
+  </ul>
+</dl>
+
+<hr>
+
 <div algorithm="basic URL parser">
 <p>The <dfn export id=concept-basic-url-parser lt="basic URL parser">basic URL parser</dfn> takes a
 <a>scalar value string</a> <var ignore>input</var>, with an optional null or <a>base URL</a>
@@ -1935,34 +2034,32 @@ and then runs these steps:
   (<code>basicURLParserFull</code>), recording <a>invalid-URL-unit</a> errors for stripped whitespace
   or tab/newline characters:
 
-  <pre class="include-code">
-  path: lean/URL/Spec/URLParser.lean
-  highlight: lean
-  show: 609-621
+  <pre class="include">
+  path: lean/includes/basic-url-parser-setup.inc
   </pre>
 
  <li>
-  <p>Keep running the following state machine by switching on <var ignore>state</var>. If after a run
-  <var>pointer</var> points to the <a>EOF code point</a>, go to the next step. Otherwise, increase
-  <var>pointer</var> by 1 and continue with the state machine.
+  <p>Keep running the following state machine via <code><a for=StepM>runMachineFuel</a></code>,
+  switching on <var ignore>state</var> and applying each state's
+  <code><a for=StepM>StepM</a></code> control action (<code><a for=StepM>stay</a></code>,
+  <code><a for=StepM>transitionTo</a></code>, <code><a for=StepM>reconsumeIn</a></code>,
+  <code><a for=StepM>skipOneTo</a></code>, <code><a for=StepM>rewindBufferTo</a></code>,
+  <code><a for=StepM>startOverIn</a></code>, <code><a for=StepM>finish</a></code>, or
+  <code><a for=StepM>fail</a></code>) until termination:
 
   <dl class=switch>
    <dt><dfn export for="basic URL parser" id=scheme-start-state>scheme start state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 16-31
+    <pre class="include">
+    path: lean/includes/scheme-start-state.inc
     </pre>
 
       <p class=note>This indication of failure is used exclusively by the {{Location}} object's
       {{Location/protocol}} setter.
    <dt><dfn export for="basic URL parser" id=scheme-state>scheme state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 35-86
+    <pre class="include">
+    path: lean/includes/scheme-state.inc
     </pre>
 
       <p class=note>Records <a>special-scheme-missing-following-solidus</a> when <code>file:</code> lacks
@@ -1971,66 +2068,50 @@ and then runs these steps:
       intentional difference for defining that setter.
    <dt><dfn export for="basic URL parser" id=no-scheme-state>no scheme state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 90-107
+    <pre class="include">
+    path: lean/includes/no-scheme-state.inc
     </pre>
 
       <p class=note>Records <a>missing-scheme-non-relative-URL</a> when no valid relative parse applies.
    <dt><dfn export for="basic URL parser" id=special-relative-or-authority-state>special relative or authority state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 111-117
+    <pre class="include">
+    path: lean/includes/special-relative-or-authority-state.inc
     </pre>
 
       <p class=note>Records <a>special-scheme-missing-following-solidus</a> when not followed by <code>//</code>.
    <dt><dfn export for="basic URL parser" id=path-or-authority-state>path or authority state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 121-126
+    <pre class="include">
+    path: lean/includes/path-or-authority-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=relative-state>relative state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 130-155
+    <pre class="include">
+    path: lean/includes/relative-state.inc
     </pre>
 
       <p class=note>Records <a>invalid-reverse-solidus</a> on <code>\</code> for special schemes and calls
       <a>shorten a url’s path</a> before transitioning to <a>path state</a>.
    <dt><dfn export for="basic URL parser" id=relative-slash-state>relative slash state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 159-173
+    <pre class="include">
+    path: lean/includes/relative-slash-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=special-authority-slashes-state>special authority slashes state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 177-183
+    <pre class="include">
+    path: lean/includes/special-authority-slashes-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=special-authority-ignore-slashes-state>special authority ignore slashes state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 187-193
+    <pre class="include">
+    path: lean/includes/special-authority-ignore-slashes-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=authority-state>authority state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 209-231
+    <pre class="include">
+    path: lean/includes/authority-state.inc
     </pre>
 
       <p class=note>Records <a>invalid-credentials</a> on <code>@</code> and <a>host-missing</a> if the authority
@@ -2038,48 +2119,38 @@ and then runs these steps:
    <dt><dfn export for="basic URL parser" id=host-state>host state</dfn>
    <dt><dfn export for="basic URL parser" id=hostname-state>hostname state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 235-270
+    <pre class="include">
+    path: lean/includes/host-state.inc
     </pre>
 
       <p class=note>Records <a>host-missing</a> on empty special hosts before terminating or entering
       <a>path start state</a>.
    <dt><dfn export for="basic URL parser" id=port-state>port state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 274-314
+    <pre class="include">
+    path: lean/includes/port-state.inc
     </pre>
 
       <p class=note>Records <a>port-out-of-range</a> or <a>port-invalid</a> when <var ignore>buffer</var> cannot parse
       to a valid 16-bit port.
    <dt><dfn export for="basic URL parser" id=file-state>file state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 318-349
+    <pre class="include">
+    path: lean/includes/file-state.inc
     </pre>
 
       <p class=note>This is a (platform-independent) Windows drive letter quirk.
    <dt><dfn export for="basic URL parser" id=file-slash-state>file slash state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 353-368
+    <pre class="include">
+    path: lean/includes/file-slash-state.inc
     </pre>
 
       <p class=note>This is a (platform-independent) Windows drive letter quirk.
    <dt><dfn export for="basic URL parser" id=file-host-state>file host state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 372-397
+    <pre class="include">
+    path: lean/includes/file-host-state.inc
     </pre>
 
       <p class=note>This is a (platform-independent) Windows drive letter quirk (recording
@@ -2087,17 +2158,13 @@ and then runs these steps:
         keeping <var>buffer</var> for the <a>path state</a>).
    <dt><dfn export for="basic URL parser" id=path-start-state>path start state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 401-425
+    <pre class="include">
+    path: lean/includes/path-start-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=path-state>path state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 429-469
+    <pre class="include">
+    path: lean/includes/path-state.inc
     </pre>
 
       <p class=note>Uses <a>shorten a url’s path</a> on double-dot segments (this means that for input
@@ -2107,27 +2174,21 @@ and then runs these steps:
           and normalizes <code>file:</code> Windows drive letters as a platform-independent quirk.
    <dt><dfn export for="basic URL parser" id=cannot-be-a-base-url-path-state>opaque path state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 473-493
+    <pre class="include">
+    path: lean/includes/opaque-path-state.inc
     </pre>
    <dt><dfn export for="basic URL parser" id=query-state>query state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 497-514
+    <pre class="include">
+    path: lean/includes/query-state.inc
     </pre>
 
       <p class=note>This operation cannot be invoked code-point-for-code-point due to the stateful
         <a>ISO-2022-JP encoder</a>.
    <dt><dfn export for="basic URL parser" id=fragment-state>fragment state</dfn>
    <dd>
-    <pre class="include-code">
-    path: lean/URL/Spec/URLParser.lean
-    highlight: lean
-    show: 518-525
+    <pre class="include">
+    path: lean/includes/fragment-state.inc
     </pre>
 
       <p class=note>Validates each code point <var ignore>c</var> and appends to <var>url</var>'s fragment.
@@ -2143,10 +2204,8 @@ and then runs these steps:
 <p>To <dfn export id=set-the-username for=url>set the username</dfn> given a <var ignore>url</var>
 and <var ignore>username</var>, run <code>setUsername</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 633-635
+<pre class="include">
+path: lean/includes/set-the-username.inc
 </pre>
 </div>
 
@@ -2154,10 +2213,8 @@ show: 633-635
 <p>To <dfn export id=set-the-password for=url>set the password</dfn> given a <var ignore>url</var>
 and <var ignore>password</var>, run <code>setPassword</code>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 639-641
+<pre class="include">
+path: lean/includes/set-the-password.inc
 </pre>
 </div>
 
@@ -2778,10 +2835,8 @@ method steps are:
 <a for=URLSearchParams>list</a>, and if the new <a for=url>query</a> is non-null, update the list
 by <a lt="urlencoded string parser">parsing</a> it:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 650-656
+<pre class="include">
+path: lean/includes/setter-href.inc
 </pre>
 </div>
 
@@ -2800,10 +2855,8 @@ show: 650-656
 <p>The <code><a attribute for=URL>protocol</a></code> setter steps run <code>setProtocolAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 660-664
+<pre class="include">
+path: lean/includes/setter-protocol.inc
 </pre>
 </div>
 
@@ -2816,10 +2869,8 @@ show: 660-664
 <p>The <code><a attribute for=URL>username</a></code> setter steps run <code>setUsernameAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 668-671
+<pre class="include">
+path: lean/includes/setter-username.inc
 </pre>
 </div>
 
@@ -2832,10 +2883,8 @@ show: 668-671
 <p>The <code><a attribute for=URL>password</a></code> setter steps run <code>setPasswordAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 675-678
+<pre class="include">
+path: lean/includes/setter-password.inc
 </pre>
 </div>
 
@@ -2860,10 +2909,8 @@ show: 675-678
 <p>The <code><a attribute for=URL>host</a></code> setter steps run <code>setHostAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 682-688
+<pre class="include">
+path: lean/includes/setter-host.inc
 </pre>
 
 <p class=note>If the given value for the <code><a attribute for=URL>host</a></code> setter lacks a
@@ -2888,10 +2935,8 @@ one might have assumed the setter to always "reset" both.
 <p>The <code><a attribute for=URL>hostname</a></code> setter steps run <code>setHostnameAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 692-698
+<pre class="include">
+path: lean/includes/setter-hostname.inc
 </pre>
 </div>
 
@@ -2911,10 +2956,8 @@ show: 692-698
 <p>The <code><a attribute for=URL>port</a></code> setter steps run <code>setPortAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 702-709
+<pre class="include">
+path: lean/includes/setter-port.inc
 </pre>
 </div>
 
@@ -2927,10 +2970,8 @@ show: 702-709
 <p>The <code><a attribute for=URL>pathname</a></code> setter steps run <code>setPathnameAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 713-720
+<pre class="include">
+path: lean/includes/setter-pathname.inc
 </pre>
 </div>
 
@@ -2952,10 +2993,8 @@ show: 713-720
 the empty string, or setting it to the result of <a lt="urlencoded string parser">parsing</a> the
 updated <a for=url>query</a>):
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 724-732
+<pre class="include">
+path: lean/includes/setter-search.inc
 </pre>
 </div>
 
@@ -2979,10 +3018,8 @@ show: 724-732
 <p>The <code><a attribute for=URL>hash</a></code> setter steps run <code>setHashAttr</code> on
 <a>this</a>'s <a for=URL>URL</a>:
 
-<pre class="include-code">
-path: lean/URL/Spec/URLParser.lean
-highlight: lean
-show: 736-744
+<pre class="include">
+path: lean/includes/setter-hash.inc
 </pre>
 </div>
 

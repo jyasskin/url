@@ -1,6 +1,9 @@
 SHELL=/bin/bash -o pipefail
 LAKE ?= $(or $(shell command -v lake 2>/dev/null),$(HOME)/.elan/bin/lake)
-.PHONY: remote local deploy check verify-proof
+.PHONY: remote local deploy check verify-proof gen-includes
+
+gen-includes:
+	python3 tools/check_regions.py --write
 
 verify-proof:
 	python3 tools/check_regions.py

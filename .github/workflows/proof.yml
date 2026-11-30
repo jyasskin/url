@@ -22,7 +22,7 @@ jobs:
       with:
         lake-project-directory: lean
         build: false
-    - name: Verify `<pre class="include-code">` region anchors
+    - name: Verify Lean spec includes and region sync
       run: python3 tools/check_regions.py
     - name: Build Lean normative spec, proofs, and CLI
       run: lake --dir lean build
