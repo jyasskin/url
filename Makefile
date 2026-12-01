@@ -26,10 +26,10 @@ deploy: url.bs
 	bash ./deploy.sh
 
 verify-proof:
-	$(LAKE) --dir lean build
+	cd lean && $(LAKE) build
 	lean/.lake/build/bin/gen_prose --check url.bs
-	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean
-	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean
+	cd lean && $(LAKE) env lean VerifyAxioms.lean
+	cd lean && $(LAKE) env lean URL/Proofs/Examples.lean
 	bikeshed -f --no-update --print plain spec url.bs /tmp/url-proof-check.html --md-Text-Macro="COMMIT-SHA LOCAL-COPY" && rm -f /tmp/url-proof-check.html
 
 check: verify-proof

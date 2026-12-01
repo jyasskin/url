@@ -20,16 +20,20 @@ jobs:
           python-version: "3.14"
       - uses: leanprover/lean-action@v1
         with:
-          lean-version-file: lean/lean-toolchain
+          auto-config: false
+          lake-package-directory: lean
           build: false
       - name: Build Lean proofs and CLIs
-        run: lake --dir lean build
+        working-directory: lean
+        run: lake build
       - name: Enforce Lean-to-prose consistency
         run: lean/.lake/build/bin/gen_prose --check url.bs
       - name: Verify zero sorry / custom axioms
-        run: lake --dir lean env lean lean/VerifyAxioms.lean
+        working-directory: lean
+        run: lake env lean VerifyAxioms.lean
       - name: Verify executable examples
-        run: lake --dir lean env lean lean/URL/Proofs/Examples.lean
+        working-directory: lean
+        run: lake env lean URL/Proofs/Examples.lean
       - name: Run WPT / parser differential checks (when scripts/ is present)
         run: |
           if [ -f ../scripts/run_wpt_diff.py ]; then
