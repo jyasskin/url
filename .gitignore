@@ -1,3 +1,7 @@
 /url.spec.whatwg.org/
 /deploy.sh
 /url.html
+.lake/
+**/.lake/
+__pycache__/
+*.html
