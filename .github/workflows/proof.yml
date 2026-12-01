@@ -18,14 +18,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          lake-package-directory: lean
-          build: false
       - name: Build Lean proofs and CLIs
-        working-directory: lean
-        run: lake build
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
       - name: Enforce Lean-to-prose consistency
         run: lean/.lake/build/bin/gen_prose --check url.bs
       - name: Verify zero sorry / custom axioms
