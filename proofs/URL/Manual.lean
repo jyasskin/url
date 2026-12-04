@@ -1,0 +1,95 @@
+import Bikeshed2Lean
+import Infra
+import Encoding
+
+/-!
+# Manual External-Spec & Non-Uniform Host Types for WHATWG URL
+
+Contains ONLY:
+1. Non-empty ASCII host wrappers (`Domain`, `OpaqueHost`) and the non-uniform `Host` sum type.
+2. External-spec interfaces not compiled from `url.bs`, `infra.bs`, or `encoding.bs`:
+   - UTS #46 (`https://www.unicode.org/reports/tr46/`): `UTS46Oracle`
+   - Document query encoding callback (`QueryEncoder`).
+
+Zero WHATWG Infra primitives, WHATWG Encoding algorithms/types, `URLPath` sum types/helpers,
+or URL algorithms belong here: Infra definitions are imported from `Infra`, Encoding definitions
+are imported from `Encoding`, and `URLPath`, `URLRecord`, `URLRecord.Invariant`, sets, lookup
+tables, enums, writing grammars, parsers, and API setters are compiled from `url.bs` into
+`URL.Generated`.
+-/
+
+namespace URL
+
+/-! ## Non-Uniform Host Sum Type (`#host-representation`) -/
+
+/-- Non-empty ASCII domain (`url.bs` `#concept-domain`). -/
+structure Domain where
+  val : Infra.ASCIIString
+  nonEmpty : val.val ≠ ""
+
+@[ext] theorem Domain.ext {a b : Domain} (h : a.val = b.val) : a = b := by
+  cases a; cases b; cases h; rfl
+
+instance : DecidableEq Domain := fun a b =>
+  match decEq a.val b.val with
+  | isTrue h => isTrue (Domain.ext h)
+  | isFalse h => isFalse (fun heq => h (congrArg Domain.val heq))
+
+instance : Repr Domain where
+  reprPrec d prec := reprPrec d.val prec
+
+instance : Coe Domain Infra.ASCIIString := ⟨Domain.val⟩
+
+@[simp] def Domain.toList (d : Domain) : List Char :=
+  d.val.toList
+
+/-- Non-empty ASCII opaque host (`url.bs` `#opaque-host`). -/
+structure OpaqueHost where
+  val : Infra.ASCIIString
+  nonEmpty : val.val ≠ ""
+
+@[ext] theorem OpaqueHost.ext {a b : OpaqueHost} (h : a.val = b.val) : a = b := by
+  cases a; cases b; cases h; rfl
+
+instance : DecidableEq OpaqueHost := fun a b =>
+  match decEq a.val b.val with
+  | isTrue h => isTrue (OpaqueHost.ext h)
+  | isFalse h => isFalse (fun heq => h (congrArg OpaqueHost.val heq))
+
+instance : Repr OpaqueHost where
+  reprPrec h prec := reprPrec h.val prec
+
+instance : Coe OpaqueHost Infra.ASCIIString := ⟨OpaqueHost.val⟩
+
+@[simp] def OpaqueHost.toList (h : OpaqueHost) : List Char :=
+  h.val.toList
+
+/-- Host representation (`url.bs` `#concept-host`). -/
+inductive Host where
+  | domain (value : Domain)
+  | ipv4 (value : UInt32)
+  | ipv6 (pieces : List UInt16)
+  | opaque (value : OpaqueHost)
+  | empty
+  deriving DecidableEq, Repr, Inhabited
+
+instance : Coe Domain Host := ⟨Host.domain⟩
+instance : Coe OpaqueHost Host := ⟨Host.opaque⟩
+instance : Coe UInt32 Host := ⟨Host.ipv4⟩
+instance : Coe (List UInt16) Host := ⟨Host.ipv6⟩
+
+/-! ## External Spec Interfaces (`QueryEncoder` & UTS #46 `UTS46Oracle`) -/
+
+/-- Pure computational interface for document query encoding (`percent-encode after encoding`),
+    returning a proof-carrying `Infra.ASCIIString`. -/
+structure QueryEncoder where
+  encodeQuery : Bool → String → Infra.ASCIIString
+
+/-- Pure computational interface for UTS #46 `Unicode ToASCII`:
+    strict mode (`VerifyDnsLength = true`) yields a non-empty `Domain`;
+    relaxed mode yields an `Infra.ASCIIString`. -/
+structure UTS46Oracle where
+  toASCII : (domain : String) → (beStrict : Bool) →
+    Option (if beStrict then Domain else Infra.ASCIIString)
+
+end URL

@@ -1,0 +1,25 @@
+name = "URL"
+version = "0.1.0"
+defaultTargets = ["URL", "VerifyAxioms", "url_cli"]
+
+[[require]]
+name = "Bikeshed2Lean"
+path = "../../bikeshed2lean/lean"
+
+[[require]]
+name = "Infra"
+path = "../../infra/lean"
+
+[[require]]
+name = "Encoding"
+path = "../../encoding/lean"
+
+[[lean_lib]]
+name = "URL"
+
+[[lean_lib]]
+name = "VerifyAxioms"
+
+[[lean_exe]]
+name = "url_cli"
+root = "Main"

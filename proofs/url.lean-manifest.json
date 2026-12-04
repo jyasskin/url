@@ -1,0 +1,6908 @@
+{
+  "schema_version": 1,
+  "spec": "url",
+  "base_urls": [
+    "https://url.spec.whatwg.org/"
+  ],
+  "module": "URL.Generated",
+  "namespace": "URL",
+  "imports": [
+    "Bikeshed2Lean",
+    "Infra",
+    "Encoding",
+    "URL.Manual"
+  ],
+  "symbols": {
+    "validation-error-domain-to-ascii": {
+      "spec": "url",
+      "id": "validation-error-domain-to-ascii",
+      "old_ids": [],
+      "link_texts": [
+        "domain-to-ASCII"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.domainToASCII",
+      "local_name": "ValidationError.domainToASCII",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "domainToASCII",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "domainToASCII",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.domainToASCII"
+      }
+    },
+    "domain-percent-encoded": {
+      "spec": "url",
+      "id": "domain-percent-encoded",
+      "old_ids": [],
+      "link_texts": [
+        "domain-percent-encoded"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.domainPercentEncoded",
+      "local_name": "ValidationError.domainPercentEncoded",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "domainPercentEncoded",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "domainPercentEncoded",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.domainPercentEncoded"
+      }
+    },
+    "host-invalid-code-point": {
+      "spec": "url",
+      "id": "host-invalid-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "host-invalid-code-point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.hostInvalidCodePoint",
+      "local_name": "ValidationError.hostInvalidCodePoint",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "hostInvalidCodePoint",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "hostInvalidCodePoint",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.hostInvalidCodePoint"
+      }
+    },
+    "ipv4-empty-part": {
+      "spec": "url",
+      "id": "ipv4-empty-part",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-empty-part"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4EmptyPart",
+      "local_name": "ValidationError.ipv4EmptyPart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4EmptyPart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4EmptyPart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4EmptyPart"
+      }
+    },
+    "ipv4-too-few-parts": {
+      "spec": "url",
+      "id": "ipv4-too-few-parts",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-too-few-parts"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4TooFewParts",
+      "local_name": "ValidationError.ipv4TooFewParts",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4TooFewParts",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4TooFewParts",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4TooFewParts"
+      }
+    },
+    "ipv4-too-many-parts": {
+      "spec": "url",
+      "id": "ipv4-too-many-parts",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-too-many-parts"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4TooManyParts",
+      "local_name": "ValidationError.ipv4TooManyParts",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4TooManyParts",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4TooManyParts",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4TooManyParts"
+      }
+    },
+    "ipv4-non-numeric-part": {
+      "spec": "url",
+      "id": "ipv4-non-numeric-part",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-non-numeric-part"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4NonNumericPart",
+      "local_name": "ValidationError.ipv4NonNumericPart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4NonNumericPart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4NonNumericPart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4NonNumericPart"
+      }
+    },
+    "ipv4-non-decimal-part": {
+      "spec": "url",
+      "id": "ipv4-non-decimal-part",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-non-decimal-part"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4NonDecimalPart",
+      "local_name": "ValidationError.ipv4NonDecimalPart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4NonDecimalPart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4NonDecimalPart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4NonDecimalPart"
+      }
+    },
+    "ipv4-out-of-range-part": {
+      "spec": "url",
+      "id": "ipv4-out-of-range-part",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-out-of-range-part"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4OutOfRangePart",
+      "local_name": "ValidationError.ipv4OutOfRangePart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4OutOfRangePart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4OutOfRangePart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4OutOfRangePart"
+      }
+    },
+    "ipv4-non-ascii-input": {
+      "spec": "url",
+      "id": "ipv4-non-ascii-input",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-non-ASCII-input"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4NonASCIIInput",
+      "local_name": "ValidationError.ipv4NonASCIIInput",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4NonASCIIInput",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4NonASCIIInput",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4NonASCIIInput"
+      }
+    },
+    "ipv6-unclosed": {
+      "spec": "url",
+      "id": "ipv6-unclosed",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-unclosed"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6Unclosed",
+      "local_name": "ValidationError.ipv6Unclosed",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6Unclosed",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6Unclosed",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6Unclosed"
+      }
+    },
+    "ipv6-invalid-compression": {
+      "spec": "url",
+      "id": "ipv6-invalid-compression",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-invalid-compression"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6InvalidCompression",
+      "local_name": "ValidationError.ipv6InvalidCompression",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6InvalidCompression",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6InvalidCompression",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6InvalidCompression"
+      }
+    },
+    "ipv6-too-many-pieces": {
+      "spec": "url",
+      "id": "ipv6-too-many-pieces",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-too-many-pieces"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6TooManyPieces",
+      "local_name": "ValidationError.ipv6TooManyPieces",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6TooManyPieces",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6TooManyPieces",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6TooManyPieces"
+      }
+    },
+    "ipv6-multiple-compression": {
+      "spec": "url",
+      "id": "ipv6-multiple-compression",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-multiple-compression"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6MultipleCompression",
+      "local_name": "ValidationError.ipv6MultipleCompression",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6MultipleCompression",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6MultipleCompression",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6MultipleCompression"
+      }
+    },
+    "ipv6-invalid-code-point": {
+      "spec": "url",
+      "id": "ipv6-invalid-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-invalid-code-point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6InvalidCodePoint",
+      "local_name": "ValidationError.ipv6InvalidCodePoint",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6InvalidCodePoint",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6InvalidCodePoint",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6InvalidCodePoint"
+      }
+    },
+    "ipv6-too-few-pieces": {
+      "spec": "url",
+      "id": "ipv6-too-few-pieces",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-too-few-pieces"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6TooFewPieces",
+      "local_name": "ValidationError.ipv6TooFewPieces",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6TooFewPieces",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6TooFewPieces",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6TooFewPieces"
+      }
+    },
+    "ipv6-piece-leading-zero": {
+      "spec": "url",
+      "id": "ipv6-piece-leading-zero",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6-piece-leading-zero"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv6PieceLeadingZero",
+      "local_name": "ValidationError.ipv6PieceLeadingZero",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv6PieceLeadingZero",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv6PieceLeadingZero",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv6PieceLeadingZero"
+      }
+    },
+    "ipv4-in-ipv6-too-many-pieces": {
+      "spec": "url",
+      "id": "ipv4-in-ipv6-too-many-pieces",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-in-IPv6-too-many-pieces"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4InIPv6TooManyPieces",
+      "local_name": "ValidationError.ipv4InIPv6TooManyPieces",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4InIPv6TooManyPieces",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4InIPv6TooManyPieces",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4InIPv6TooManyPieces"
+      }
+    },
+    "ipv4-in-ipv6-invalid-code-point": {
+      "spec": "url",
+      "id": "ipv4-in-ipv6-invalid-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-in-IPv6-invalid-code-point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4InIPv6InvalidCodePoint",
+      "local_name": "ValidationError.ipv4InIPv6InvalidCodePoint",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4InIPv6InvalidCodePoint",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4InIPv6InvalidCodePoint",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4InIPv6InvalidCodePoint"
+      }
+    },
+    "ipv4-in-ipv6-out-of-range-part": {
+      "spec": "url",
+      "id": "ipv4-in-ipv6-out-of-range-part",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-in-IPv6-out-of-range-part"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4InIPv6OutOfRangePart",
+      "local_name": "ValidationError.ipv4InIPv6OutOfRangePart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4InIPv6OutOfRangePart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4InIPv6OutOfRangePart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4InIPv6OutOfRangePart"
+      }
+    },
+    "ipv4-in-ipv6-too-few-parts": {
+      "spec": "url",
+      "id": "ipv4-in-ipv6-too-few-parts",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4-in-IPv6-too-few-parts"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.ipv4InIPv6TooFewParts",
+      "local_name": "ValidationError.ipv4InIPv6TooFewParts",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "ipv4InIPv6TooFewParts",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "ipv4InIPv6TooFewParts",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.ipv4InIPv6TooFewParts"
+      }
+    },
+    "invalid-url-unit": {
+      "spec": "url",
+      "id": "invalid-url-unit",
+      "old_ids": [],
+      "link_texts": [
+        "invalid-URL-unit"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.invalidURLUnit",
+      "local_name": "ValidationError.invalidURLUnit",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "invalidURLUnit",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "invalidURLUnit",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.invalidURLUnit"
+      }
+    },
+    "special-scheme-missing-following-solidus": {
+      "spec": "url",
+      "id": "special-scheme-missing-following-solidus",
+      "old_ids": [],
+      "link_texts": [
+        "special-scheme-missing-following-solidus"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.specialSchemeMissingFollowingSolidus",
+      "local_name": "ValidationError.specialSchemeMissingFollowingSolidus",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "specialSchemeMissingFollowingSolidus",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "specialSchemeMissingFollowingSolidus",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.specialSchemeMissingFollowingSolidus"
+      }
+    },
+    "missing-scheme-non-relative-url": {
+      "spec": "url",
+      "id": "missing-scheme-non-relative-url",
+      "old_ids": [],
+      "link_texts": [
+        "missing-scheme-non-relative-URL"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.missingSchemeNonRelativeURL",
+      "local_name": "ValidationError.missingSchemeNonRelativeURL",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "missingSchemeNonRelativeURL",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "missingSchemeNonRelativeURL",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.missingSchemeNonRelativeURL"
+      }
+    },
+    "invalid-reverse-solidus": {
+      "spec": "url",
+      "id": "invalid-reverse-solidus",
+      "old_ids": [],
+      "link_texts": [
+        "invalid-reverse-solidus"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.invalidReverseSolidus",
+      "local_name": "ValidationError.invalidReverseSolidus",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "invalidReverseSolidus",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "invalidReverseSolidus",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.invalidReverseSolidus"
+      }
+    },
+    "invalid-credentials": {
+      "spec": "url",
+      "id": "invalid-credentials",
+      "old_ids": [],
+      "link_texts": [
+        "invalid-credentials"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.invalidCredentials",
+      "local_name": "ValidationError.invalidCredentials",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "invalidCredentials",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "invalidCredentials",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.invalidCredentials"
+      }
+    },
+    "host-missing": {
+      "spec": "url",
+      "id": "host-missing",
+      "old_ids": [],
+      "link_texts": [
+        "host-missing"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.hostMissing",
+      "local_name": "ValidationError.hostMissing",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "hostMissing",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "hostMissing",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.hostMissing"
+      }
+    },
+    "port-out-of-range": {
+      "spec": "url",
+      "id": "port-out-of-range",
+      "old_ids": [],
+      "link_texts": [
+        "port-out-of-range"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.portOutOfRange",
+      "local_name": "ValidationError.portOutOfRange",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "portOutOfRange",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "portOutOfRange",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.portOutOfRange"
+      }
+    },
+    "port-invalid": {
+      "spec": "url",
+      "id": "port-invalid",
+      "old_ids": [],
+      "link_texts": [
+        "port-invalid"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.portInvalid",
+      "local_name": "ValidationError.portInvalid",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "portInvalid",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "portInvalid",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.portInvalid"
+      }
+    },
+    "file-invalid-windows-drive-letter": {
+      "spec": "url",
+      "id": "file-invalid-windows-drive-letter",
+      "old_ids": [],
+      "link_texts": [
+        "file-invalid-Windows-drive-letter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.fileInvalidWindowsDriveLetter",
+      "local_name": "ValidationError.fileInvalidWindowsDriveLetter",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "fileInvalidWindowsDriveLetter",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fileInvalidWindowsDriveLetter",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.fileInvalidWindowsDriveLetter"
+      }
+    },
+    "file-invalid-windows-drive-letter-host": {
+      "spec": "url",
+      "id": "file-invalid-windows-drive-letter-host",
+      "old_ids": [],
+      "link_texts": [
+        "file-invalid-Windows-drive-letter-host"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError.fileInvalidWindowsDriveLetterHost",
+      "local_name": "ValidationError.fileInvalidWindowsDriveLetterHost",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "ValidationError",
+      "params": [],
+      "return_type": "ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "ValidationError",
+      "ctor": "fileInvalidWindowsDriveLetterHost",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fileInvalidWindowsDriveLetterHost",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "ValidationError",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidationError.fileInvalidWindowsDriveLetterHost"
+      }
+    },
+    "lean-enum-validationerror": {
+      "spec": "url",
+      "id": "lean-enum-validationerror",
+      "old_ids": [],
+      "link_texts": [
+        "ValidationError"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidationError",
+      "local_name": "ValidationError",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "Type",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": [
+        {
+          "spec_id": "validation-error-domain-to-ascii",
+          "text": "domain-to-ASCII",
+          "ctor": "domainToASCII"
+        },
+        {
+          "spec_id": "domain-percent-encoded",
+          "text": "domain-percent-encoded",
+          "ctor": "domainPercentEncoded"
+        },
+        {
+          "spec_id": "host-invalid-code-point",
+          "text": "host-invalid-code-point",
+          "ctor": "hostInvalidCodePoint"
+        },
+        {
+          "spec_id": "ipv4-empty-part",
+          "text": "IPv4-empty-part",
+          "ctor": "ipv4EmptyPart"
+        },
+        {
+          "spec_id": "ipv4-too-few-parts",
+          "text": "IPv4-too-few-parts",
+          "ctor": "ipv4TooFewParts"
+        },
+        {
+          "spec_id": "ipv4-too-many-parts",
+          "text": "IPv4-too-many-parts",
+          "ctor": "ipv4TooManyParts"
+        },
+        {
+          "spec_id": "ipv4-non-numeric-part",
+          "text": "IPv4-non-numeric-part",
+          "ctor": "ipv4NonNumericPart"
+        },
+        {
+          "spec_id": "ipv4-non-decimal-part",
+          "text": "IPv4-non-decimal-part",
+          "ctor": "ipv4NonDecimalPart"
+        },
+        {
+          "spec_id": "ipv4-out-of-range-part",
+          "text": "IPv4-out-of-range-part",
+          "ctor": "ipv4OutOfRangePart"
+        },
+        {
+          "spec_id": "ipv4-non-ascii-input",
+          "text": "IPv4-non-ASCII-input",
+          "ctor": "ipv4NonASCIIInput"
+        },
+        {
+          "spec_id": "ipv6-unclosed",
+          "text": "IPv6-unclosed",
+          "ctor": "ipv6Unclosed"
+        },
+        {
+          "spec_id": "ipv6-invalid-compression",
+          "text": "IPv6-invalid-compression",
+          "ctor": "ipv6InvalidCompression"
+        },
+        {
+          "spec_id": "ipv6-too-many-pieces",
+          "text": "IPv6-too-many-pieces",
+          "ctor": "ipv6TooManyPieces"
+        },
+        {
+          "spec_id": "ipv6-multiple-compression",
+          "text": "IPv6-multiple-compression",
+          "ctor": "ipv6MultipleCompression"
+        },
+        {
+          "spec_id": "ipv6-invalid-code-point",
+          "text": "IPv6-invalid-code-point",
+          "ctor": "ipv6InvalidCodePoint"
+        },
+        {
+          "spec_id": "ipv6-too-few-pieces",
+          "text": "IPv6-too-few-pieces",
+          "ctor": "ipv6TooFewPieces"
+        },
+        {
+          "spec_id": "ipv6-piece-leading-zero",
+          "text": "IPv6-piece-leading-zero",
+          "ctor": "ipv6PieceLeadingZero"
+        },
+        {
+          "spec_id": "ipv4-in-ipv6-too-many-pieces",
+          "text": "IPv4-in-IPv6-too-many-pieces",
+          "ctor": "ipv4InIPv6TooManyPieces"
+        },
+        {
+          "spec_id": "ipv4-in-ipv6-invalid-code-point",
+          "text": "IPv4-in-IPv6-invalid-code-point",
+          "ctor": "ipv4InIPv6InvalidCodePoint"
+        },
+        {
+          "spec_id": "ipv4-in-ipv6-out-of-range-part",
+          "text": "IPv4-in-IPv6-out-of-range-part",
+          "ctor": "ipv4InIPv6OutOfRangePart"
+        },
+        {
+          "spec_id": "ipv4-in-ipv6-too-few-parts",
+          "text": "IPv4-in-IPv6-too-few-parts",
+          "ctor": "ipv4InIPv6TooFewParts"
+        },
+        {
+          "spec_id": "invalid-url-unit",
+          "text": "invalid-URL-unit",
+          "ctor": "invalidURLUnit"
+        },
+        {
+          "spec_id": "special-scheme-missing-following-solidus",
+          "text": "special-scheme-missing-following-solidus",
+          "ctor": "specialSchemeMissingFollowingSolidus"
+        },
+        {
+          "spec_id": "missing-scheme-non-relative-url",
+          "text": "missing-scheme-non-relative-URL",
+          "ctor": "missingSchemeNonRelativeURL"
+        },
+        {
+          "spec_id": "invalid-reverse-solidus",
+          "text": "invalid-reverse-solidus",
+          "ctor": "invalidReverseSolidus"
+        },
+        {
+          "spec_id": "invalid-credentials",
+          "text": "invalid-credentials",
+          "ctor": "invalidCredentials"
+        },
+        {
+          "spec_id": "host-missing",
+          "text": "host-missing",
+          "ctor": "hostMissing"
+        },
+        {
+          "spec_id": "port-out-of-range",
+          "text": "port-out-of-range",
+          "ctor": "portOutOfRange"
+        },
+        {
+          "spec_id": "port-invalid",
+          "text": "port-invalid",
+          "ctor": "portInvalid"
+        },
+        {
+          "spec_id": "file-invalid-windows-drive-letter",
+          "text": "file-invalid-Windows-drive-letter",
+          "ctor": "fileInvalidWindowsDriveLetter"
+        },
+        {
+          "spec_id": "file-invalid-windows-drive-letter-host",
+          "text": "file-invalid-Windows-drive-letter-host",
+          "ctor": "fileInvalidWindowsDriveLetterHost"
+        }
+      ],
+      "context_params": [],
+      "data_lean_attrs": {}
+    },
+    "eof-code-point": {
+      "spec": "url",
+      "id": "eof-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "EOF code point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "none",
+      "local_name": "none",
+      "module": null,
+      "kind": "const",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "none",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "const",
+        "data-lean-name": "none"
+      }
+    },
+    "pointer": {
+      "spec": "url",
+      "id": "pointer",
+      "old_ids": [],
+      "link_texts": [
+        "pointer"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "Int",
+      "local_name": "Int",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "Int",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "Int"
+      }
+    },
+    "c": {
+      "spec": "url",
+      "id": "c",
+      "old_ids": [],
+      "link_texts": [
+        "c"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "c",
+      "local_name": "c",
+      "module": null,
+      "kind": "const",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "c",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "const",
+        "data-lean-name": "c"
+      }
+    },
+    "remaining": {
+      "spec": "url",
+      "id": "remaining",
+      "old_ids": [],
+      "link_texts": [
+        "remaining"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "Bikeshed2Lean.remaining",
+      "local_name": "remaining",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "Bikeshed2Lean.remaining",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "Bikeshed2Lean.remaining"
+      }
+    },
+    "percent-encoded-byte": {
+      "spec": "url",
+      "id": "percent-encoded-byte",
+      "old_ids": [],
+      "link_texts": [
+        "percent-encoded byte"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.hasPercentEncodedByte",
+      "local_name": "hasPercentEncodedByte",
+      "module": "URL.Generated",
+      "kind": "unit",
+      "type": "String \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": "URL.hasPercentEncodedByteList",
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "unit",
+        "data-lean-list-helper": "hasPercentEncodedByteList",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.hasPercentEncodedByte"
+      },
+      "unit_meta": {
+        "form": "escaped",
+        "esc_cp": 37,
+        "esc_pred": "Infra.isASCIIHexDigit",
+        "esc_pred_local": "Infra.isASCIIHexDigit"
+      }
+    },
+    "percent-encode": {
+      "spec": "url",
+      "id": "percent-encode",
+      "old_ids": [],
+      "link_texts": [
+        "percent-encode"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "byte"
+      ],
+      "lean_name": "URL.percentEncodeByte",
+      "local_name": "percentEncodeByte",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "UInt8 \u2192 Infra.ASCIIString",
+      "params": [
+        {
+          "name": "b",
+          "type": "UInt8"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": "URL.percentEncodeByteList",
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-list-helper": "percentEncodeByteList",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.percentEncodeByte",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
+    "percent-decode": {
+      "spec": "url",
+      "id": "percent-decode",
+      "old_ids": [],
+      "link_texts": [
+        "percent-decode"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "byte sequence"
+      ],
+      "lean_name": "URL.percentDecodeBytes",
+      "local_name": "percentDecodeBytes",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "Infra.ByteSequence \u2192 Infra.ByteSequence",
+      "params": [
+        {
+          "name": "input",
+          "type": "Infra.ByteSequence"
+        }
+      ],
+      "return_type": "Infra.ByteSequence",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.percentDecodeBytes"
+      }
+    },
+    "string-percent-decode": {
+      "spec": "url",
+      "id": "string-percent-decode",
+      "old_ids": [],
+      "link_texts": [
+        "percent-decode"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "string"
+      ],
+      "lean_name": "URL.percentDecodeString",
+      "local_name": "percentDecodeString",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "String \u2192 Infra.ByteSequence",
+      "params": [
+        {
+          "name": "input",
+          "type": "String"
+        }
+      ],
+      "return_type": "Infra.ByteSequence",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.percentDecodeString"
+      }
+    },
+    "percent-encode-set": {
+      "spec": "url",
+      "id": "percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.PercentEncodeSet",
+      "local_name": "PercentEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set-family",
+      "type": "Type",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": [
+        {
+          "spec_id": "c0-control-percent-encode-set",
+          "text": "C0 control percent-encode set",
+          "ctor": "c0Control",
+          "pred": "URL.inC0EncodeSet"
+        },
+        {
+          "spec_id": "fragment-percent-encode-set",
+          "text": "fragment percent-encode set",
+          "ctor": "fragment",
+          "pred": "URL.inFragmentEncodeSet"
+        },
+        {
+          "spec_id": "query-percent-encode-set",
+          "text": "query percent-encode set",
+          "ctor": "query",
+          "pred": "URL.inQueryEncodeSet"
+        },
+        {
+          "spec_id": "special-query-percent-encode-set",
+          "text": "special-query percent-encode set",
+          "ctor": "specialQuery",
+          "pred": "URL.inSpecialQueryEncodeSet"
+        },
+        {
+          "spec_id": "path-percent-encode-set",
+          "text": "path percent-encode set",
+          "ctor": "path",
+          "pred": "URL.inPathEncodeSet"
+        },
+        {
+          "spec_id": "userinfo-percent-encode-set",
+          "text": "userinfo percent-encode set",
+          "ctor": "userinfo",
+          "pred": "URL.inUserinfoEncodeSet"
+        },
+        {
+          "spec_id": "component-percent-encode-set",
+          "text": "component percent-encode set",
+          "ctor": "component",
+          "pred": "URL.inComponentEncodeSet"
+        },
+        {
+          "spec_id": "application-x-www-form-urlencoded-percent-encode-set",
+          "text": "application/x-www-form-urlencoded percent-encode set",
+          "ctor": "formUrlencoded",
+          "pred": "URL.inFormUrlencodedEncodeSet"
+        }
+      ],
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "set-family",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.PercentEncodeSet"
+      }
+    },
+    "c0-control-percent-encode-set": {
+      "spec": "url",
+      "id": "c0-control-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "C0 control percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inC0EncodeSet",
+      "local_name": "inC0EncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "c0Control",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "c0Control",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inC0EncodeSet"
+      }
+    },
+    "fragment-percent-encode-set": {
+      "spec": "url",
+      "id": "fragment-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "fragment percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inFragmentEncodeSet",
+      "local_name": "inFragmentEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "fragment",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fragment",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inFragmentEncodeSet"
+      }
+    },
+    "query-percent-encode-set": {
+      "spec": "url",
+      "id": "query-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "query percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inQueryEncodeSet",
+      "local_name": "inQueryEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "query",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "query",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inQueryEncodeSet"
+      }
+    },
+    "special-query-percent-encode-set": {
+      "spec": "url",
+      "id": "special-query-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "special-query percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inSpecialQueryEncodeSet",
+      "local_name": "inSpecialQueryEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "specialQuery",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "specialQuery",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inSpecialQueryEncodeSet"
+      }
+    },
+    "path-percent-encode-set": {
+      "spec": "url",
+      "id": "path-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "path percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inPathEncodeSet",
+      "local_name": "inPathEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "path",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "path",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inPathEncodeSet"
+      }
+    },
+    "userinfo-percent-encode-set": {
+      "spec": "url",
+      "id": "userinfo-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "userinfo percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inUserinfoEncodeSet",
+      "local_name": "inUserinfoEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "userinfo",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "userinfo",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inUserinfoEncodeSet"
+      }
+    },
+    "component-percent-encode-set": {
+      "spec": "url",
+      "id": "component-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "component percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inComponentEncodeSet",
+      "local_name": "inComponentEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "component",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "component",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inComponentEncodeSet"
+      }
+    },
+    "application-x-www-form-urlencoded-percent-encode-set": {
+      "spec": "url",
+      "id": "application-x-www-form-urlencoded-percent-encode-set",
+      "old_ids": [],
+      "link_texts": [
+        "application/x-www-form-urlencoded percent-encode set"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.inFormUrlencodedEncodeSet",
+      "local_name": "inFormUrlencodedEncodeSet",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "PercentEncodeSet",
+      "ctor": "formUrlencoded",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "formUrlencoded",
+        "data-lean-kind": "set",
+        "data-lean-member-of": "PercentEncodeSet",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.inFormUrlencodedEncodeSet"
+      }
+    },
+    "string-percent-encode-after-encoding": {
+      "spec": "url",
+      "id": "string-percent-encode-after-encoding",
+      "old_ids": [],
+      "link_texts": [
+        "percent-encode after encoding"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "string"
+      ],
+      "lean_name": "URL.percentEncodeAfterEncoding",
+      "local_name": "percentEncodeAfterEncoding",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(encoding : Encoding.Encoding) \u2192 String \u2192 (percentEncodeSet : PercentEncodeSet) \u2192 (encoding = Encoding.utf8 \u2228 percentEncodeSet = PercentEncodeSet.specialQuery \u2228 percentEncodeSet = PercentEncodeSet.formUrlencoded) \u2192 Infra.ASCIIString",
+      "params": [
+        {
+          "name": "encoding",
+          "type": "Encoding.Encoding"
+        },
+        {
+          "name": "input",
+          "type": "String"
+        },
+        {
+          "name": "percentEncodeSet",
+          "type": "PercentEncodeSet"
+        },
+        {
+          "name": "h_assert_1",
+          "type": "encoding = Encoding.utf8 \u2228 percentEncodeSet = PercentEncodeSet.specialQuery \u2228 percentEncodeSet = PercentEncodeSet.formUrlencoded"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.percentEncodeAfterEncoding",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
+    "utf-8-percent-encode": {
+      "spec": "url",
+      "id": "utf-8-percent-encode",
+      "old_ids": [],
+      "link_texts": [
+        "UTF-8 percent-encode"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "code point"
+      ],
+      "lean_name": "URL.utf8PercentEncodeScalar",
+      "local_name": "utf8PercentEncodeScalar",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "Char \u2192 PercentEncodeSet \u2192 Infra.ASCIIString",
+      "params": [
+        {
+          "name": "scalarValue",
+          "type": "Char"
+        },
+        {
+          "name": "percentEncodeSet",
+          "type": "PercentEncodeSet"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.utf8PercentEncodeScalar"
+      }
+    },
+    "string-utf-8-percent-encode": {
+      "spec": "url",
+      "id": "string-utf-8-percent-encode",
+      "old_ids": [],
+      "link_texts": [
+        "UTF-8 percent-encode"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "string"
+      ],
+      "lean_name": "URL.utf8PercentEncodeSpec",
+      "local_name": "utf8PercentEncodeSpec",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "String \u2192 PercentEncodeSet \u2192 Infra.ASCIIString",
+      "params": [
+        {
+          "name": "input",
+          "type": "String"
+        },
+        {
+          "name": "percentEncodeSet",
+          "type": "PercentEncodeSet"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.utf8PercentEncodeSpec"
+      }
+    },
+    "concept-host": {
+      "spec": "url",
+      "id": "concept-host",
+      "old_ids": [],
+      "link_texts": [
+        "host"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.Host",
+      "local_name": "Host",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.Host",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "URL.Host"
+      }
+    },
+    "concept-domain": {
+      "spec": "url",
+      "id": "concept-domain",
+      "old_ids": [],
+      "link_texts": [
+        "domain"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.Domain",
+      "local_name": "Domain",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.Domain",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "URL.Domain"
+      },
+      "refined_base": "Infra.ASCIIString"
+    },
+    "concept-ipv4": {
+      "spec": "url",
+      "id": "concept-ipv4",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4 address"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "UInt32",
+      "local_name": "UInt32",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "UInt32",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "UInt32"
+      }
+    },
+    "concept-ipv6": {
+      "spec": "url",
+      "id": "concept-ipv6",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6 address"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "List UInt16",
+      "local_name": "List UInt16",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "List UInt16",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "List UInt16"
+      },
+      "fixed_len": 8
+    },
+    "opaque-host": {
+      "spec": "url",
+      "id": "opaque-host",
+      "old_ids": [],
+      "link_texts": [
+        "opaque host"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.OpaqueHost",
+      "local_name": "OpaqueHost",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.OpaqueHost",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "URL.OpaqueHost"
+      },
+      "refined_base": "Infra.ASCIIString"
+    },
+    "empty-host": {
+      "spec": "url",
+      "id": "empty-host",
+      "old_ids": [],
+      "link_texts": [
+        "empty host"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.Host.empty",
+      "local_name": "empty",
+      "module": null,
+      "kind": "const",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.Host.empty",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "const",
+        "data-lean-name": "URL.Host.empty"
+      }
+    },
+    "forbidden-host-code-point": {
+      "spec": "url",
+      "id": "forbidden-host-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "forbidden host code point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isForbiddenHostCP",
+      "local_name": "isForbiddenHostCP",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "set",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isForbiddenHostCP"
+      }
+    },
+    "forbidden-domain-code-point": {
+      "spec": "url",
+      "id": "forbidden-domain-code-point",
+      "old_ids": [],
+      "link_texts": [
+        "forbidden domain code point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isForbiddenDomainCP",
+      "local_name": "isForbiddenDomainCP",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "set",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isForbiddenDomainCP"
+      }
+    },
+    "concept-domain-to-ascii": {
+      "spec": "url",
+      "id": "concept-domain-to-ascii",
+      "old_ids": [],
+      "link_texts": [
+        "domain parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.domainParser",
+      "local_name": "domainParser",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "domain",
+          "type": "String"
+        },
+        {
+          "name": "beStrict",
+          "type": "Bool"
+        }
+      ],
+      "return_type": "Domain",
+      "effect": "parse",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.domainParser"
+      }
+    },
+    "domain-parser-toascii": {
+      "spec": "url",
+      "id": "domain-parser-toascii",
+      "old_ids": [],
+      "link_texts": [
+        "domain parser ToASCII"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "uts.toASCII",
+      "local_name": "toASCII",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [],
+      "return_type": "if beStrict then Domain else Infra.ASCIIString",
+      "effect": "option",
+      "error_type": null,
+      "manual": "uts.toASCII",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-context-params": "(uts : UTS46Oracle)",
+        "data-lean-effect": "option",
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "uts.toASCII",
+        "data-lean-ret": "if beStrict then Domain else Infra.ASCIIString"
+      }
+    },
+    "valid-host-string": {
+      "spec": "url",
+      "id": "valid-host-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid host string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidHostString",
+      "local_name": "ValidHostString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidHostString"
+      }
+    },
+    "valid-domain": {
+      "spec": "url",
+      "id": "valid-domain",
+      "old_ids": [],
+      "link_texts": [
+        "valid domain"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isValidDomain",
+      "local_name": "isValidDomain",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "UTS46Oracle \u2192 String \u2192 Bool",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "input",
+          "type": "String",
+          "raw_binder": "(input : String)"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isValidDomain",
+        "data-lean-params": "(input : String)"
+      }
+    },
+    "valid-domain-string": {
+      "spec": "url",
+      "id": "valid-domain-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid domain string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidDomainString",
+      "local_name": "ValidDomainString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidDomainString"
+      }
+    },
+    "valid-ipv4-address-string": {
+      "spec": "url",
+      "id": "valid-ipv4-address-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid IPv4-address string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidIPv4AddressString",
+      "local_name": "ValidIPv4AddressString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidIPv4AddressString"
+      }
+    },
+    "valid-ipv6-address-string": {
+      "spec": "url",
+      "id": "valid-ipv6-address-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid IPv6-address string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidIPv6AddressString",
+      "local_name": "ValidIPv6AddressString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidIPv6AddressString"
+      }
+    },
+    "valid-ipv6-pieces-and-ipv4-string": {
+      "spec": "url",
+      "id": "valid-ipv6-pieces-and-ipv4-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid IPv6-pieces-and-IPv4 string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidIPv6PiecesAndIPv4String",
+      "local_name": "ValidIPv6PiecesAndIPv4String",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "Nat \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "measure",
+          "type": "Nat"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidIPv6PiecesAndIPv4String"
+      }
+    },
+    "valid-ipv6-pieces-string": {
+      "spec": "url",
+      "id": "valid-ipv6-pieces-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid IPv6-pieces string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidIPv6PiecesString",
+      "local_name": "ValidIPv6PiecesString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "Nat \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "measure",
+          "type": "Nat"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidIPv6PiecesString"
+      }
+    },
+    "valid-ipv6-piece-string": {
+      "spec": "url",
+      "id": "valid-ipv6-piece-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid IPv6-piece string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidIPv6PieceString",
+      "local_name": "ValidIPv6PieceString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidIPv6PieceString"
+      }
+    },
+    "effective-piece-length": {
+      "spec": "url",
+      "id": "effective-piece-length",
+      "old_ids": [],
+      "link_texts": [
+        "effective piece length"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.effectivePieceLength",
+      "local_name": "effectivePieceLength",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "",
+      "params": [
+        {
+          "name": "x",
+          "type": "Bool"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.effectivePieceLength"
+      }
+    },
+    "valid-opaque-host-string": {
+      "spec": "url",
+      "id": "valid-opaque-host-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid opaque-host string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidOpaqueHostString",
+      "local_name": "ValidOpaqueHostString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidOpaqueHostString"
+      }
+    },
+    "concept-host-parser": {
+      "spec": "url",
+      "id": "concept-host-parser",
+      "old_ids": [],
+      "link_texts": [
+        "host parser",
+        "host parsing"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.hostParser",
+      "local_name": "hostParser",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "input",
+          "type": "String"
+        },
+        {
+          "name": "isOpaque",
+          "type": "Bool",
+          "default": "false",
+          "optional": true
+        }
+      ],
+      "return_type": "Host",
+      "effect": "parse",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.hostParser"
+      }
+    },
+    "ends-in-a-number-checker": {
+      "spec": "url",
+      "id": "ends-in-a-number-checker",
+      "old_ids": [],
+      "link_texts": [
+        "ends in a number checker"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.endsInNumber",
+      "local_name": "endsInNumber",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(input : Infra.ASCIIString) \u2192 (input.val \u2260 \"\") \u2192 Bool",
+      "params": [
+        {
+          "name": "input",
+          "type": "Infra.ASCIIString"
+        },
+        {
+          "name": "h_assert_1",
+          "type": "input.val \u2260 \"\""
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.endsInNumber"
+      }
+    },
+    "concept-ipv4-parser": {
+      "spec": "url",
+      "id": "concept-ipv4-parser",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4 parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ipv4Parser",
+      "local_name": "ipv4Parser",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "input",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "UInt32",
+      "effect": "parse",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ipv4Parser"
+      }
+    },
+    "ipv4-number-parser": {
+      "spec": "url",
+      "id": "ipv4-number-parser",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4 number parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.parseIPv4Number",
+      "local_name": "parseIPv4Number",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "Infra.ASCIIString \u2192 Option (Nat \u00d7 Bool)",
+      "params": [
+        {
+          "name": "input",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "Nat \u00d7 Bool",
+      "effect": "option",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.parseIPv4Number"
+      }
+    },
+    "concept-ipv6-parser": {
+      "spec": "url",
+      "id": "concept-ipv6-parser",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6 parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ipv6Parser",
+      "local_name": "ipv6Parser",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "input",
+          "type": "String"
+        }
+      ],
+      "return_type": "List UInt16",
+      "effect": "parse",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ipv6Parser"
+      }
+    },
+    "concept-opaque-host-parser": {
+      "spec": "url",
+      "id": "concept-opaque-host-parser",
+      "old_ids": [],
+      "link_texts": [
+        "opaque-host parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.opaqueHostParser",
+      "local_name": "opaqueHostParser",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "input",
+          "type": "String"
+        }
+      ],
+      "return_type": "Host",
+      "effect": "parse",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.opaqueHostParser"
+      }
+    },
+    "concept-url": {
+      "spec": "url",
+      "id": "concept-url",
+      "old_ids": [],
+      "link_texts": [
+        "URL",
+        "URL record"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord",
+      "local_name": "URLRecord",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": [
+        {
+          "spec_id": "concept-url-scheme",
+          "name": "scheme",
+          "lean_name": "URLRecord.scheme",
+          "type": "Infra.ASCIIString",
+          "default": "Infra.ASCIIString.empty"
+        },
+        {
+          "spec_id": "concept-url-username",
+          "name": "username",
+          "lean_name": "URLRecord.username",
+          "type": "Infra.ASCIIString",
+          "default": "Infra.ASCIIString.empty"
+        },
+        {
+          "spec_id": "concept-url-password",
+          "name": "password",
+          "lean_name": "URLRecord.password",
+          "type": "Infra.ASCIIString",
+          "default": "Infra.ASCIIString.empty"
+        },
+        {
+          "spec_id": "concept-url-host",
+          "name": "host",
+          "lean_name": "URLRecord.host",
+          "type": "Option URL.Host",
+          "default": "none"
+        },
+        {
+          "spec_id": "concept-url-port",
+          "name": "port",
+          "lean_name": "URLRecord.port",
+          "type": "Option UInt16",
+          "default": "none"
+        },
+        {
+          "spec_id": "concept-url-path",
+          "name": "path",
+          "lean_name": "URLRecord.path",
+          "type": "URLPath",
+          "default": ".list []"
+        },
+        {
+          "spec_id": "concept-url-query",
+          "name": "query",
+          "lean_name": "URLRecord.query",
+          "type": "Option Infra.ASCIIString",
+          "default": "none"
+        },
+        {
+          "spec_id": "concept-url-fragment",
+          "name": "fragment",
+          "lean_name": "URLRecord.fragment",
+          "type": "Option Infra.ASCIIString",
+          "default": "none"
+        }
+      ],
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "struct",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord"
+      },
+      "invariant_fn": "URLRecord.Invariant"
+    },
+    "concept-url-scheme": {
+      "spec": "url",
+      "id": "concept-url-scheme",
+      "old_ids": [],
+      "link_texts": [
+        "scheme"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.scheme",
+      "local_name": "URLRecord.scheme",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Infra.ASCIIString",
+      "params": [],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "scheme",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "scheme",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.scheme"
+      }
+    },
+    "concept-url-username": {
+      "spec": "url",
+      "id": "concept-url-username",
+      "old_ids": [],
+      "link_texts": [
+        "username"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.username",
+      "local_name": "URLRecord.username",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Infra.ASCIIString",
+      "params": [],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "username",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "username",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.username"
+      }
+    },
+    "concept-url-password": {
+      "spec": "url",
+      "id": "concept-url-password",
+      "old_ids": [],
+      "link_texts": [
+        "password"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.password",
+      "local_name": "URLRecord.password",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Infra.ASCIIString",
+      "params": [],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "password",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "password",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.password"
+      }
+    },
+    "concept-url-host": {
+      "spec": "url",
+      "id": "concept-url-host",
+      "old_ids": [],
+      "link_texts": [
+        "host"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.host",
+      "local_name": "URLRecord.host",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Option URL.Host",
+      "params": [],
+      "return_type": "Option URL.Host",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "host",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "host",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.host"
+      }
+    },
+    "concept-url-port": {
+      "spec": "url",
+      "id": "concept-url-port",
+      "old_ids": [],
+      "link_texts": [
+        "port"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.port",
+      "local_name": "URLRecord.port",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Option UInt16",
+      "params": [],
+      "return_type": "Option UInt16",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "port",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "port",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.port"
+      }
+    },
+    "concept-url-path": {
+      "spec": "url",
+      "id": "concept-url-path",
+      "old_ids": [],
+      "link_texts": [
+        "path"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.path",
+      "local_name": "URLRecord.path",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "URLPath",
+      "params": [],
+      "return_type": "URLPath",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "path",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "path",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.path"
+      }
+    },
+    "concept-url-query": {
+      "spec": "url",
+      "id": "concept-url-query",
+      "old_ids": [],
+      "link_texts": [
+        "query"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.query",
+      "local_name": "URLRecord.query",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Option Infra.ASCIIString",
+      "params": [],
+      "return_type": "Option Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "query",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "query",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.query"
+      }
+    },
+    "concept-url-fragment": {
+      "spec": "url",
+      "id": "concept-url-fragment",
+      "old_ids": [],
+      "link_texts": [
+        "fragment"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.fragment",
+      "local_name": "URLRecord.fragment",
+      "module": "URL.Generated",
+      "kind": "struct",
+      "type": "Option Infra.ASCIIString",
+      "params": [],
+      "return_type": "Option Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLRecord",
+      "ctor": null,
+      "field_name": "fragment",
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-field": "fragment",
+        "data-lean-member-of": "URLRecord",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.fragment"
+      }
+    },
+    "url-path": {
+      "spec": "url",
+      "id": "url-path",
+      "old_ids": [],
+      "link_texts": [
+        "URL path"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLPath",
+      "local_name": "URLPath",
+      "module": "URL.Generated",
+      "kind": "sum",
+      "type": "Type",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": [
+        {
+          "spec_id": "url-path-opaque-path",
+          "text": "opaque path",
+          "ctor": "opaque",
+          "payload_type": "Infra.ASCIIString"
+        },
+        {
+          "spec_id": "",
+          "text": "list",
+          "ctor": "list",
+          "payload_type": "List Infra.ASCIIString",
+          "is_list": true
+        }
+      ],
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "sum",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLPath"
+      }
+    },
+    "url-path-opaque-path": {
+      "spec": "url",
+      "id": "url-path-opaque-path",
+      "old_ids": [],
+      "link_texts": [
+        "opaque path"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "URL path"
+      ],
+      "lean_name": "URL.URLPath.opaque",
+      "local_name": "URLPath.opaque",
+      "module": "URL.Generated",
+      "kind": "sum",
+      "type": "URLPath",
+      "params": [],
+      "return_type": "URLPath",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLPath",
+      "ctor": "opaque",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "opaque",
+        "data-lean-kind": "sum",
+        "data-lean-member-of": "URLPath",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLPath.opaque"
+      },
+      "unit_meta": {
+        "payload_type": "Infra.ASCIIString",
+        "is_list": false
+      }
+    },
+    "url-path-segment": {
+      "spec": "url",
+      "id": "url-path-segment",
+      "old_ids": [],
+      "link_texts": [
+        "URL path segment"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "Infra.ASCIIString",
+      "local_name": "ASCIIString",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "Infra.ASCIIString",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "Infra.ASCIIString"
+      }
+    },
+    "single-dot-path-segment": {
+      "spec": "url",
+      "id": "single-dot-path-segment",
+      "old_ids": [],
+      "link_texts": [
+        "single-dot URL path segment"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isSingleDotSegment",
+      "local_name": "isSingleDotSegment",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "Infra.ASCIIString \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isSingleDotSegment"
+      }
+    },
+    "double-dot-path-segment": {
+      "spec": "url",
+      "id": "double-dot-path-segment",
+      "old_ids": [],
+      "link_texts": [
+        "double-dot URL path segment"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isDoubleDotSegment",
+      "local_name": "isDoubleDotSegment",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "Infra.ASCIIString \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isDoubleDotSegment"
+      }
+    },
+    "special-scheme": {
+      "spec": "url",
+      "id": "special-scheme",
+      "old_ids": [],
+      "link_texts": [
+        "special scheme"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isSpecialScheme",
+      "local_name": "isSpecialScheme",
+      "module": "URL.Generated",
+      "kind": "lookup-table",
+      "type": "Infra.ASCIIString \u2192 Bool",
+      "params": [
+        {
+          "name": "key",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "lookup-table",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isSpecialScheme"
+      }
+    },
+    "default-port": {
+      "spec": "url",
+      "id": "default-port",
+      "old_ids": [],
+      "link_texts": [
+        "default port"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.defaultPort",
+      "local_name": "defaultPort",
+      "module": "URL.Generated",
+      "kind": "lookup-table",
+      "type": "Infra.ASCIIString \u2192 Option UInt16",
+      "params": [
+        {
+          "name": "key",
+          "type": "Infra.ASCIIString"
+        }
+      ],
+      "return_type": "Option UInt16",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "lookup-table",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.defaultPort"
+      }
+    },
+    "is-special": {
+      "spec": "url",
+      "id": "is-special",
+      "old_ids": [],
+      "link_texts": [
+        "is special"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord.isSpecial",
+      "local_name": "URLRecord.isSpecial",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "URLRecord \u2192 Bool",
+      "params": [
+        {
+          "name": "x",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.isSpecial"
+      }
+    },
+    "is-not-special": {
+      "spec": "url",
+      "id": "is-not-special",
+      "old_ids": [],
+      "link_texts": [
+        "is not special"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord.isNotSpecial",
+      "local_name": "URLRecord.isNotSpecial",
+      "module": "URL.Generated",
+      "kind": "alias",
+      "type": "URLRecord \u2192 Bool",
+      "params": [
+        {
+          "name": "x",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "alias",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.isNotSpecial"
+      }
+    },
+    "include-credentials": {
+      "spec": "url",
+      "id": "include-credentials",
+      "old_ids": [],
+      "link_texts": [
+        "includes credentials",
+        "include credentials"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord.includesCredentials",
+      "local_name": "URLRecord.includesCredentials",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "URLRecord \u2192 Bool",
+      "params": [
+        {
+          "name": "x",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.includesCredentials"
+      }
+    },
+    "url-opaque-path": {
+      "spec": "url",
+      "id": "url-opaque-path",
+      "old_ids": [],
+      "link_texts": [
+        "opaque path"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.URLRecord.opaquePath",
+      "local_name": "URLRecord.opaquePath",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "URLRecord \u2192 Bool",
+      "params": [
+        {
+          "name": "x",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.opaquePath"
+      }
+    },
+    "cannot-have-a-username-password-port": {
+      "spec": "url",
+      "id": "cannot-have-a-username-password-port",
+      "old_ids": [],
+      "link_texts": [
+        "cannot have a username/password/port"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.cannotHaveUsernamePasswordPort",
+      "local_name": "cannotHaveUsernamePasswordPort",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "URLRecord \u2192 Bool",
+      "params": [
+        {
+          "name": "x",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.cannotHaveUsernamePasswordPort"
+      }
+    },
+    "concept-base-url": {
+      "spec": "url",
+      "id": "concept-base-url",
+      "old_ids": [],
+      "link_texts": [
+        "base URL"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord",
+      "local_name": "URLRecord",
+      "module": null,
+      "kind": "type",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.URLRecord",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "type",
+        "data-lean-name": "URL.URLRecord"
+      }
+    },
+    "windows-drive-letter": {
+      "spec": "url",
+      "id": "windows-drive-letter",
+      "old_ids": [],
+      "link_texts": [
+        "Windows drive letter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isWindowsDriveLetter",
+      "local_name": "isWindowsDriveLetter",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "String \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isWindowsDriveLetter"
+      }
+    },
+    "normalized-windows-drive-letter": {
+      "spec": "url",
+      "id": "normalized-windows-drive-letter",
+      "old_ids": [],
+      "link_texts": [
+        "normalized Windows drive letter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isNormalizedWindowsDriveLetter",
+      "local_name": "isNormalizedWindowsDriveLetter",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "String \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isNormalizedWindowsDriveLetter"
+      }
+    },
+    "start-with-a-windows-drive-letter": {
+      "spec": "url",
+      "id": "start-with-a-windows-drive-letter",
+      "old_ids": [],
+      "link_texts": [
+        "starts with a Windows drive letter",
+        "start with a Windows drive letter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.startsWithWindowsDriveLetter",
+      "local_name": "startsWithWindowsDriveLetter",
+      "module": "URL.Generated",
+      "kind": "predicate",
+      "type": "String \u2192 Bool",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": "URL.startsWithWindowsDriveLetterList",
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "predicate",
+        "data-lean-list-helper": "startsWithWindowsDriveLetterList",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.startsWithWindowsDriveLetter"
+      }
+    },
+    "shorten-a-urls-path": {
+      "spec": "url",
+      "id": "shorten-a-urls-path",
+      "old_ids": [],
+      "link_texts": [
+        "shorten a url's path",
+        "shorten"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord.shortenPath",
+      "local_name": "URLRecord.shortenPath",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(url : URLRecord) \u2192 (URLRecord.opaquePath url = false) \u2192 URLRecord",
+      "params": [
+        {
+          "name": "url",
+          "type": "URLRecord"
+        },
+        {
+          "name": "h_assert_1",
+          "type": "URLRecord.opaquePath url = false"
+        }
+      ],
+      "return_type": "URLRecord",
+      "effect": "mut-self",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.shortenPath"
+      },
+      "unit_meta": {
+        "preserves_lemma": [
+          "URLRecord.shortenPath_preserves_opaquePath",
+          "URLRecord.opaquePath",
+          "false"
+        ]
+      }
+    },
+    "valid-url-string": {
+      "spec": "url",
+      "id": "valid-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "valid URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ValidURLString",
+      "local_name": "ValidURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.ValidURLString"
+      }
+    },
+    "absolute-url-with-fragment-string": {
+      "spec": "url",
+      "id": "absolute-url-with-fragment-string",
+      "old_ids": [],
+      "link_texts": [
+        "absolute-URL-with-fragment string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.AbsoluteURLWithFragmentString",
+      "local_name": "AbsoluteURLWithFragmentString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.AbsoluteURLWithFragmentString"
+      }
+    },
+    "absolute-url-string": {
+      "spec": "url",
+      "id": "absolute-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "absolute-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.AbsoluteURLString",
+      "local_name": "AbsoluteURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.AbsoluteURLString"
+      }
+    },
+    "url-scheme-string": {
+      "spec": "url",
+      "id": "url-scheme-string",
+      "old_ids": [],
+      "link_texts": [
+        "URL-scheme string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLSchemeString",
+      "local_name": "URLSchemeString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLSchemeString"
+      }
+    },
+    "relative-url-with-fragment-string": {
+      "spec": "url",
+      "id": "relative-url-with-fragment-string",
+      "old_ids": [],
+      "link_texts": [
+        "relative-URL-with-fragment string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.RelativeURLWithFragmentString",
+      "local_name": "RelativeURLWithFragmentString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.RelativeURLWithFragmentString"
+      }
+    },
+    "relative-url-string": {
+      "spec": "url",
+      "id": "relative-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "relative-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.RelativeURLString",
+      "local_name": "RelativeURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.RelativeURLString"
+      }
+    },
+    "scheme-relative-special-url-string": {
+      "spec": "url",
+      "id": "scheme-relative-special-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "scheme-relative-special-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.SchemeRelativeSpecialURLString",
+      "local_name": "SchemeRelativeSpecialURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.SchemeRelativeSpecialURLString"
+      }
+    },
+    "url-port-string": {
+      "spec": "url",
+      "id": "url-port-string",
+      "old_ids": [],
+      "link_texts": [
+        "URL-port string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLPortString",
+      "local_name": "URLPortString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLPortString"
+      }
+    },
+    "scheme-relative-url-string": {
+      "spec": "url",
+      "id": "scheme-relative-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "scheme-relative-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.SchemeRelativeURLString",
+      "local_name": "SchemeRelativeURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.SchemeRelativeURLString"
+      }
+    },
+    "opaque-host-and-port-string": {
+      "spec": "url",
+      "id": "opaque-host-and-port-string",
+      "old_ids": [],
+      "link_texts": [
+        "opaque-host-and-port string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.OpaqueHostAndPortString",
+      "local_name": "OpaqueHostAndPortString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.OpaqueHostAndPortString"
+      }
+    },
+    "scheme-relative-file-url-string": {
+      "spec": "url",
+      "id": "scheme-relative-file-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "scheme-relative-file-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.SchemeRelativeFileURLString",
+      "local_name": "SchemeRelativeFileURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.SchemeRelativeFileURLString"
+      }
+    },
+    "path-absolute-url-string": {
+      "spec": "url",
+      "id": "path-absolute-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "path-absolute-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.PathAbsoluteURLString",
+      "local_name": "PathAbsoluteURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.PathAbsoluteURLString"
+      }
+    },
+    "path-absolute-non-authority-url-string": {
+      "spec": "url",
+      "id": "path-absolute-non-authority-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "path-absolute-non-authority-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.PathAbsoluteNonAuthorityURLString",
+      "local_name": "PathAbsoluteNonAuthorityURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.PathAbsoluteNonAuthorityURLString"
+      }
+    },
+    "path-relative-url-string": {
+      "spec": "url",
+      "id": "path-relative-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "path-relative-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.PathRelativeURLString",
+      "local_name": "PathRelativeURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.PathRelativeURLString"
+      }
+    },
+    "path-relative-scheme-less-url-string": {
+      "spec": "url",
+      "id": "path-relative-scheme-less-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "path-relative-scheme-less-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.PathRelativeSchemeLessURLString",
+      "local_name": "PathRelativeSchemeLessURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.PathRelativeSchemeLessURLString"
+      }
+    },
+    "opaque-path-url-string": {
+      "spec": "url",
+      "id": "opaque-path-url-string",
+      "old_ids": [],
+      "link_texts": [
+        "opaque-path-URL string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.OpaquePathURLString",
+      "local_name": "OpaquePathURLString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.OpaquePathURLString"
+      }
+    },
+    "url-path-segment-string": {
+      "spec": "url",
+      "id": "url-path-segment-string",
+      "old_ids": [],
+      "link_texts": [
+        "URL-path-segment string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLPathSegmentString",
+      "local_name": "URLPathSegmentString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLPathSegmentString"
+      }
+    },
+    "url-query-string": {
+      "spec": "url",
+      "id": "url-query-string",
+      "old_ids": [],
+      "link_texts": [
+        "URL-query string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLQueryString",
+      "local_name": "URLQueryString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLQueryString"
+      }
+    },
+    "url-fragment-string": {
+      "spec": "url",
+      "id": "url-fragment-string",
+      "old_ids": [],
+      "link_texts": [
+        "URL-fragment string"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLFragmentString",
+      "local_name": "URLFragmentString",
+      "module": "URL.Generated",
+      "kind": "grammar",
+      "type": "String \u2192 Prop",
+      "params": [
+        {
+          "name": "s",
+          "type": "String"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "grammar",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLFragmentString"
+      }
+    },
+    "url-code-points": {
+      "spec": "url",
+      "id": "url-code-points",
+      "old_ids": [],
+      "link_texts": [
+        "URL code points",
+        "URL code point"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isURLCodePoint",
+      "local_name": "isURLCodePoint",
+      "module": "URL.Generated",
+      "kind": "set",
+      "type": "Char \u2192 Bool",
+      "params": [
+        {
+          "name": "c",
+          "type": "Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "set",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isURLCodePoint"
+      }
+    },
+    "url-units": {
+      "spec": "url",
+      "id": "url-units",
+      "old_ids": [],
+      "link_texts": [
+        "URL units"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.isURLUnitsList",
+      "local_name": "isURLUnitsList",
+      "module": "URL.Generated",
+      "kind": "unit",
+      "type": "(Char \u2192 Bool) \u2192 List Char \u2192 Bool",
+      "params": [
+        {
+          "name": "excluded",
+          "type": "Char \u2192 Bool"
+        },
+        {
+          "name": "cs",
+          "type": "List Char"
+        }
+      ],
+      "return_type": "Bool",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "unit",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.isURLUnitsList"
+      },
+      "unit_meta": {
+        "form": "sequence",
+        "single_pred": "URL.isURLCodePoint",
+        "esc_cp": 37,
+        "esc_pred": "Infra.isASCIIHexDigit"
+      }
+    },
+    "scheme-start-state": {
+      "spec": "url",
+      "id": "scheme-start-state",
+      "old_ids": [],
+      "link_texts": [
+        "scheme start state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.schemeStart",
+      "local_name": "URLParserState.schemeStart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "schemeStart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "schemeStart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.schemeStart"
+      }
+    },
+    "scheme-state": {
+      "spec": "url",
+      "id": "scheme-state",
+      "old_ids": [],
+      "link_texts": [
+        "scheme state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.scheme",
+      "local_name": "URLParserState.scheme",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "scheme",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "scheme",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.scheme"
+      }
+    },
+    "no-scheme-state": {
+      "spec": "url",
+      "id": "no-scheme-state",
+      "old_ids": [],
+      "link_texts": [
+        "no scheme state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.noScheme",
+      "local_name": "URLParserState.noScheme",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "noScheme",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "noScheme",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.noScheme"
+      }
+    },
+    "special-relative-or-authority-state": {
+      "spec": "url",
+      "id": "special-relative-or-authority-state",
+      "old_ids": [],
+      "link_texts": [
+        "special relative or authority state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.specialRelativeOrAuthority",
+      "local_name": "URLParserState.specialRelativeOrAuthority",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "specialRelativeOrAuthority",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "specialRelativeOrAuthority",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.specialRelativeOrAuthority"
+      }
+    },
+    "path-or-authority-state": {
+      "spec": "url",
+      "id": "path-or-authority-state",
+      "old_ids": [],
+      "link_texts": [
+        "path or authority state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.pathOrAuthority",
+      "local_name": "URLParserState.pathOrAuthority",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "pathOrAuthority",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "pathOrAuthority",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.pathOrAuthority"
+      }
+    },
+    "relative-state": {
+      "spec": "url",
+      "id": "relative-state",
+      "old_ids": [],
+      "link_texts": [
+        "relative state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.relative",
+      "local_name": "URLParserState.relative",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "relative",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "relative",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.relative"
+      }
+    },
+    "relative-slash-state": {
+      "spec": "url",
+      "id": "relative-slash-state",
+      "old_ids": [],
+      "link_texts": [
+        "relative slash state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.relativeSlash",
+      "local_name": "URLParserState.relativeSlash",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "relativeSlash",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "relativeSlash",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.relativeSlash"
+      }
+    },
+    "special-authority-slashes-state": {
+      "spec": "url",
+      "id": "special-authority-slashes-state",
+      "old_ids": [],
+      "link_texts": [
+        "special authority slashes state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.specialAuthoritySlashes",
+      "local_name": "URLParserState.specialAuthoritySlashes",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "specialAuthoritySlashes",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "specialAuthoritySlashes",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.specialAuthoritySlashes"
+      }
+    },
+    "special-authority-ignore-slashes-state": {
+      "spec": "url",
+      "id": "special-authority-ignore-slashes-state",
+      "old_ids": [],
+      "link_texts": [
+        "special authority ignore slashes state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.specialAuthorityIgnoreSlashes",
+      "local_name": "URLParserState.specialAuthorityIgnoreSlashes",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "specialAuthorityIgnoreSlashes",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "specialAuthorityIgnoreSlashes",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.specialAuthorityIgnoreSlashes"
+      }
+    },
+    "authority-state": {
+      "spec": "url",
+      "id": "authority-state",
+      "old_ids": [],
+      "link_texts": [
+        "authority state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.authority",
+      "local_name": "URLParserState.authority",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "authority",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "authority",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.authority"
+      }
+    },
+    "host-state": {
+      "spec": "url",
+      "id": "host-state",
+      "old_ids": [],
+      "link_texts": [
+        "host state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.host",
+      "local_name": "URLParserState.host",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "host",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "host",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.host"
+      }
+    },
+    "hostname-state": {
+      "spec": "url",
+      "id": "hostname-state",
+      "old_ids": [],
+      "link_texts": [
+        "hostname state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.hostname",
+      "local_name": "URLParserState.hostname",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "hostname",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "hostname",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.hostname"
+      }
+    },
+    "port-state": {
+      "spec": "url",
+      "id": "port-state",
+      "old_ids": [],
+      "link_texts": [
+        "port state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.port",
+      "local_name": "URLParserState.port",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "port",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "port",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.port"
+      }
+    },
+    "file-state": {
+      "spec": "url",
+      "id": "file-state",
+      "old_ids": [],
+      "link_texts": [
+        "file state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.file",
+      "local_name": "URLParserState.file",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "file",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "file",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.file"
+      }
+    },
+    "file-slash-state": {
+      "spec": "url",
+      "id": "file-slash-state",
+      "old_ids": [],
+      "link_texts": [
+        "file slash state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.fileSlash",
+      "local_name": "URLParserState.fileSlash",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "fileSlash",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fileSlash",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.fileSlash"
+      }
+    },
+    "file-host-state": {
+      "spec": "url",
+      "id": "file-host-state",
+      "old_ids": [],
+      "link_texts": [
+        "file host state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.fileHost",
+      "local_name": "URLParserState.fileHost",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "fileHost",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fileHost",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.fileHost"
+      }
+    },
+    "path-start-state": {
+      "spec": "url",
+      "id": "path-start-state",
+      "old_ids": [],
+      "link_texts": [
+        "path start state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.pathStart",
+      "local_name": "URLParserState.pathStart",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "pathStart",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "pathStart",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.pathStart"
+      }
+    },
+    "path-state": {
+      "spec": "url",
+      "id": "path-state",
+      "old_ids": [],
+      "link_texts": [
+        "path state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.path",
+      "local_name": "URLParserState.path",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "path",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "path",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.path"
+      }
+    },
+    "cannot-be-a-base-url-path-state": {
+      "spec": "url",
+      "id": "cannot-be-a-base-url-path-state",
+      "old_ids": [],
+      "link_texts": [
+        "opaque path state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.opaquePath",
+      "local_name": "URLParserState.opaquePath",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "opaquePath",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "opaquePath",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.opaquePath"
+      }
+    },
+    "query-state": {
+      "spec": "url",
+      "id": "query-state",
+      "old_ids": [],
+      "link_texts": [
+        "query state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.query",
+      "local_name": "URLParserState.query",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "query",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "query",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.query"
+      }
+    },
+    "fragment-state": {
+      "spec": "url",
+      "id": "fragment-state",
+      "old_ids": [],
+      "link_texts": [
+        "fragment state"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "basic URL parser"
+      ],
+      "lean_name": "URL.URLParserState.fragment",
+      "local_name": "URLParserState.fragment",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "URLParserState",
+      "params": [],
+      "return_type": "URLParserState",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": "URLParserState",
+      "ctor": "fragment",
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-ctor": "fragment",
+        "data-lean-kind": "enum",
+        "data-lean-member-of": "URLParserState",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLParserState.fragment"
+      }
+    },
+    "sm-enum-urlparserstate": {
+      "spec": "url",
+      "id": "sm-enum-urlparserstate",
+      "old_ids": [],
+      "link_texts": [
+        "URLParserState"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.URLParserState",
+      "local_name": "URLParserState",
+      "module": "URL.Generated",
+      "kind": "enum",
+      "type": "Type",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": [
+        {
+          "spec_id": "scheme-start-state",
+          "text": "scheme start state",
+          "ctor": "schemeStart"
+        },
+        {
+          "spec_id": "scheme-state",
+          "text": "scheme state",
+          "ctor": "scheme"
+        },
+        {
+          "spec_id": "no-scheme-state",
+          "text": "no scheme state",
+          "ctor": "noScheme"
+        },
+        {
+          "spec_id": "special-relative-or-authority-state",
+          "text": "special relative or authority state",
+          "ctor": "specialRelativeOrAuthority"
+        },
+        {
+          "spec_id": "path-or-authority-state",
+          "text": "path or authority state",
+          "ctor": "pathOrAuthority"
+        },
+        {
+          "spec_id": "relative-state",
+          "text": "relative state",
+          "ctor": "relative"
+        },
+        {
+          "spec_id": "relative-slash-state",
+          "text": "relative slash state",
+          "ctor": "relativeSlash"
+        },
+        {
+          "spec_id": "special-authority-slashes-state",
+          "text": "special authority slashes state",
+          "ctor": "specialAuthoritySlashes"
+        },
+        {
+          "spec_id": "special-authority-ignore-slashes-state",
+          "text": "special authority ignore slashes state",
+          "ctor": "specialAuthorityIgnoreSlashes"
+        },
+        {
+          "spec_id": "authority-state",
+          "text": "authority state",
+          "ctor": "authority"
+        },
+        {
+          "spec_id": "host-state",
+          "text": "host state",
+          "ctor": "host"
+        },
+        {
+          "spec_id": "hostname-state",
+          "text": "hostname state",
+          "ctor": "hostname"
+        },
+        {
+          "spec_id": "port-state",
+          "text": "port state",
+          "ctor": "port"
+        },
+        {
+          "spec_id": "file-state",
+          "text": "file state",
+          "ctor": "file"
+        },
+        {
+          "spec_id": "file-slash-state",
+          "text": "file slash state",
+          "ctor": "fileSlash"
+        },
+        {
+          "spec_id": "file-host-state",
+          "text": "file host state",
+          "ctor": "fileHost"
+        },
+        {
+          "spec_id": "path-start-state",
+          "text": "path start state",
+          "ctor": "pathStart"
+        },
+        {
+          "spec_id": "path-state",
+          "text": "path state",
+          "ctor": "path"
+        },
+        {
+          "spec_id": "cannot-be-a-base-url-path-state",
+          "text": "opaque path state",
+          "ctor": "opaquePath"
+        },
+        {
+          "spec_id": "query-state",
+          "text": "query state",
+          "ctor": "query"
+        },
+        {
+          "spec_id": "fragment-state",
+          "text": "fragment state",
+          "ctor": "fragment"
+        }
+      ],
+      "context_params": [],
+      "data_lean_attrs": {}
+    },
+    "concept-basic-url-parser": {
+      "spec": "url",
+      "id": "concept-basic-url-parser",
+      "old_ids": [],
+      "link_texts": [
+        "basic URL parser"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.basicURLParserFull",
+      "local_name": "basicURLParserFull",
+      "module": "URL.Generated",
+      "kind": "state-machine",
+      "type": "",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "input",
+          "type": "String"
+        },
+        {
+          "name": "base",
+          "type": "Option URLRecord",
+          "default": "none",
+          "optional": true
+        },
+        {
+          "name": "encoding",
+          "type": "Encoding.Encoding",
+          "default": "Encoding.utf8",
+          "optional": true
+        },
+        {
+          "name": "url",
+          "type": "Option URLRecord",
+          "default": "none",
+          "optional": true
+        },
+        {
+          "name": "stateOverride",
+          "type": "Option URLParserState",
+          "default": "none",
+          "optional": true
+        }
+      ],
+      "return_type": "Unit",
+      "effect": "pure",
+      "error_type": "ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "state-machine",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.basicURLParserFull"
+      },
+      "unit_meta": {
+        "primary_env_field": "url",
+        "has_inv_witness": true,
+        "inv_driver_name": "basicURLParserFullWith",
+        "inv_bundle_name": "basicURLParserFullWith_InvBundle",
+        "inv_bundle_outer_ro": [
+          {
+            "name": "hostFn",
+            "type": "UTS46Oracle \u2192 String \u2192 Bool \u2192 ParseOutcome ValidationError Host"
+          },
+          {
+            "name": "uts",
+            "type": "UTS46Oracle"
+          }
+        ],
+        "inv_default_inj_expr": "(fun uts input isOpaque => hostParser uts input isOpaque)",
+        "inv_inj_pname": "hostFn",
+        "inv_struct_name": "URLRecord",
+        "inv_struct_fn": "URLRecord.Invariant",
+        "inv_struct_deps": [
+          "URLRecord.Invariant",
+          "URLRecord.isSpecial",
+          "isSpecialScheme"
+        ],
+        "inv_struct_preds": [
+          "URLRecord.opaquePath"
+        ],
+        "inv_pre_params": [
+          {
+            "name": "h_assert_1",
+            "type": "stateOverride = none \u2228 stateOverride = some URLParserState.schemeStart \u2228 stateOverride = some URLParserState.host \u2228 stateOverride = some URLParserState.hostname \u2228 stateOverride = some URLParserState.port \u2228 stateOverride = some URLParserState.pathStart \u2228 stateOverride = some URLParserState.query \u2228 stateOverride = some URLParserState.fragment",
+            "default": "by simp"
+          },
+          {
+            "name": "h_assert_2",
+            "type": "(stateOverride = none) \u2192 (url = none)",
+            "default": "by simp"
+          },
+          {
+            "name": "h_base_inv",
+            "type": "Option.elim base True URLRecord.Invariant",
+            "default": "by trivial"
+          },
+          {
+            "name": "h_url_inv",
+            "type": "Option.elim url True URLRecord.Invariant",
+            "default": "by trivial"
+          },
+          {
+            "name": "h_entry",
+            "type": "Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := \"\", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))",
+            "default": "by trivial"
+          }
+        ],
+        "inv_sa_fn": "basicURLParserFullWith_stateAssert",
+        "inv_sa_simp_defs": [
+          "basicURLParserFullWith_stateAssert",
+          "Infra.isASCIIString",
+          "Bikeshed2Lean.StringLike.toChars_string"
+        ]
+      }
+    },
+    "set-the-username": {
+      "spec": "url",
+      "id": "set-the-username",
+      "old_ids": [],
+      "link_texts": [
+        "set the username"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.setUsername",
+      "local_name": "setUsername",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "url",
+          "type": "URLRecord"
+        },
+        {
+          "name": "username",
+          "type": "String"
+        }
+      ],
+      "return_type": "URLRecord",
+      "effect": "mut-self",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setUsername"
+      }
+    },
+    "set-the-password": {
+      "spec": "url",
+      "id": "set-the-password",
+      "old_ids": [],
+      "link_texts": [
+        "set the password"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "url"
+      ],
+      "lean_name": "URL.setPassword",
+      "local_name": "setPassword",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "url",
+          "type": "URLRecord"
+        },
+        {
+          "name": "password",
+          "type": "String"
+        }
+      ],
+      "return_type": "URLRecord",
+      "effect": "mut-self",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setPassword"
+      }
+    },
+    "concept-url-url": {
+      "spec": "url",
+      "id": "concept-url-url",
+      "old_ids": [],
+      "link_texts": [
+        "URL"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [
+        "URL"
+      ],
+      "lean_name": "u0",
+      "local_name": "u0",
+      "module": null,
+      "kind": "const",
+      "type": "",
+      "params": [],
+      "return_type": "",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "u0",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "const",
+        "data-lean-name": "u0"
+      }
+    },
+    "hrefSetter": {
+      "spec": "url",
+      "id": "hrefSetter",
+      "old_ids": [],
+      "link_texts": [
+        "href setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setHref",
+      "local_name": "setHref",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "except",
+      "error_type": "List ValidationError",
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setHref"
+      }
+    },
+    "protocolSetter": {
+      "spec": "url",
+      "id": "protocolSetter",
+      "old_ids": [],
+      "link_texts": [
+        "protocol setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setProtocol",
+      "local_name": "setProtocol",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setProtocol"
+      }
+    },
+    "usernameSetter": {
+      "spec": "url",
+      "id": "usernameSetter",
+      "old_ids": [],
+      "link_texts": [
+        "username setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setUsernameAttr",
+      "local_name": "setUsernameAttr",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "URLRecord \u2192 String \u2192 URLRecord",
+      "params": [
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        }
+      ],
+      "return_type": "URLRecord",
+      "effect": "mut-self",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setUsernameAttr"
+      }
+    },
+    "passwordSetter": {
+      "spec": "url",
+      "id": "passwordSetter",
+      "old_ids": [],
+      "link_texts": [
+        "password setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setPasswordAttr",
+      "local_name": "setPasswordAttr",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "URLRecord \u2192 String \u2192 URLRecord",
+      "params": [
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        }
+      ],
+      "return_type": "URLRecord",
+      "effect": "mut-self",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setPasswordAttr"
+      }
+    },
+    "hostSetter": {
+      "spec": "url",
+      "id": "hostSetter",
+      "old_ids": [],
+      "link_texts": [
+        "host setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setHost",
+      "local_name": "setHost",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setHost"
+      }
+    },
+    "hostnameSetter": {
+      "spec": "url",
+      "id": "hostnameSetter",
+      "old_ids": [],
+      "link_texts": [
+        "hostname setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setHostname",
+      "local_name": "setHostname",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setHostname"
+      }
+    },
+    "portSetter": {
+      "spec": "url",
+      "id": "portSetter",
+      "old_ids": [],
+      "link_texts": [
+        "port setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setPort",
+      "local_name": "setPort",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setPort"
+      }
+    },
+    "pathnameSetter": {
+      "spec": "url",
+      "id": "pathnameSetter",
+      "old_ids": [],
+      "link_texts": [
+        "pathname setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setPathname",
+      "local_name": "setPathname",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setPathname"
+      }
+    },
+    "searchSetter": {
+      "spec": "url",
+      "id": "searchSetter",
+      "old_ids": [],
+      "link_texts": [
+        "search setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setSearch",
+      "local_name": "setSearch",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setSearch"
+      }
+    },
+    "hashSetter": {
+      "spec": "url",
+      "id": "hashSetter",
+      "old_ids": [],
+      "link_texts": [
+        "hash setter"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.setHash",
+      "local_name": "setHash",
+      "module": "URL.Generated",
+      "kind": "algorithm",
+      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        },
+        {
+          "name": "w",
+          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+        },
+        {
+          "name": "u0",
+          "type": "URLRecord"
+        },
+        {
+          "name": "newValue",
+          "type": "String"
+        },
+        {
+          "name": "hinv_u0",
+          "type": "URLRecord.Invariant u0"
+        }
+      ],
+      "return_type": "URLRecord \u00d7 List ValidationError",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [
+        {
+          "name": "uts",
+          "type": "UTS46Oracle",
+          "raw_binder": "(uts : UTS46Oracle)"
+        }
+      ],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.setHash"
+      }
+    }
+  },
+  "pred_deps": {
+    "URL.inC0EncodeSet": [
+      "Infra.isC0Control"
+    ],
+    "URL.inFragmentEncodeSet": [
+      "URL.inC0EncodeSet"
+    ],
+    "URL.inQueryEncodeSet": [
+      "URL.inC0EncodeSet"
+    ],
+    "URL.inSpecialQueryEncodeSet": [
+      "URL.inQueryEncodeSet"
+    ],
+    "URL.inPathEncodeSet": [
+      "URL.inQueryEncodeSet"
+    ],
+    "URL.inUserinfoEncodeSet": [
+      "URL.inPathEncodeSet"
+    ],
+    "URL.inComponentEncodeSet": [
+      "URL.inUserinfoEncodeSet"
+    ],
+    "URL.inFormUrlencodedEncodeSet": [
+      "URL.inComponentEncodeSet"
+    ],
+    "URL.isForbiddenDomainCP": [
+      "URL.isForbiddenHostCP",
+      "Infra.isC0Control"
+    ],
+    "URL.isSingleDotSegment": [
+      "Infra.isASCIICaseInsensitive"
+    ],
+    "URL.isDoubleDotSegment": [
+      "Infra.isASCIICaseInsensitive"
+    ],
+    "URL.URLRecord.isSpecial": [
+      "URL.isSpecialScheme"
+    ],
+    "URL.URLRecord.isNotSpecial": [
+      "URL.URLRecord.isSpecial"
+    ],
+    "URL.isWindowsDriveLetter": [
+      "Infra.isASCIIAlpha"
+    ],
+    "URL.isNormalizedWindowsDriveLetter": [
+      "URL.isWindowsDriveLetter"
+    ],
+    "URL.startsWithWindowsDriveLetter": [
+      "URL.isWindowsDriveLetter"
+    ],
+    "URL.isURLCodePoint": [
+      "Infra.isASCIIAlphanumeric",
+      "Infra.isSurrogate",
+      "Infra.isNoncharacter"
+    ]
+  }
+}
