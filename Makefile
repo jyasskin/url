@@ -23,3 +23,60 @@ local: url.bs
 deploy: url.bs
 	curl --remote-name --fail https://resources.whatwg.org/build/deploy.sh
 	bash ./deploy.sh
+
+LAKE ?= lake
+BIKESHED ?= bikeshed
+BIKESHED2LEAN ?= bikeshed2lean
+PYTHON ?= python3
+INFRA_MANIFEST ?= $(abspath ../infra/lean/infra.lean-manifest.json)
+ENCODING_MANIFEST ?= $(abspath ../encoding/lean/encoding.lean-manifest.json)
+UTS46_MANIFEST ?= $(abspath proofs/manifests/uts46.lean-manifest.json)
+WEBIDL_MANIFEST ?= $(abspath proofs/manifests/webidl.lean-manifest.json)
+URL_GENERATED ?= proofs/URL/Generated.lean
+URL_MANIFEST ?= proofs/url.lean-manifest.json
+WPT_SCRIPT ?= $(abspath ../../scripts/run_wpt_diff.py)
+
+.PHONY: generate check-generated html wpt verify-proof check
+generate:
+	$(BIKESHED2LEAN) \
+		--input url.bs \
+		--output $(URL_GENERATED) \
+		--manifest-out $(URL_MANIFEST) \
+		--import-manifest $(INFRA_MANIFEST) \
+		--import-manifest $(ENCODING_MANIFEST) \
+		--import-manifest $(UTS46_MANIFEST) \
+		--import-manifest $(WEBIDL_MANIFEST) \
+		--text-macro "COMMIT-SHA LOCAL-COPY"
+
+check-generated:
+	$(BIKESHED2LEAN) \
+		--input url.bs \
+		--output $(URL_GENERATED) \
+		--manifest-out $(URL_MANIFEST) \
+		--import-manifest $(INFRA_MANIFEST) \
+		--import-manifest $(ENCODING_MANIFEST) \
+		--import-manifest $(UTS46_MANIFEST) \
+		--import-manifest $(WEBIDL_MANIFEST) \
+		--text-macro "COMMIT-SHA LOCAL-COPY" \
+		--check
+
+html:
+	$(BIKESHED) --no-update --die-on warning --print plain spec \
+		url.bs /tmp/url-verify-proof.html \
+		--md-Text-Macro="COMMIT-SHA LOCAL-COPY"
+	$(PYTHON) -c 'import json; from html.parser import HTMLParser; m=json.load(open("$(URL_MANIFEST)")); PUB={"data-lean-name","data-lean-module","data-lean-kind","data-lean-params","data-lean-context-params","data-lean-ret","data-lean-effect","data-lean-type","data-lean-value-type","data-lean-refined-type","data-lean-member-of","data-lean-field","data-lean-ctor","data-lean-elem-fn","data-lean-list-helper"}; P=type("P",(HTMLParser,),{"__init__":lambda s:(HTMLParser.__init__(s),setattr(s,"dfns",{}),setattr(s,"anon_divs",{}),setattr(s,"bad_attrs",[]),setattr(s,"bad_tags",[]))[0],"handle_starttag":lambda s,t,a:(lambda d:(s.dfns.__setitem__(d["id"],d) if t=="dfn" and "id" in d else None,[s.bad_attrs.append((t,d.get("id"),k)) for k in d if k in ("lean","bs-lean") or k.startswith(("lean-","bs-lean-"))],(lambda la:(None if not la else ([s.bad_attrs.append((t,d.get("id"),k)) for k in la if k not in PUB],s.anon_divs.__setitem__(la.get("data-lean-name",""),la) if t=="div" and "data-algorithm" in d else (None if t=="dfn" else s.bad_tags.append((t,d.get("id"),la))))))({ak:("" if av is None else av) for ak,av in d.items() if ak=="data-lean" or ak.startswith("data-lean-")}))) (dict(a))}); p=P(); p.feed(open("/tmp/url-verify-proof.html").read()); assert len(p.dfns)==233, f"expected 233 dfn ids, got {len(p.dfns)}"; assert not p.bad_attrs, f"internal/non-public lean attrs leaked: {p.bad_attrs[:5]}"; assert not p.bad_tags, f"non-dfn/non-anon-algo data-lean tags leaked: {p.bad_tags[:5]}"; lean_dfns={k:{ak:("" if av is None else av) for ak,av in v.items() if ak=="data-lean" or ak.startswith("data-lean-")} for k,v in p.dfns.items() if any(ak=="data-lean" or ak.startswith("data-lean-") for ak in v)}; assert len(lean_dfns)>0, "no data-lean attrs emitted"; mismatches=[(sid,m["symbols"][sid]["data_lean_attrs"],lean_dfns[sid]) for sid in lean_dfns if sid not in m["symbols"] or lean_dfns[sid]!=m["symbols"][sid].get("data_lean_attrs")]; missing=[sid for sid,sym in m["symbols"].items() if sym.get("data_lean_attrs") and sid in p.dfns and sid not in lean_dfns]; by_name={sym["lean_name"]:sym.get("data_lean_attrs",{}) for sym in m["symbols"].values() if sym.get("data_lean_attrs")}; anon_mis=[(nm,by_name.get(nm),attrs) for nm,attrs in p.anon_divs.items() if by_name.get(nm)!=attrs]; assert not mismatches, f"data-lean mismatches: {mismatches[:5]}"; assert not missing, f"manifest dfns missing data-lean: {missing[:5]}"; assert not anon_mis, f"anon div data-lean mismatches: {anon_mis[:5]}"; print(f"HTML OK: {len(p.dfns)}/233 dfn ids, {len(lean_dfns)} data-lean dfns + {len(p.anon_divs)} anon algo divs verified against manifest (0 mismatches, 0 leaks)")'
+	rm -f /tmp/url-verify-proof.html
+
+wpt:
+	$(LAKE) --dir proofs build url_cli
+	$(PYTHON) $(WPT_SCRIPT) --cli proofs/.lake/build/bin/url_cli --name bikeshed2lean-url
+
+verify-proof: check-generated
+	$(LAKE) --dir proofs build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (URL/|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
+	$(LAKE) --dir proofs env lean proofs/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
+	$(LAKE) --dir proofs env lean proofs/URL/Proofs/Examples.lean
+	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' proofs/URL/ proofs/Main.lean proofs/VerifyAxioms.lean
+	$(MAKE) html
+	$(MAKE) wpt
+
+check: verify-proof

@@ -1,0 +1,13 @@
+{
+  "spec": "uts46",
+  "base_urls": [
+    "https://www.unicode.org/reports/tr46/"
+  ],
+  "symbols": {
+    "ToASCII": {
+      "lean_name": "uts.toASCII",
+      "kind": "algorithm",
+      "effect": "option"
+    }
+  }
+}

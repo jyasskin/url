@@ -1,0 +1,17 @@
+{
+  "spec": "webidl",
+  "base_urls": [
+    "https://webidl.spec.whatwg.org/"
+  ],
+  "symbols": {
+    "exceptiondef-typeerror": {
+      "lean_name": "List ValidationError",
+      "kind": "type"
+    },
+    "this": {
+      "lean_name": "this",
+      "kind": "const",
+      "manual": "this"
+    }
+  }
+}
