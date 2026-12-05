@@ -28,8 +28,6 @@ LAKE ?= lake
 BIKESHED ?= bikeshed
 BIKESHED2LEAN ?= bikeshed2lean
 PYTHON ?= python3
-INFRA_MANIFEST ?= $(abspath ../infra/lean/infra.lean-manifest.json)
-ENCODING_MANIFEST ?= $(abspath ../encoding/lean/encoding.lean-manifest.json)
 UTS46_MANIFEST ?= $(abspath lean/manifests/uts46.lean-manifest.json)
 WEBIDL_MANIFEST ?= $(abspath lean/manifests/webidl.lean-manifest.json)
 URL_GENERATED ?= lean/URL/Generated.lean
@@ -38,23 +36,19 @@ WPT_SCRIPT ?= $(abspath ../../scripts/run_wpt_diff.py)
 
 .PHONY: generate check-generated html wpt verify-proof check
 generate:
-	$(BIKESHED2LEAN) \
+	$(LAKE) --dir lean env $(BIKESHED2LEAN) \
 		--input url.bs \
 		--output $(URL_GENERATED) \
 		--manifest-out $(URL_MANIFEST) \
-		--import-manifest $(INFRA_MANIFEST) \
-		--import-manifest $(ENCODING_MANIFEST) \
 		--import-manifest $(UTS46_MANIFEST) \
 		--import-manifest $(WEBIDL_MANIFEST) \
 		--text-macro "COMMIT-SHA LOCAL-COPY"
 
 check-generated:
-	$(BIKESHED2LEAN) \
+	$(LAKE) --dir lean env $(BIKESHED2LEAN) \
 		--input url.bs \
 		--output $(URL_GENERATED) \
 		--manifest-out $(URL_MANIFEST) \
-		--import-manifest $(INFRA_MANIFEST) \
-		--import-manifest $(ENCODING_MANIFEST) \
 		--import-manifest $(UTS46_MANIFEST) \
 		--import-manifest $(WEBIDL_MANIFEST) \
 		--text-macro "COMMIT-SHA LOCAL-COPY" \

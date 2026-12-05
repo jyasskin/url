@@ -9,8 +9,8 @@ Translation: zh-Hans https://htmlspecs.com/url/
 Translation: ko https://ko.htmlspecs.com/url/
 Required IDs: application/x-www-form-urlencoded,urlencoded-parsing
 Lean-Namespace: URL
-Lean-Import: Infra
-Lean-Import: Encoding
+Lean-Import: Infra https://github.com/jyasskin/infra bikeshed2lean lean
+Lean-Import: Encoding https://github.com/jyasskin/encoding bikeshed2lean lean
 </pre>
 
 <pre class=anchors>
