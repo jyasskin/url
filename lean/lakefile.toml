@@ -4,15 +4,23 @@ defaultTargets = ["URL", "VerifyAxioms", "url_cli"]
 
 [[require]]
 name = "Bikeshed2Lean"
-path = "../../bikeshed2lean/lean"
+git = "https://github.com/jyasskin/bikeshed2lean"
+rev = "bikeshed2lean"
+subDir = "lean"
 
+# BEGIN bikeshed2lean-deps
 [[require]]
 name = "Infra"
-path = "../../infra/lean"
+git = "https://github.com/jyasskin/infra"
+rev = "bikeshed2lean"
+subDir = "lean"
 
 [[require]]
 name = "Encoding"
-path = "../../encoding/lean"
+git = "https://github.com/jyasskin/encoding"
+rev = "bikeshed2lean"
+subDir = "lean"
+# END bikeshed2lean-deps
 
 [[lean_lib]]
 name = "URL"
