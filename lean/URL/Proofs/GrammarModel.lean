@@ -1,6 +1,6 @@
-import URL.Manual
-import URL.Generated
-import URL.Proofs.Compat
+module
+
+public import URL.Proofs.Compat
 
 /-!
 # Algebraic Model Types and Clean Recursive Views for `URL.Generated`
@@ -15,7 +15,11 @@ All equivalences connecting these definitions to the Bikeshed-compiled `Prop` an
 combinator definitions in `URL.Generated` are proved in `URL.Proofs.SpecBridge`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Pure Percent-Decoding & Percent-Encoding Views -/
 
@@ -360,14 +364,6 @@ def opaqueHostParserClean (inp : String) : ParseOutcome Host :=
 
 /-! ## Host Writing Derivation Models (`#host-writing`) -/
 
-def isValidIPv4PartList (cs : List Char) : Bool :=
-  !cs.isEmpty && cs.all isASCIIDigit && (cs.length == 1 || cs.head? != some '0') &&
-    parseDecNatList cs ≤ 255
-
-def isValidIPv4String (s : String) : Bool :=
-  let parts := splitOnChar '.' s.toList
-  parts.length == 4 && parts.all isValidIPv4PartList
-
 structure ValidIPv4Part where
   chars : List Char
   valid : isValidIPv4PartList chars = true
@@ -488,14 +484,6 @@ def renderOpaqueHost : ValidOpaqueHostDerivation → String
   | .ipv6 v6 => "[" ++ v6.render ++ "]"
 
 /-! ## URL Writing Derivation Models (`#url-writing`) -/
-
-def isSchemeContChar (c : Char) : Bool :=
-  isASCIIAlnum c || c == '+' || c == '-' || c == '.'
-
-def isURLSchemeString (s : String) : Bool :=
-  match s.toList with
-  | [] => false
-  | c :: rest => isASCIIAlpha c && rest.all isSchemeContChar
 
 def scanSchemePrefixList : List Char → Option (String × List Char)
   | [] => none
@@ -730,4 +718,6 @@ def renderURLGrammar {uts : UTS46Oracle} {base : Option URLRecord} :
   | .absolute abs f? => abs.render ++ (f?.map (fun f => "#" ++ f.render) |>.getD "")
   | .relative rel => rel.render
 
-end URL
+end
+
+end URL.Proofs

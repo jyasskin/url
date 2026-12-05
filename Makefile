@@ -30,10 +30,10 @@ BIKESHED2LEAN ?= bikeshed2lean
 PYTHON ?= python3
 INFRA_MANIFEST ?= $(abspath ../infra/lean/infra.lean-manifest.json)
 ENCODING_MANIFEST ?= $(abspath ../encoding/lean/encoding.lean-manifest.json)
-UTS46_MANIFEST ?= $(abspath proofs/manifests/uts46.lean-manifest.json)
-WEBIDL_MANIFEST ?= $(abspath proofs/manifests/webidl.lean-manifest.json)
-URL_GENERATED ?= proofs/URL/Generated.lean
-URL_MANIFEST ?= proofs/url.lean-manifest.json
+UTS46_MANIFEST ?= $(abspath lean/manifests/uts46.lean-manifest.json)
+WEBIDL_MANIFEST ?= $(abspath lean/manifests/webidl.lean-manifest.json)
+URL_GENERATED ?= lean/URL/Generated.lean
+URL_MANIFEST ?= lean/url.lean-manifest.json
 WPT_SCRIPT ?= $(abspath ../../scripts/run_wpt_diff.py)
 
 .PHONY: generate check-generated html wpt verify-proof check
@@ -68,14 +68,14 @@ html:
 	rm -f /tmp/url-verify-proof.html
 
 wpt:
-	$(LAKE) --dir proofs build url_cli
-	$(PYTHON) $(WPT_SCRIPT) --cli proofs/.lake/build/bin/url_cli --name bikeshed2lean-url
+	$(LAKE) --dir lean build url_cli
+	$(PYTHON) $(WPT_SCRIPT) --cli lean/.lake/build/bin/url_cli --name bikeshed2lean-url
 
 verify-proof: check-generated
-	$(LAKE) --dir proofs build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (URL/|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
-	$(LAKE) --dir proofs env lean proofs/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
-	$(LAKE) --dir proofs env lean proofs/URL/Proofs/Examples.lean
-	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' proofs/URL/ proofs/Main.lean proofs/VerifyAxioms.lean
+	$(LAKE) --dir lean build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (URL/|URL\.lean|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
+	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
+	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean 2>&1 | tee /tmp/url-examples.log && ! grep -E 'URL/Proofs/Examples\.lean:[0-9]+:[0-9]+: warning:' /tmp/url-examples.log && rm -f /tmp/url-examples.log
+	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/URL/ lean/URL.lean lean/Main.lean lean/VerifyAxioms.lean
 	$(MAKE) html
 	$(MAKE) wpt
 

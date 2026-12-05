@@ -1,5 +1,7 @@
-import URL.Proofs.Equiv
-import URL.Proofs.Serializer
+module
+
+public import URL.Proofs.Equiv
+public import URL.Proofs.Serializer
 
 /-!
 # Counterexamples Against Unmodified `url/url.bs`
@@ -21,7 +23,11 @@ Machine-checked counterexamples and BOM-decoding verification against unmodified
    `BaseURLInvariant` and `file slash state`'s `base.path[0]` assumption (`url/url.bs:2858`).
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 private theorem mem_intercalate_elem {α : Type} (sep : α) (xs : List (List α)) (a : α) :
     a ∈ List.intercalate [sep] xs → (∃ seg ∈ xs, a ∈ seg) ∨ a = sep := by
@@ -45,7 +51,7 @@ private theorem mem_intercalate_elem {α : Type} (sep : α) (xs : List (List α)
             · exact Or.inl ⟨seg, List.mem_cons_of_mem _ hseg, ha⟩
             · exact Or.inr rfl
 
-private def stripLeadingBOM : List Char → List Char
+def stripLeadingBOM : List Char → List Char
   | '\uFEFF' :: rest => stripLeadingBOM rest
   | cs => cs
 
@@ -188,8 +194,8 @@ def counterexampleUTS46 : UTS46 where
     split at h
     · simp only [Option.some.injEq] at h
       subst h
-      simp only [isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string] at hasc
-      simp [asciiLowercase, stripLeadingBOM_ascii hasc]
+      simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string] at hasc
+      simp [stripLeadingBOM_ascii hasc]
     · cases h
   strict_implies_relaxed s r _ h := by
     dsimp only at h ⊢
@@ -837,4 +843,6 @@ theorem urlInvariant_file_empty_path_counterexample (uts : UTS46) (enc : QueryEn
       ha_c, ha_dd, ha_sd, ha_wd, ha_asc, hfile_asc, asciiFile, appendPathSegment, Bikeshed2Lean.splitFirst]
   exact ⟨hinv, hnbase, rfl, hfa⟩
 
-end URL
+end
+
+end URL.Proofs

@@ -10,7 +10,7 @@
     "Bikeshed2Lean",
     "Infra",
     "Encoding",
-    "URL.Manual"
+    "URL.Prelude"
   ],
   "symbols": {
     "validation-error-domain-to-ascii": {

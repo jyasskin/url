@@ -1,39 +1,24 @@
-import URL.Proofs.PhaseParser
-import URL.Proofs.HostEquiv
+module
+
+public import URL.Proofs.PhaseParser
+public import URL.Proofs.HostEquiv
 
 /-!
 # URL Representation Invariants and Parser Preservation
 
-Formalizes:
-1. `HostInvariant` (`url/url.bs:761-804`)
-2. `ValidSchemeHost` (the scheme/host compatibility table at `url/url.bs:1838-1873`)
-3. `URLInvariant` (the minimal `#url-representation` invariant at `url/url.bs:1811-1900`)
-4. `BaseURLInvariant` (`URLInvariant` plus the `file` non-empty path invariant relied on by
-   `file slash state`, `url/url.bs:2858`)
-5. `basicURLParserWith_preserves_invariants` for ALL non-failure parses (with or without
-   validation errors) of both `basicURLParser_patched` and `basicURLParser_unmodified`.
+Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_invariants`
+for ALL non-failure parses (with or without validation errors) against the invariant definitions
+in `URL.Spec` (`HostInvariant`, `ValidSchemeHost`, `ValidPathForURL`, `URLInvariant`,
+`BaseURLInvariant`, `HostFnValid`).
 -/
 
-namespace URL
+namespace URL.Proofs
 
-/-! ## Invariant Definitions -/
+open URL
 
-/-- Host representation invariant (`url/url.bs:761-804`). -/
-def HostInvariant : Host → Prop
-  | .domain d => d.val.val ≠ "" ∧ ∀ c ∈ d.val.val.toList, isForbiddenDomainCP c = false
-  | .ipv4 _ => True
-  | .ipv6 pieces => pieces.length = 8
-  | .opaque v => v.val.val ≠ "" ∧ isASCIIString v.val.val = true ∧ ∀ c ∈ v.val.val.toList, isForbiddenHostCP c = false
-  | .empty => True
+@[expose] public section
 
-/-- Scheme/host compatibility table (`url/url.bs:1838-1873`) coupled with `HostInvariant`. -/
-def ValidSchemeHost (scheme : Infra.ASCIIString) : Option Host → Prop
-  | none => ¬ isSpecialScheme scheme
-  | some .empty => scheme.val = "file" ∨ ¬ isSpecialScheme scheme
-  | some (.domain d) => isSpecialScheme scheme ∧ HostInvariant (.domain d)
-  | some (.ipv4 a) => isSpecialScheme scheme ∧ HostInvariant (.ipv4 a)
-  | some (.ipv6 ps) => HostInvariant (.ipv6 ps)
-  | some (.opaque v) => ¬ isSpecialScheme scheme ∧ HostInvariant (.opaque v)
+/-! ## Invariant Helper Lemma -/
 
 theorem validSchemeHost_hostInvariant {scheme : Infra.ASCIIString} {h : Host}
     (hv : ValidSchemeHost scheme (some h)) : HostInvariant h := by
@@ -44,46 +29,7 @@ theorem validSchemeHost_hostInvariant {scheme : Infra.ASCIIString} {h : Host}
   | «opaque» v => exact hv.2
   | empty => trivial
 
-/-- Path representation invariant (`url/url.bs:1880-1884`). -/
-def ValidPathForURL (u : URLRecord) : Prop :=
-  match u.path with
-  | .opaque op =>
-      ¬ u.isSpecial ∧ isASCIIString op.val = true ∧
-        u.host = none ∧ u.username.val = "" ∧ u.password.val = "" ∧ u.port = none
-  | .list segs => ∀ s ∈ segs, isASCIIString s.val = true
-
-/-- Minimal URL representation invariant from `#url-representation` (`url/url.bs:1811-1900`).
-Note that `#url-representation` permits `scheme = "file"` with `path = .list []`. -/
-structure URLInvariant (u : URLRecord) : Prop where
-  scheme_valid : isURLSchemeString u.scheme.val = true ∧ u.scheme.val = asciiLowercase u.scheme.val
-  username_ascii : isASCIIString u.username.val = true
-  password_ascii : isASCIIString u.password.val = true
-  host_valid : ValidSchemeHost u.scheme u.host
-  credentials_guard :
-    (u.host = none ∨ u.host = some .empty ∨ u.scheme.val = "file") →
-      u.username.val = "" ∧ u.password.val = ""
-  port_guard : ∀ p, u.port = some p →
-    u.host.isSome ∧ u.host ≠ some .empty ∧ u.scheme.val ≠ "file" ∧
-      ¬ u.opaquePath ∧ defaultPort u.scheme ≠ some p
-  path_valid : ValidPathForURL u
-  query_ascii : ∀ q, u.query = some q → isASCIIString q.val = true
-  fragment_ascii : ∀ f, u.fragment = some f → isASCIIString f.val = true
-
-/-- Extended base-URL invariant (`BaseURLInvariant`): `URLInvariant` together with non-emptiness
-of `file:` paths, which `file slash state` assumes when indexing `base.path[0]` (`url/url.bs:2858`). -/
-def BaseURLInvariant (u : URLRecord) : Prop :=
-  URLInvariant u ∧ (u.scheme.val = "file" → ∃ segs, u.path = .list segs ∧ segs ≠ [])
-
 /-! ## Host Parser Invariant Preservation -/
-
-/-- Contract satisfied by both `hostParser_patched` and `hostParser_unmodified`. -/
-def HostFnValid (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host) : Prop :=
-  ∀ uts inp isOpaque h errs,
-    hostFn uts inp isOpaque = ⟨some h, errs⟩ →
-      HostInvariant h ∧
-      (isOpaque = false → (∀ v, h ≠ .opaque v) ∧ h ≠ .empty) ∧
-      (isOpaque = true → (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a)) ∧
-      (inp ≠ "" → h ≠ .empty)
 
 private theorem ipv4InIPv6Loop_length (cs : List Char) (ptr : Nat) (address : List UInt16)
     (pieceIndex numbersSeen : Nat) (errs : List ValidationError)
@@ -453,7 +399,7 @@ private def hostParserCleanInv (uts : UTS46Oracle) (input : String) (isOpaque : 
     opaqueHostParser input
   else
     let errs0 : List ValidationError := if hasPercentEncodedByte input then [.domainPercentEncoded] else []
-    let domain := URL.utf8DecodeWithoutBOM (percentDecodeString input)
+    let domain := utf8DecodeWithoutBOM (percentDecodeString input)
     let pRes3 := domainParser uts domain false
     let errs1 := errs0 ++ pRes3.errors
     match pRes3.value with
@@ -621,7 +567,7 @@ private theorem isSchemeContChar_asciiLowerChar {c : Char} (h : isSchemeContChar
       simp only [Infra.isASCIILowerAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq]
       rw [char_ofNat_toNat_lt (Or.inl hlt)]
       omega
-    simp [isSchemeContChar, isASCIIAlnum, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha, hlow]
+    simp [isSchemeContChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha, hlow]
   · exact h
 
 private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : String}
@@ -648,7 +594,8 @@ private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : 
                     tail ':' rest').mp hsp |>.2.1
                   constructor
                   · simp only [isURLSchemeString, String.toList_ofList, List.map_cons]
-                    rw [isASCIIAlpha_asciiLowerChar ha, Bool.true_and, List.all_eq_true]
+                    have ha' : Infra.isASCIIAlpha (asciiLowerChar c0) = true := isASCIIAlpha_asciiLowerChar ha
+                    rw [ha', Bool.true_and, List.all_eq_true]
                     intro x hx
                     rw [List.mem_map] at hx
                     rcases hx with ⟨y, hy, rfl⟩
@@ -677,7 +624,7 @@ private theorem isURLSchemeString_isASCII {s : String} (h : isURLSchemeString s 
         hs, List.all_cons, Bool.and_eq_true, List.all_eq_true]
       refine ⟨Infra.isASCIICodePoint_of_isASCIIAlpha c0 h.1, fun c hc => ?_⟩
       have hsc := h.2 c hc
-      simp only [isSchemeContChar, isASCIIAlnum, Bool.or_eq_true, beq_iff_eq] at hsc
+      simp only [isSchemeContChar, Bool.or_eq_true, beq_iff_eq] at hsc
       rcases hsc with (((ha | rfl) | rfl) | rfl)
       · exact Infra.isASCIICodePoint_of_isASCIIAlphanumeric c ha
       · decide
@@ -756,8 +703,8 @@ private theorem applyPathSegment_preserves (u : URLRecord) (buf : List Char) (c 
     · exact ⟨⟨segs ++ [Infra.ASCIIString.empty], by simp [appendPathSegment, hp], fun s _ => s.valid⟩,
         fun _ => ⟨segs ++ [Infra.ASCIIString.empty], by simp [appendPathSegment, hp], by simp⟩⟩
     · split
-      · refine ⟨⟨segs ++ [toASCIIStringOrEmpty (if u.scheme.val == "file" && u.pathList.isEmpty && isWindowsDriveLetter (String.ofList buf) then normalizeWindowsDriveLetter (String.ofList buf) else String.ofList buf)], by simp [appendPathSegment, hp], fun s _ => s.valid⟩,
-          fun _ => ⟨segs ++ [toASCIIStringOrEmpty (if u.scheme.val == "file" && u.pathList.isEmpty && isWindowsDriveLetter (String.ofList buf) then normalizeWindowsDriveLetter (String.ofList buf) else String.ofList buf)], by simp [appendPathSegment, hp], by simp⟩⟩
+      · refine ⟨⟨segs ++ [toASCIIStringOrEmpty (if u.scheme.val == "file" && (pathList u).isEmpty && isWindowsDriveLetter (String.ofList buf) then normalizeWindowsDriveLetter (String.ofList buf) else String.ofList buf)], by simp [appendPathSegment, hp], fun s _ => s.valid⟩,
+          fun _ => ⟨segs ++ [toASCIIStringOrEmpty (if u.scheme.val == "file" && (pathList u).isEmpty && isWindowsDriveLetter (String.ofList buf) then normalizeWindowsDriveLetter (String.ofList buf) else String.ofList buf)], by simp [appendPathSegment, hp], by simp⟩⟩
       · next hn1 _ =>
         refine ⟨⟨segs, hp, hasc⟩, fun hcond => False.elim ?_⟩
         simp only [Bool.and_eq_true, Bool.not_eq_true'] at hn1
@@ -1733,4 +1680,6 @@ theorem basicURLParserFull_preserves_invariants
   exact basicURLParser_patched_preserves_invariants uts (Encoding.getOutputEncoding encoding).toCheckedQueryEncoder
     input base hbase hp.symm
 
-end URL
+end
+
+end URL.Proofs

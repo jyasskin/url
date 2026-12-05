@@ -1,16 +1,19 @@
+import URL
 import URL.Proofs.Counterexamples
 
 /-!
 # Verification of All `url/url.bs` Example Tables
 
-Compile-time machine-checked verification (`by decide`) of every example table in `url/url.bs`:
+Non-`module` executable `#eval` consumer checking every example table in `url/url.bs`:
 1. Host parsing example table (`url/url.bs:705-758`)
 2. URL parsing example table (`url/url.bs:1687-1808`, all 22 rows)
 3. URL components example table (`url/url.bs:1901-1949`, all 4 rows)
 4. Starts-with-a-Windows-drive-letter example table (`url/url.bs:2040-2055`, all 3 rows)
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
 
 private def stripBOMEx : List Char → List Char
   | '\uFEFF' :: rest => stripBOMEx rest
@@ -66,7 +69,7 @@ def exampleUTS46 : UTS46 where
         | nil => simp [stripBOMEx, isASCIIString, Infra.isASCIIString]
         | cons c rest ih =>
             have hc : isASCII c = true := by
-              simp only [isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
+              simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
                 hcs, List.all_cons, Bool.and_eq_true] at hasc
               exact hasc.1
             have hnb : c ≠ '\uFEFF' := fun heq => by subst heq; revert hc; decide
@@ -105,7 +108,7 @@ def exampleUTS46 : UTS46 where
         · have hs' := h1 seg hseg
           simp only [isValidIPv4PartList, Bool.and_eq_true, List.all_eq_true] at hs'
           have hd := hs'.1.1.2 c hcseg
-          simp only [isASCIIDigit, Infra.isASCIIDigit, Infra.isASCIICodePoint,
+          simp only [Infra.isASCIIDigit, Infra.isASCIICodePoint,
             Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hd ⊢
           omega
         · decide
@@ -280,4 +283,4 @@ example : startsWithWindowsDriveLetter "c:" = true := by decide
 example : startsWithWindowsDriveLetter "c:/" = true := by decide
 example : startsWithWindowsDriveLetter "c:a" = false := by decide
 
-end URL
+end URL.Proofs

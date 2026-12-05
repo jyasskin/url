@@ -1,20 +1,22 @@
-import Bikeshed2Lean
-import Infra
-import Encoding
-import URL.Manual
-import URL.Generated
+module
+
+public import URL.Spec
 
 /-!
 # Proof-Layer Compatibility Aliases & Model Helpers
 
 Thin `abbrev` bridges from the Strategy 1b proof vocabulary to the compiled `Infra`
 and generic `Bikeshed2Lean` libraries (zero duplication of Infra definitions), plus
-non-normative algebraic proof-model types (`URLUnit`, `splitOnChar`, etc.) and the
+non-normative algebraic proof-model types (`URLUnit`, `URLMachineState`, etc.) and the
 equivalence theorem `strictlySplit_eq_splitOnChar` connecting `Infra.strictlySplit`
 to structural `splitOnChar`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Transparent `abbrev` Aliases to Compiled `Infra` Definitions -/
 
@@ -66,20 +68,19 @@ abbrev natToDecList : Nat → List Char := Bikeshed2Lean.natToDecList
 abbrev stripLeadingChar : Char → String → String := Bikeshed2Lean.stripLeadingChar
 abbrev LoopStep := Bikeshed2Lean.LoopStep
 abbrev forEachLoop {α σ ρ : Type} := @Bikeshed2Lean.forEachLoop α σ ρ
-abbrev ParseOutcome (α : Type) := Bikeshed2Lean.ParseOutcome ValidationError α
 abbrev hostParser_patched (uts : UTS46Oracle) (input : String) (isOpaque : Bool) : ParseOutcome Host :=
   hostParser uts input isOpaque
 
 /-! ## Transparent Aliases to Compiled `Encoding` Definitions -/
 
 abbrev EncodeOrFailFn := Encoding.EncodeOrFailFn
-export Encoding.Proofs (utf8EncodeCharList utf8EncodeList utf8EncodeString)
+export Encoding (utf8EncodeCharList utf8EncodeList utf8EncodeString)
 abbrev utf8DecodeWithoutBOM (bs : List UInt8) : String :=
   String.ofList (Encoding.utf8DecodeWithoutBOM bs)
 
 /-! ## Proof-Model Helpers -/
 
-def URLRecord.pathList (u : URLRecord) : List Infra.ASCIIString :=
+def pathList (u : URLRecord) : List Infra.ASCIIString :=
   match u.path with
   | .list ps => ps
   | .opaque _ => []
@@ -95,13 +96,6 @@ def appendOpaquePath (p : URLPath) (s : Infra.ASCIIString) : URLPath :=
   match p with
   | .opaque prev => .opaque (prev ++ s)
   | .list segs => .list segs
-
-/-- Adapter converting the generated `Bikeshed2Lean.StateMachineResult` to `ParseOutcome URLRecord`. -/
-abbrev URLStepState := Bikeshed2Lean.StateMachineState URLParserState ValidationError URLParserEnv
-abbrev URLStepResult := Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv
-
-def URLStepResult.toParseOutcome (r : URLStepResult) : ParseOutcome URLRecord :=
-  ⟨if r.succeeded then some r.env.url else none, r.errors⟩
 
 /-- Mutable state carried by the clean algebraic `basicURLParserLoop` model. -/
 structure URLMachineState where
@@ -189,23 +183,6 @@ def FullStepOutcome.toStepOutcome : FullStepOutcome → StepOutcome
   split <;> rfl
 
 @[simp] theorem id_pure_eq {α : Type} (a : α) : (Pure.pure (f := Id) a) = a := rfl
-
-/-- Host-delimiting characters rejected by strict UTS #46 `ToASCII` (`VerifyDnsLength`,
-    `UseSTD3ASCIIRules`, `CheckHyphens`, etc.) that terminate or corrupt a URL host token. -/
-def isURLHostDelimiter (c : Char) : Bool :=
-  c == '/' || c == '\\' || c == '?' || c == '#' || c == ':' || c == '@' || c == '[' || c == ']' ||
-  c == '%' || c == ' ' || c == '\t' || c == '\n' || c == '\r' || Infra.isC0Control c || c == '\x7F'
-
-/-- Structural list splitter matching `Infra.strictlySplit`. -/
-def splitOnChar (sep : Char) : List Char → List (List Char)
-  | [] => [[]]
-  | c :: cs =>
-      if c == sep then
-        [] :: splitOnChar sep cs
-      else
-        match splitOnChar sep cs with
-        | [] => [[c]]
-        | p :: ps => (c :: p) :: ps
 
 def trimC0SpaceList (cs : List Char) : List Char :=
   trimList isC0OrSpace cs
@@ -395,4 +372,6 @@ theorem strictlySplit_eq_splitOnChar (input : String) (sep : Char) :
   · simp [hlt]
   · simp [hlt]
 
-end URL
+end
+
+end URL.Proofs
