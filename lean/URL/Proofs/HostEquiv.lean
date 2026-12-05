@@ -8,8 +8,8 @@ Host Grammar ↔ Host Parser Equivalence, Component Alignment, and Unambiguity.
 Covers:
 1. `ValidIPv4Derivation` ↔ `ipv4Parser` (soundness, completeness, unambiguity).
 2. `ValidIPv6Derivation` ↔ `ipv6Parser` (soundness, completeness, unambiguity).
-3. `ValidHostDerivation uts.toUTS46Oracle` ↔ `hostParser_patched uts.toUTS46Oracle inp false`.
-4. `ValidOpaqueHostDerivation` ↔ `hostParser_patched uts.toUTS46Oracle inp true`
+3. `ValidHostDerivation` ↔ `hostParser_patched inp false`.
+4. `ValidOpaqueHostDerivation` ↔ `hostParser_patched inp true`
    (explicitly accounting for `"" ↦ Host.empty` vs `inp ≠ ""`).
 -/
 
@@ -3917,12 +3917,12 @@ theorem ValidIPv6Derivation.render_injective {d₁ d₂ : ValidIPv6Derivation}
 
 /-! ## Section 4: Host & Opaque-Host Grammar ↔ Parser Equivalence and Unambiguity -/
 
-private def domainParserFalseClean (uts : UTS46Oracle) (domain : String) : ParseOutcome Domain :=
-  let strictResult := uts.toASCII domain true
+private def domainParserFalseClean (domain : String) : ParseOutcome Domain :=
+  let strictResult := domainParserToASCII domain true
   let errs : List ValidationError := if strictResult.isNone then [.domainToASCII] else []
   let result? : Option Infra.ASCIIString :=
     if h : isASCIIString domain = true then some (Infra.asciiLowercase (⟨domain, h⟩ : Infra.ASCIIString))
-    else uts.toASCII domain false
+    else domainParserToASCII domain false
   match result? with
   | none => ⟨none, errs⟩
   | some result =>
@@ -3930,13 +3930,13 @@ private def domainParserFalseClean (uts : UTS46Oracle) (domain : String) : Parse
       else if result.toList.any isForbiddenDomainCP then ⟨none, errs⟩
       else ⟨some ⟨result, by simpa using h⟩, errs⟩
 
-private theorem domainParser_false_eq_clean (uts : UTS46Oracle) (domain : String) :
-    domainParser uts domain false = domainParserFalseClean uts domain := by
+private theorem domainParser_false_eq_clean (domain : String) :
+    domainParser domain false = domainParserFalseClean domain := by
   unfold domainParser Bikeshed2Lean.runParseM domainParserFalseClean
   dsimp only
   simp only [parseM_run_bind, parseM_run_ite, parseM_run_dite, parseM_run_recordError, parseM_run_pure,
     parseM_run_fail, isASCIIString, show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte]
-  cases (uts.toASCII domain true).isNone <;>
+  cases (domainParserToASCII domain true).isNone <;>
     simp only [Bool.false_eq_true, ↓reduceIte, List.nil_append] <;>
     (by_cases hasc : Infra.isASCIIString domain = true
      · simp only [hasc, ↓reduceDIte]
@@ -3952,7 +3952,7 @@ private theorem domainParser_false_eq_clean (uts : UTS46Oracle) (domain : String
            simp only [hforbf, Bool.false_eq_true, ↓reduceIte]
      · have hascf : Infra.isASCIIString domain = false := Bool.eq_false_iff.mpr hasc
        simp only [hascf, Bool.false_eq_true, ↓reduceDIte]
-       cases hr : uts.toASCII domain false with
+       cases hr : domainParserToASCII domain false with
        | none => simp [parseM_run_bind, parseM_run_fail]
        | some res =>
            simp only [parseM_run_bind, parseM_run_pure, parseM_run_dite, parseM_run_ite, parseM_run_fail]
@@ -3965,13 +3965,13 @@ private theorem domainParser_false_eq_clean (uts : UTS46Oracle) (domain : String
              · have hforbf : res.toList.any isForbiddenDomainCP = false := Bool.eq_false_iff.mpr hforb
                simp only [hforbf, Bool.false_eq_true, ↓reduceIte])
 
-private theorem domainParser_strict_iff (uts : UTS46) (domain : String) :
-    (∃ r : Domain, domainParser uts.toUTS46Oracle domain false = ⟨some r, []⟩) ↔
-      (∃ r : Domain, uts.toASCII domain true = some r) := by
+private theorem domainParser_strict_iff (domain : String) :
+    (∃ r : Domain, domainParser domain false = ⟨some r, []⟩) ↔
+      (∃ r : Domain, domainParserToASCII domain true = some r) := by
   simp only [domainParser_false_eq_clean, domainParserFalseClean]
   constructor
   · rintro ⟨r, h⟩
-    cases hst : uts.toASCII domain true with
+    cases hst : domainParserToASCII domain true with
     | none =>
         exfalso
         simp only [hst, Option.isNone_none, ↓reduceIte] at h
@@ -3982,7 +3982,7 @@ private theorem domainParser_strict_iff (uts : UTS46) (domain : String) :
           · split at h <;> cases h
     | some sr => exact ⟨sr, rfl⟩
   · rintro ⟨r, hst⟩
-    have hv := uts.strict_valid domain r hst
+    have hv := domainParserToASCII_strict_valid domain r hst
     have hne : (r.val.val == "") = false := beq_false_of_ne r.nonEmpty
     have hforb : r.val.toList.any isForbiddenDomainCP = false := by
       cases hb : r.val.toList.any isForbiddenDomainCP
@@ -3995,20 +3995,20 @@ private theorem domainParser_strict_iff (uts : UTS46) (domain : String) :
     simp only [Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
     by_cases hasc : isASCIIString domain = true
     · have hlow : Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString) = r.val :=
-        Infra.ASCIIString.ext (by rw [Infra.asciiLowercase_asciiString_val]; exact (uts.strict_ascii_eq_lower domain r hasc hst).symm)
+        Infra.ASCIIString.ext (by rw [Infra.asciiLowercase_asciiString_val]; exact (domainParserToASCII_strict_ascii_eq_lower domain r hasc hst).symm)
       simp only [hasc, ↓reduceDIte, hlow, hne, hforb, Bool.false_eq_true, ↓reduceIte]
       exact ⟨r, rfl⟩
     · have hfalse : isASCIIString domain = false := Bool.eq_false_iff.mpr hasc
-      have hrel := uts.strict_implies_relaxed domain r hfalse hst
+      have hrel := domainParserToASCII_strict_implies_relaxed domain r hst
       simp only [hfalse, Bool.false_eq_true, ↓reduceDIte, hrel, hne, hforb, ↓reduceIte]
       exact ⟨r, rfl⟩
 
-private theorem domainParser_strict_sound (uts : UTS46) (domain : String) (r : Domain)
-    (hst : uts.toASCII domain true = some r) :
-    domainParser uts.toUTS46Oracle domain false = ⟨some r, []⟩ := by
+private theorem domainParser_strict_sound (domain : String) (r : Domain)
+    (hst : domainParserToASCII domain true = some r) :
+    domainParser domain false = ⟨some r, []⟩ := by
   rw [domainParser_false_eq_clean]
   unfold domainParserFalseClean
-  have hv := uts.strict_valid domain r hst
+  have hv := domainParserToASCII_strict_valid domain r hst
   have hne : (r.val.val == "") = false := beq_false_of_ne r.nonEmpty
   have hforb : r.val.toList.any isForbiddenDomainCP = false := by
     cases hb : r.val.toList.any isForbiddenDomainCP
@@ -4021,10 +4021,10 @@ private theorem domainParser_strict_sound (uts : UTS46) (domain : String) (r : D
   simp only [Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
   by_cases hasc : isASCIIString domain = true
   · have hlow : Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString) = r.val :=
-      Infra.ASCIIString.ext (by rw [Infra.asciiLowercase_asciiString_val]; exact (uts.strict_ascii_eq_lower domain r hasc hst).symm)
+      Infra.ASCIIString.ext (by rw [Infra.asciiLowercase_asciiString_val]; exact (domainParserToASCII_strict_ascii_eq_lower domain r hasc hst).symm)
     simp only [hasc, ↓reduceDIte, hlow, hne, hforb, Bool.false_eq_true, ↓reduceIte]
   · have hfalse : isASCIIString domain = false := Bool.eq_false_iff.mpr hasc
-    have hrel := uts.strict_implies_relaxed domain r hfalse hst
+    have hrel := domainParserToASCII_strict_implies_relaxed domain r hst
     simp only [hfalse, Bool.false_eq_true, ↓reduceDIte, hrel, hne, hforb, ↓reduceIte]
 
 private theorem asciiLowerChar_of_digit_or_dot {c x : Char}
@@ -4115,7 +4115,7 @@ private theorem endsWith_rbracket_iff (s : String) :
         refine ⟨(x :: xs).dropLast, ?_⟩
         exact dropLast_append_of_getLast?_eq h
 
-private def hostParserClean (uts : UTS46Oracle) (input : String) (isOpaque : Bool) : ParseOutcome Host :=
+private def hostParserClean (input : String) (isOpaque : Bool) : ParseOutcome Host :=
   if input.startsWith "[" then
     if !input.endsWith "]" then
       ⟨none, [.ipv6Unclosed]⟩
@@ -4127,7 +4127,7 @@ private def hostParserClean (uts : UTS46Oracle) (input : String) (isOpaque : Boo
   else
     let errs0 : List ValidationError := if hasPercentEncodedByte input then [.domainPercentEncoded] else []
     let domain := utf8DecodeWithoutBOM (percentDecodeString input)
-    let pRes3 := domainParser uts domain false
+    let pRes3 := domainParser domain false
     let errs1 := errs0 ++ pRes3.errors
     match pRes3.value with
     | none => ⟨none, errs1⟩
@@ -4139,8 +4139,8 @@ private def hostParserClean (uts : UTS46Oracle) (input : String) (isOpaque : Boo
         else
           ⟨some (.domain asciiDomain), errs1⟩
 
-private theorem hostParser_eq_clean (uts : UTS46Oracle) (input : String) (isOpaque : Bool) :
-    hostParser uts input isOpaque = hostParserClean uts input isOpaque := by
+private theorem hostParser_eq_clean (input : String) (isOpaque : Bool) :
+    hostParser input isOpaque = hostParserClean input isOpaque := by
   unfold hostParser Bikeshed2Lean.runParseM hostParserClean
   dsimp only
   simp only [parseM_run_bind, parseM_run_ite, parseM_run_recordError, parseM_run_recordErrors,
@@ -4165,7 +4165,7 @@ private theorem hostParser_eq_clean (uts : UTS46Oracle) (input : String) (isOpaq
       simp only [show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte]
       by_cases hpct : hasPercentEncodedByte input = true <;>
         (simp only [hpct, Bool.false_eq_true, ↓reduceIte, List.nil_append]
-         cases (domainParser uts (utf8DecodeWithoutBOM (percentDecodeString input)) false).value with
+         cases (domainParser (utf8DecodeWithoutBOM (percentDecodeString input)) false).value with
          | none => rfl
          | some asciiDomain =>
              dsimp only
@@ -4179,8 +4179,8 @@ private theorem hostParser_eq_clean (uts : UTS46Oracle) (input : String) (isOpaq
                  cases (ipv4Parser asciiDomain.val).value <;> simp [utf8DecodeWithoutBOM]
              · simp only [hend, Bool.false_eq_true, ↓reduceIte, parseM_run_pure])
 
-theorem hostGrammar_sound (uts : UTS46) (d : ValidHostDerivation uts.toUTS46Oracle) :
-    hostParser_patched uts.toUTS46Oracle (renderHost d) false = ⟨some (evalHostGrammar d), []⟩ := by
+theorem hostGrammar_sound (d : ValidHostDerivation) :
+    hostParser_patched (renderHost d) false = ⟨some (evalHostGrammar d), []⟩ := by
   unfold hostParser_patched
   rw [hostParser_eq_clean]
   unfold hostParserClean
@@ -4216,19 +4216,19 @@ theorem hostGrammar_sound (uts : UTS46) (d : ValidHostDerivation uts.toUTS46Orac
         hasPercentEncodedByte_false_of_no_pct v4.no_pct_char
       have hdom_eq : utf8DecodeWithoutBOM (percentDecodeString v4.render) = v4.render :=
         utf8DecodeWithoutBOM_percentDecode_of_no_pct hno_pct
-      rcases uts.strict_ipv4 v4.render v4.isValidIPv4String with ⟨r, hst, hrval⟩
+      rcases domainParserToASCII_strict_ipv4 v4.render v4.isValidIPv4String with ⟨r, hst, hrval⟩
       have hr_eq : r = ⟨⟨v4.render, v4.isASCIIString⟩, v4.render_ne_empty⟩ := by
         cases r with | mk rv hne =>
         have hv : rv = ⟨v4.render, v4.isASCIIString⟩ := Infra.ASCIIString.ext hrval
         subst hv; rfl
       subst hr_eq
-      have hdp := domainParser_strict_sound uts v4.render ⟨⟨v4.render, v4.isASCIIString⟩, v4.render_ne_empty⟩ hst
+      have hdp := domainParser_strict_sound v4.render ⟨⟨v4.render, v4.isASCIIString⟩, v4.render_ne_empty⟩ hst
       simp only [hno_pct, Bool.false_eq_true, ↓reduceIte, hdom_eq, hdp, List.nil_append,
         v4.endsInNumber_true, v4.isASCIIString, Bool.not_true, ipv4Grammar_sound v4]
       rfl
   | domain dom =>
       simp only [renderHost, evalHostGrammar]
-      have hdelim := uts.strict_no_delimiters dom.raw dom.ascii dom.strictValid
+      have hdelim := domainParserToASCII_strict_no_delimiters dom.raw dom.ascii dom.strictValid
       have hne_lb : ∀ rest, dom.raw.toList ≠ '[' :: rest := by
         intro rest he
         have hmem : '[' ∈ dom.raw.toList := by rw [he]; simp
@@ -4239,10 +4239,10 @@ theorem hostGrammar_sound (uts : UTS46) (d : ValidHostDerivation uts.toUTS46Orac
         intro hmem
         have hd := hdelim '%' hmem
         simp [isURLHostDelimiter] at hd
-      have hdom_st : uts.toASCII (utf8DecodeWithoutBOM (percentDecodeString dom.raw)) true = some dom.ascii := by
+      have hdom_st : domainParserToASCII (utf8DecodeWithoutBOM (percentDecodeString dom.raw)) true = some dom.ascii := by
         rw [utf8DecodeWithoutBOM_percentDecode_of_no_pct hno_pct]
         exact dom.strictValid
-      have hdp := domainParser_strict_sound uts (utf8DecodeWithoutBOM (percentDecodeString dom.raw)) dom.ascii hdom_st
+      have hdp := domainParser_strict_sound (utf8DecodeWithoutBOM (percentDecodeString dom.raw)) dom.ascii hdom_st
       have hnsw : dom.raw.startsWith "[" = false := by
         apply Bool.eq_false_iff.mpr
         intro hsw
@@ -4251,9 +4251,9 @@ theorem hostGrammar_sound (uts : UTS46) (d : ValidHostDerivation uts.toUTS46Orac
       simp only [hnsw, Bool.false_eq_true, ↓reduceIte, hno_pct, hdp, List.nil_append,
         dom.noEndsInNumber]
 
-theorem hostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
-    (hp : hostParser_patched uts.toUTS46Oracle inp false = ⟨some h, []⟩) :
-    ∃ d : ValidHostDerivation uts.toUTS46Oracle, renderHost d = inp ∧ evalHostGrammar d = h := by
+theorem hostGrammar_complete {inp : String} {h : Host}
+    (hp : hostParser_patched inp false = ⟨some h, []⟩) :
+    ∃ d : ValidHostDerivation, renderHost d = inp ∧ evalHostGrammar d = h := by
   unfold hostParser_patched at hp
   rw [hostParser_eq_clean] at hp
   unfold hostParserClean at hp
@@ -4306,10 +4306,10 @@ theorem hostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
       · exact Bool.eq_false_iff.mpr hpct
     simp only [herr1_nil, Bool.false_eq_true, ↓reduceIte, List.nil_append] at hp
     let domain := utf8DecodeWithoutBOM (percentDecodeString inp)
-    cases hdom : domainParser uts.toUTS46Oracle (utf8DecodeWithoutBOM (percentDecodeString inp)) false with
+    cases hdom : domainParser (utf8DecodeWithoutBOM (percentDecodeString inp)) false with
     | mk domVal domErrs =>
         rw [hdom] at hp
-        change domainParser uts.toUTS46Oracle domain false = ⟨domVal, domErrs⟩ at hdom
+        change domainParser domain false = ⟨domVal, domErrs⟩ at hdom
         cases domVal with
         | none => simp at hp
         | some asciiDomain =>
@@ -4323,17 +4323,17 @@ theorem hostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
               · have hend0_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty = false := Bool.eq_false_iff.mpr hend0
                 simp only [hend0_f, Bool.false_eq_true, ↓reduceIte, Bikeshed2Lean.ParseOutcome.mk.injEq] at hp
                 exact hp.2
-            have hdom_eq : domainParser uts.toUTS46Oracle domain false = ⟨some asciiDomain, []⟩ := by
+            have hdom_eq : domainParser domain false = ⟨some asciiDomain, []⟩ := by
               rw [hdom, hdom_err]
-            rcases (domainParser_strict_iff uts domain).mp ⟨asciiDomain, hdom_eq⟩ with ⟨strictAscii, hstrict⟩
+            rcases (domainParser_strict_iff domain).mp ⟨asciiDomain, hdom_eq⟩ with ⟨strictAscii, hstrict⟩
             have hascii_eq : asciiDomain = strictAscii := by
-              have hs := domainParser_strict_sound uts domain strictAscii hstrict
+              have hs := domainParser_strict_sound domain strictAscii hstrict
               rw [hdom_eq] at hs
               exact Option.some.inj (Bikeshed2Lean.ParseOutcome.mk.inj hs).1
             subst hascii_eq
             have hdom_eq_inp : domain = inp :=
               utf8DecodeWithoutBOM_percentDecode_of_no_pct herr1_nil
-            have hinp_st : uts.toASCII inp true = some asciiDomain := by
+            have hinp_st : domainParserToASCII inp true = some asciiDomain := by
               rw [← hdom_eq_inp]; exact hstrict
             dsimp only at hp
             by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty = true
@@ -4364,7 +4364,7 @@ theorem hostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
                 rcases hp with ⟨rfl, _⟩
                 have hlower : asciiDomain.val.val = asciiLowercase inp := by
                   rw [← hdom_eq_inp]
-                  exact uts.strict_ascii_eq_lower domain asciiDomain (by rwa [hdom_eq_inp]) hstrict
+                  exact domainParserToASCII_strict_ascii_eq_lower domain asciiDomain (by rwa [hdom_eq_inp]) hstrict
                 have hinp_eq : inp = v4.render := asciiLowercase_eq_ipv4_imp (hlower.symm.trans hv4_render.symm)
                 exact ⟨.ipv4 v4, hinp_eq.symm, by simp [evalHostGrammar, hv4_eval]⟩
             · have hend_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty = false := Bool.eq_false_iff.mpr hend
@@ -4373,19 +4373,19 @@ theorem hostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
               rcases hp with ⟨rfl, _⟩
               exact ⟨.domain ⟨inp, asciiDomain, hinp_st, hend_f⟩, rfl, rfl⟩
 
-theorem hostParser_valid_iff (uts : UTS46) (inp : String) (h : Host) :
-    hostParser_patched uts.toUTS46Oracle inp false = ⟨some h, []⟩ ↔
-      ∃ d : ValidHostDerivation uts.toUTS46Oracle, renderHost d = inp ∧ evalHostGrammar d = h := by
+theorem hostParser_valid_iff (inp : String) (h : Host) :
+    hostParser_patched inp false = ⟨some h, []⟩ ↔
+      ∃ d : ValidHostDerivation, renderHost d = inp ∧ evalHostGrammar d = h := by
   constructor
-  · exact hostGrammar_complete uts
+  · exact hostGrammar_complete
   · rintro ⟨d, rfl, rfl⟩
-    exact hostGrammar_sound uts d
+    exact hostGrammar_sound d
 
-theorem hostGrammar_unique (uts : UTS46) {d₁ d₂ : ValidHostDerivation uts.toUTS46Oracle}
+theorem hostGrammar_unique {d₁ d₂ : ValidHostDerivation}
     (h : renderHost d₁ = renderHost d₂) : d₁ = d₂ := by
-  have dom_no_lb : ∀ (dom : ValidDomainDerivation uts.toUTS46Oracle), '[' ∉ dom.raw.toList := by
+  have dom_no_lb : ∀ (dom : ValidDomainDerivation), '[' ∉ dom.raw.toList := by
     intro dom hm
-    have := uts.strict_no_delimiters dom.raw dom.ascii dom.strictValid '[' hm
+    have := domainParserToASCII_strict_no_delimiters dom.raw dom.ascii dom.strictValid '[' hm
     simp [isURLHostDelimiter] at this
   cases d₁ with
   | domain dom1 =>
@@ -4402,7 +4402,7 @@ theorem hostGrammar_unique (uts : UTS46) {d₁ d₂ : ValidHostDerivation uts.to
           exfalso
           simp only [renderHost] at h
           have h1 := dom1.strictValid
-          rcases uts.strict_ipv4 v4.render v4.isValidIPv4String with ⟨r, h2, hrval⟩
+          rcases domainParserToASCII_strict_ipv4 v4.render v4.isValidIPv4String with ⟨r, h2, hrval⟩
           rw [h, h2] at h1
           have ha : r = dom1.ascii := Option.some.inj h1
           subst ha
@@ -4427,7 +4427,7 @@ theorem hostGrammar_unique (uts : UTS46) {d₁ d₂ : ValidHostDerivation uts.to
           exfalso
           simp only [renderHost] at h
           have h1 := dom2.strictValid
-          rcases uts.strict_ipv4 v1.render v1.isValidIPv4String with ⟨r, h2, hrval⟩
+          rcases domainParserToASCII_strict_ipv4 v1.render v1.isValidIPv4String with ⟨r, h2, hrval⟩
           rw [← h, h2] at h1
           have ha : r = dom2.ascii := Option.some.inj h1
           subst ha
@@ -4646,8 +4646,8 @@ private theorem utf8PercentEncodeString_eq_empty_iff (s : String) (set : Char �
             · simp at h1
   · intro he; subst he; rfl
 
-theorem opaqueHostGrammar_sound (uts : UTS46) (d : ValidOpaqueHostDerivation) :
-    hostParser_patched uts.toUTS46Oracle (renderOpaqueHost d) true = ⟨some (evalOpaqueHostGrammar d), []⟩ := by
+theorem opaqueHostGrammar_sound (d : ValidOpaqueHostDerivation) :
+    hostParser_patched (renderOpaqueHost d) true = ⟨some (evalOpaqueHostGrammar d), []⟩ := by
   unfold hostParser_patched
   rw [hostParser_eq_clean]
   unfold hostParserClean
@@ -4707,8 +4707,8 @@ theorem opaqueHostGrammar_sound (uts : UTS46) (d : ValidOpaqueHostDerivation) :
         exact hrl_ne hl
       simp only [hne_enc, Bool.false_eq_true, ↓reduceDIte]
 
-theorem opaqueHostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
-    (hp : hostParser_patched uts.toUTS46Oracle inp true = ⟨some h, []⟩) :
+theorem opaqueHostGrammar_complete {inp : String} {h : Host}
+    (hp : hostParser_patched inp true = ⟨some h, []⟩) :
     (inp = "" ∧ h = .empty) ∨
       ∃ d : ValidOpaqueHostDerivation, renderOpaqueHost d = inp ∧ evalOpaqueHostGrammar d = h := by
   unfold hostParser_patched at hp
@@ -4780,12 +4780,12 @@ theorem opaqueHostGrammar_complete (uts : UTS46) {inp : String} {h : Host}
         have hrend_eq : renderURLUnits us = inp := hr_eq
         exact ⟨.units us hus_ne hall, hr_eq, by simp [evalOpaqueHostGrammar, hrend_eq]⟩
 
-theorem opaqueHostParser_valid_iff (uts : UTS46) (inp : String) (h : Host) :
-    hostParser_patched uts.toUTS46Oracle inp true = ⟨some h, []⟩ ↔
+theorem opaqueHostParser_valid_iff (inp : String) (h : Host) :
+    hostParser_patched inp true = ⟨some h, []⟩ ↔
       (inp = "" ∧ h = .empty) ∨
         ∃ d : ValidOpaqueHostDerivation, renderOpaqueHost d = inp ∧ evalOpaqueHostGrammar d = h := by
   constructor
-  · exact opaqueHostGrammar_complete uts
+  · exact opaqueHostGrammar_complete
   · rintro (⟨rfl, rfl⟩ | ⟨d, rfl, rfl⟩)
     · unfold hostParser_patched
       rw [hostParser_eq_clean]
@@ -4798,7 +4798,7 @@ theorem opaqueHostParser_valid_iff (uts : UTS46) (inp : String) (h : Host) :
         opaqueHostParser_eq_clean, opaqueHostParserClean, utf8PercentEncodeString,
         utf8PercentEncodeList, utf8EncodeList, utf8PercentEncodeBytes, opaqueHostUnitsErrors]
       rfl
-    · exact opaqueHostGrammar_sound uts d
+    · exact opaqueHostGrammar_sound d
 
 theorem opaqueHostGrammar_unique {d₁ d₂ : ValidOpaqueHostDerivation}
     (h : renderOpaqueHost d₁ = renderOpaqueHost d₂) : d₁ = d₂ := by
@@ -4855,30 +4855,30 @@ theorem opaqueHostGrammar_unique {d₁ d₂ : ValidOpaqueHostDerivation}
           exact congrArg ValidOpaqueHostDerivation.ipv6 (ValidIPv6Derivation.render_injective (String.ext hlist))
 
 /-- Top-level equivalence directly against the Bikeshed-compiled `ValidHostString` predicate. -/
-theorem hostParser_patched_zero_errors_iff_validHostString (uts : UTS46) (inp : String) :
-    (∃ h, hostParser_patched uts.toUTS46Oracle inp false = ⟨some h, []⟩) ↔
-      ValidHostString uts.toUTS46Oracle inp := by
+theorem hostParser_patched_zero_errors_iff_validHostString (inp : String) :
+    (∃ h, hostParser_patched inp false = ⟨some h, []⟩) ↔
+      ValidHostString inp := by
   rw [validHostString_iff]
   constructor
   · rintro ⟨h, hp⟩
-    rcases (hostParser_valid_iff uts inp h).mp hp with ⟨d, hd, _⟩
+    rcases (hostParser_valid_iff inp h).mp hp with ⟨d, hd, _⟩
     exact ⟨d, hd⟩
   · rintro ⟨d, rfl⟩
-    exact ⟨evalHostGrammar d, hostGrammar_sound uts d⟩
+    exact ⟨evalHostGrammar d, hostGrammar_sound d⟩
 
 /-- Top-level equivalence directly against the Bikeshed-compiled `ValidOpaqueHostString` predicate. -/
-theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (uts : UTS46) (inp : String) :
-    (∃ h, hostParser_patched uts.toUTS46Oracle inp true = ⟨some h, []⟩) ↔
+theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (inp : String) :
+    (∃ h, hostParser_patched inp true = ⟨some h, []⟩) ↔
       inp = "" ∨ ValidOpaqueHostString inp := by
   rw [validOpaqueHostString_iff]
   constructor
   · rintro ⟨h, hp⟩
-    rcases (opaqueHostParser_valid_iff uts inp h).mp hp with ⟨rfl, _⟩ | ⟨d, hd, _⟩
+    rcases (opaqueHostParser_valid_iff inp h).mp hp with ⟨rfl, _⟩ | ⟨d, hd, _⟩
     · exact Or.inl rfl
     · exact Or.inr ⟨d, hd⟩
   · rintro (rfl | ⟨d, rfl⟩)
-    · exact ⟨.empty, (opaqueHostParser_valid_iff uts "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)⟩
-    · exact ⟨evalOpaqueHostGrammar d, opaqueHostGrammar_sound uts d⟩
+    · exact ⟨.empty, (opaqueHostParser_valid_iff "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)⟩
+    · exact ⟨evalOpaqueHostGrammar d, opaqueHostGrammar_sound d⟩
 
 end
 

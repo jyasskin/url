@@ -13,7 +13,7 @@ Decomposes the 20-state `basicURLParserLoop` into five algebraic slice-and-parse
 5. `phaseQuery` / `phaseFragment` (query & fragment slicing and encoding)
 
 Main theorem `basicURLParserWith_eq_phasedParserWith` proves exact equality of both the
-parsed `URLRecord` and the full `ValidationError` list for every input, base, `UTS46Oracle`, and
+parsed `URLRecord` and the full `ValidationError` list for every input, base and
 `QueryEncoder`.
 -/
 
@@ -174,15 +174,15 @@ def phasePort (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationErro
     { value := none, errors := errs ++ [.portInvalid] }
 
 /-- Phase 3b: `host state` + optional `port state` (`url/url.bs:2648-2721`). -/
-def phaseHostPort (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+def phaseHostPort (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (hostPort afterAuth : List Char) : ParseOutcome URLRecord :=
   match splitHostPort false hostPort with
   | (hChars, some pChars) =>
       if hChars.isEmpty then
         { value := none, errors := errs ++ [.hostMissing] }
       else
-        let hRes := hostFn uts (String.ofList hChars) (!url.isSpecial)
+        let hRes := hostFn (String.ofList hChars) (!url.isSpecial)
         let errs1 := errs ++ hRes.errors
         match hRes.value with
         | none => { value := none, errors := errs1 }
@@ -191,15 +191,15 @@ def phaseHostPort (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
       if url.isSpecial && hChars.isEmpty then
         { value := none, errors := errs ++ [.hostMissing] }
       else
-        let hRes := hostFn uts (String.ofList hChars) (!url.isSpecial)
+        let hRes := hostFn (String.ofList hChars) (!url.isSpecial)
         let errs1 := errs ++ hRes.errors
         match hRes.value with
         | none => { value := none, errors := errs1 }
         | some h => phasePathStart enc { url with host := some h } errs1 afterAuth
 
 /-- Phase 3a: `authority state` (`url/url.bs:2588-2646`). -/
-def phaseAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+def phaseAuthority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) : ParseOutcome URLRecord :=
   let (authChars, tail?) := splitFirstChar (isAuthDelim url.isSpecial) cs
   let afterAuth :=
@@ -207,7 +207,7 @@ def phaseAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Ho
     | none => []
     | some (d, rest) => d :: rest
   match splitLastChar (· == '@') authChars with
-  | none => phaseHostPort hostFn uts enc url errs authChars afterAuth
+  | none => phaseHostPort hostFn enc url errs authChars afterAuth
   | some (pre, _, hostPort) =>
       let segs := splitOnChar '@' pre
       let (_, u', p') := foldUserinfoSegments false false url.username url.password segs
@@ -215,19 +215,19 @@ def phaseAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Ho
       if hostPort.isEmpty then
         { value := none, errors := errs1 ++ [.hostMissing] }
       else
-        phaseHostPort hostFn uts enc { url with username := u', password := p' }
+        phaseHostPort hostFn enc { url with username := u', password := p' }
           errs1 hostPort afterAuth
 
 /-- Phase 3 helper: `special authority ignore slashes state` followed by `authority`. -/
-def phaseIgnoreSlashesAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+def phaseIgnoreSlashesAuthority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) : ParseOutcome URLRecord :=
   let (rest, slashErrs) := stripLeadingIgnoreSlashes cs
-  phaseAuthority hostFn uts enc url (errs ++ slashErrs) rest
+  phaseAuthority hostFn enc url (errs ++ slashErrs) rest
 
 /-- Phase 3d: `file host state` (`url/url.bs:2871-2920`). -/
-def phaseFileHost (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+def phaseFileHost (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) : ParseOutcome URLRecord :=
   let (fhChars, tail?) := splitFirstChar isFileHostDelim cs
   let afterFH :=
@@ -239,7 +239,7 @@ def phaseFileHost (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
   else if fhChars.isEmpty then
     phasePathStart enc { url with host := some .empty } errs afterFH
   else
-    let hRes := hostFn uts (String.ofList fhChars) (!url.isSpecial)
+    let hRes := hostFn (String.ofList fhChars) (!url.isSpecial)
     let errs1 := errs ++ hRes.errors
     match hRes.value with
     | none => { value := none, errors := errs1 }
@@ -248,12 +248,12 @@ def phaseFileHost (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
         phasePathStart enc { url with host := some h' } errs1 afterFH
 
 /-- Phase 2 (`file slash state`, `url/url.bs:2833-2869`). -/
-def phaseFileSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+def phaseFileSlash (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) : ParseOutcome URLRecord :=
   match cs with
-  | '/' :: rest => phaseFileHost hostFn uts enc url errs rest
-  | '\\' :: rest => phaseFileHost hostFn uts enc url (errs ++ [.invalidReverseSolidus]) rest
+  | '/' :: rest => phaseFileHost hostFn enc url errs rest
+  | '\\' :: rest => phaseFileHost hostFn enc url (errs ++ [.invalidReverseSolidus]) rest
   | _ =>
       let u1 :=
         match base with
@@ -276,13 +276,13 @@ def phaseFileSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcome Ho
       phasePath enc u1 errs [] cs
 
 /-- Phase 2 (`file state`, `url/url.bs:2770-2831`). -/
-def phaseFile (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+def phaseFile (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) : ParseOutcome URLRecord :=
   let u1 := { url with scheme := asciiFile, host := some .empty }
   match cs with
-  | '/' :: rest => phaseFileSlash hostFn uts enc base u1 errs rest
-  | '\\' :: rest => phaseFileSlash hostFn uts enc base u1 (errs ++ [.invalidReverseSolidus]) rest
+  | '/' :: rest => phaseFileSlash hostFn enc base u1 errs rest
+  | '\\' :: rest => phaseFileSlash hostFn enc base u1 (errs ++ [.invalidReverseSolidus]) rest
   | _ =>
       match base with
       | some b =>
@@ -305,18 +305,18 @@ def phaseFile (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
           phasePath enc u1 errs [] cs
 
 /-- Phase 2 (`relative slash state`, `url/url.bs:2539-2565`). -/
-def phaseRelativeSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (b : URLRecord)
+def phaseRelativeSlash (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (b : URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) : ParseOutcome URLRecord :=
   match cs with
   | '/' :: rest =>
       if url.isSpecial then
-        phaseIgnoreSlashesAuthority hostFn uts enc url errs rest
+        phaseIgnoreSlashesAuthority hostFn enc url errs rest
       else
-        phaseAuthority hostFn uts enc url errs rest
+        phaseAuthority hostFn enc url errs rest
   | '\\' :: rest =>
       if url.isSpecial then
-        phaseIgnoreSlashesAuthority hostFn uts enc url (errs ++ [.invalidReverseSolidus]) rest
+        phaseIgnoreSlashesAuthority hostFn enc url (errs ++ [.invalidReverseSolidus]) rest
       else
         phasePath enc
           { url with username := b.username, password := b.password, host := b.host, port := b.port }
@@ -327,15 +327,15 @@ def phaseRelativeSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcom
         errs [] cs
 
 /-- Phase 2 (`relative state`, `url/url.bs:2490-2537`). -/
-def phaseRelative (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (b : URLRecord)
+def phaseRelative (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (b : URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) : ParseOutcome URLRecord :=
   let u1 := { url with scheme := b.scheme }
   match cs with
-  | '/' :: rest => phaseRelativeSlash hostFn uts enc b u1 errs rest
+  | '/' :: rest => phaseRelativeSlash hostFn enc b u1 errs rest
   | '\\' :: rest =>
       if u1.isSpecial then
-        phaseRelativeSlash hostFn uts enc b u1 (errs ++ [.invalidReverseSolidus]) rest
+        phaseRelativeSlash hostFn enc b u1 (errs ++ [.invalidReverseSolidus]) rest
       else
         let u2 := { u1 with
           username := b.username, password := b.password,
@@ -363,8 +363,8 @@ def phaseRelative (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
       phasePath enc (shortenPathModel u2) errs [] (ch :: rest)
 
 /-- Phase 2 (`no scheme state`, `url/url.bs:2446-2468`). -/
-def phaseNoScheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+def phaseNoScheme (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (errs : List ValidationError) (cs : List Char) : ParseOutcome URLRecord :=
   match base with
   | none => { value := none, errors := errs ++ [.missingSchemeNonRelativeURL] }
@@ -377,17 +377,17 @@ def phaseNoScheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
               errs rest
         | _ => { value := none, errors := errs ++ [.missingSchemeNonRelativeURL] }
       else if b.scheme.val != "file" then
-        phaseRelative hostFn uts enc b {} errs cs
+        phaseRelative hostFn enc b {} errs cs
       else
-        phaseFile hostFn uts enc base {} errs cs
+        phaseFile hostFn enc base {} errs cs
 
 /-- Big-step 5-phase URL parser parameterized by host parser `hostFn`. -/
-def phasedParserWith (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none) :
+def phasedParserWith (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none) :
     ParseOutcome URLRecord :=
   let (cs, preErrs) := preprocessInputList input.toList
   match scanSchemePrefixList cs with
-  | none => phaseNoScheme hostFn uts enc base preErrs cs
+  | none => phaseNoScheme hostFn enc base preErrs cs
   | some (schemeStr, afterColon) =>
       let schemeASCII := toASCIIStringOrEmpty schemeStr
       let u1 : URLRecord := { scheme := schemeASCII }
@@ -395,38 +395,38 @@ def phasedParserWith (hostFn : UTS46Oracle → String → Bool → ParseOutcome 
         let errs1 :=
           if afterColon.take 2 == ['/', '/'] then preErrs
           else preErrs ++ [.specialSchemeMissingFollowingSolidus]
-        phaseFile hostFn uts enc base u1 errs1 afterColon
+        phaseFile hostFn enc base u1 errs1 afterColon
       else if u1.isSpecial then
         match base with
         | some b =>
             if b.scheme == schemeASCII then
               match afterColon with
-              | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 preErrs rest
+              | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 preErrs rest
               | _ =>
-                  phaseRelative hostFn uts enc b u1
+                  phaseRelative hostFn enc b u1
                     (preErrs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
             else
               match afterColon with
-              | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 preErrs rest
+              | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 preErrs rest
               | _ =>
-                  phaseIgnoreSlashesAuthority hostFn uts enc u1
+                  phaseIgnoreSlashesAuthority hostFn enc u1
                     (preErrs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
         | none =>
             match afterColon with
-            | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 preErrs rest
+            | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 preErrs rest
             | _ =>
-                phaseIgnoreSlashesAuthority hostFn uts enc u1
+                phaseIgnoreSlashesAuthority hostFn enc u1
                   (preErrs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
       else
         match afterColon with
-        | '/' :: '/' :: rest => phaseAuthority hostFn uts enc u1 preErrs rest
+        | '/' :: '/' :: rest => phaseAuthority hostFn enc u1 preErrs rest
         | '/' :: rest => phasePath enc u1 preErrs [] rest
         | _ => phaseOpaquePath enc { u1 with path := .opaque Infra.ASCIIString.empty } preErrs afterColon
 
 /-- Patched 5-phase parser matching `basicURLParser_patched`. -/
-def phasedParser_patched (uts : UTS46Oracle) (enc : QueryEncoder) (input : String)
+def phasedParser_patched (enc : QueryEncoder) (input : String)
     (base : Option URLRecord := none) : ParseOutcome URLRecord :=
-  phasedParserWith hostParser_patched uts enc input base
+  phasedParserWith hostParser_patched enc input base
 
 /-! ## Algebraic Equivalence: State Machine ↔ Phased Parser -/
 
@@ -481,17 +481,17 @@ private theorem drop_succ_eq {cs : List Char} {ptr : Nat} {ch : Char}
   have hch : cs[ptr] = ch := (List.getElem?_eq_some_iff.mp h).2
   simpa [hch] using List.drop_eq_getElem_cons hlt
 
-private theorem loop_fragment (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_fragment (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .fragment)
     (hfrag : ∃ f, s.url.fragment = some f) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       phaseFragment s.url s.errors (cs.drop s.ptr) := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
-      have hstep : urlStepClean hostFn uts enc cs base s = .done s.url s.errors := by
+      have hstep : urlStepClean hostFn enc cs base s = .done s.url s.errors := by
         simp [urlStepClean, hst, stepFragmentClean, h0]
       rw [loop_done hstep]
       rcases hfrag with ⟨f, hf⟩
@@ -519,10 +519,10 @@ private theorem loop_fragment (hostFn : UTS46Oracle → String → Bool → Pars
           ptr := s.ptr + 1,
           errors := s.errors ++ validateURLUnitAt cs s.ptr ch }
       have hsptr : s'.ptr = s.ptr + 1 := rfl
-      have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs base s = .next s' := by
         simp [urlStepClean, hst, stepFragmentClean, h0, s', piece]
       rw [loop_next hstep (by omega)]
-      have ih := loop_fragment hostFn uts enc cs base s' (by omega) hst ⟨_, rfl⟩
+      have ih := loop_fragment hostFn enc cs base s' (by omega) hst ⟨_, rfl⟩
       rw [ih]
       simp only [s', hdrop, phaseFragment, validateURLUnitsList, validateURLUnitAt_eq_head,
         List.append_assoc, Option.getD_some]
@@ -539,10 +539,10 @@ private theorem loop_fragment (hostFn : UTS46Oracle → String → Bool → Pars
       rw [hassoc]
 termination_by cs.length - s.ptr
 
-private theorem loop_query (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_query (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .query) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       match splitFirstChar (· == '#') (cs.drop s.ptr) with
       | (qChars, none) =>
           let encoded := encodeQueryForSchemeRaw enc s.url.scheme (String.ofList (s.buffer ++ qChars))
@@ -558,7 +558,7 @@ private theorem loop_query (hostFn : UTS46Oracle → String → Bool → ParseOu
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let encoded := encodeQueryForSchemeRaw enc s.url.scheme (String.ofList s.buffer)
       let u1 := { s.url with query := some (s.url.query.getD Infra.ASCIIString.empty ++ encoded) }
-      have hstep : urlStepClean hostFn uts enc cs base s = .done u1 s.errors := by
+      have hstep : urlStepClean hostFn enc cs base s = .done u1 s.errors := by
         simp [urlStepClean, hst, stepQueryClean, h0, encoded, u1]
       rw [loop_done hstep]
       simp [hdrop, Bikeshed2Lean.splitFirst, validateURLUnitsList, u1, encoded]
@@ -572,9 +572,9 @@ private theorem loop_query (hostFn : UTS46Oracle → String → Bool → ParseOu
         let s' : URLMachineState :=
           { s with url := u1, buffer := [], state := .fragment, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepQueryClean, h0, s', u1, encoded]
-        rw [loop_next hstep (by omega), loop_fragment hostFn uts enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+        rw [loop_next hstep (by omega), loop_fragment hostFn enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
         simp [hdrop, Bikeshed2Lean.splitFirst, validateURLUnitsList, s', u1, encoded]
       · let s' : URLMachineState :=
           { s with
@@ -582,10 +582,10 @@ private theorem loop_query (hostFn : UTS46Oracle → String → Bool → ParseOu
             ptr := s.ptr + 1,
             errors := s.errors ++ validateURLUnitAt cs s.ptr ch }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepQueryClean, h0, s']
         rw [loop_next hstep (by omega)]
-        have ih := loop_query hostFn uts enc cs base s' (by omega) hst
+        have ih := loop_query hostFn enc cs base s' (by omega) hst
         rw [ih]
         have hbeq : (ch == '#') = false := beq_false_of_ne hhash
         rw [hdrop]
@@ -612,11 +612,11 @@ private theorem loop_query (hostFn : UTS46Oracle → String → Bool → ParseOu
                   List.append_assoc]
 termination_by cs.length - s.ptr
 
-private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_opaquePath (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .opaquePath)
     (hbuf : s.buffer = []) (hpath : ∃ p, s.url.path = .opaque p) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       phaseOpaquePath enc s.url s.errors (cs.drop s.ptr) := by
   rcases hpath with ⟨pstr, hpstr⟩
   have hnil : appendOpaquePath s.url.path Infra.ASCIIString.empty = s.url.path := by
@@ -632,7 +632,7 @@ private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → Pa
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
-      have hstep : urlStepClean hostFn uts enc cs base s = .done s.url s.errors := by
+      have hstep : urlStepClean hostFn enc cs base s = .done s.url s.errors := by
         simp [urlStepClean, hst, stepOpaquePathClean, h0]
       rw [loop_done hstep]
       simp [hdrop, phaseOpaquePath, Bikeshed2Lean.splitFirst, hemp_enc, hnil, validateURLUnitsList]
@@ -644,9 +644,9 @@ private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → Pa
         let s' : URLMachineState :=
           { s with url := { s.url with query := some Infra.ASCIIString.empty }, state := .query, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepOpaquePathClean, h0, s']
-        rw [loop_next hstep (by omega), loop_query hostFn uts enc cs base s' (by omega) rfl]
+        rw [loop_next hstep (by omega), loop_query hostFn enc cs base s' (by omega) rfl]
         simp [hdrop, phaseOpaquePath, Bikeshed2Lean.splitFirst, hemp_enc, validateURLUnitsList,
           phaseQuery, s', hbuf, hnil]
       · by_cases hhash : ch = '#'
@@ -654,9 +654,9 @@ private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → Pa
           let s' : URLMachineState :=
             { s with url := { s.url with fragment := some Infra.ASCIIString.empty }, state := .fragment, ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepOpaquePathClean, h0, s']
-          rw [loop_next hstep (by omega), loop_fragment hostFn uts enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+          rw [loop_next hstep (by omega), loop_fragment hostFn enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
           simp [hdrop, phaseOpaquePath, Bikeshed2Lean.splitFirst, hemp_enc, validateURLUnitsList,
             s', hnil]
         · have append_assoc_opaque : ∀ p (a b : Infra.ASCIIString), appendOpaquePath (appendOpaquePath p a) b = appendOpaquePath p (a ++ b) := by
@@ -678,10 +678,10 @@ private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → Pa
                 ptr := s.ptr + 1,
                 errors := s.errors ++ [.invalidURLUnit] }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepOpaquePathClean, h0, s', piece, nextDelim]
             rw [loop_next hstep (by omega)]
-            have ih := loop_opaquePath hostFn uts enc cs base s' (by omega) hst hbuf
+            have ih := loop_opaquePath hostFn enc cs base s' (by omega) hst hbuf
               ⟨pstr ++ piece, by simp [s', hpstr, appendOpaquePath]⟩
             rw [ih, hdrop]
             simp only [phaseOpaquePath, Bikeshed2Lean.splitFirst,
@@ -758,10 +758,10 @@ private theorem loop_opaquePath (hostFn : UTS46Oracle → String → Bool → Pa
                 ptr := s.ptr + 1,
                 errors := s.errors ++ validateURLUnitAt cs s.ptr ch }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepOpaquePathClean, h0, s', piece]
             rw [loop_next hstep (by omega)]
-            have ih := loop_opaquePath hostFn uts enc cs base s' (by omega) hst hbuf
+            have ih := loop_opaquePath hostFn enc cs base s' (by omega) hst hbuf
               ⟨pstr ++ piece, by simp [s', hpstr, appendOpaquePath]⟩
             rw [ih, hdrop]
             simp only [phaseOpaquePath, splitFirstChar, Bikeshed2Lean.splitFirst, hnd_ch, Bool.false_eq_true, ↓reduceIte]
@@ -874,16 +874,16 @@ private theorem splitOnChar_append_no_left (sep : Char) (pre suf : List Char)
       have hxs : ∀ c ∈ xs, c ≠ sep := fun c hc => hpre c (by simp [hc])
       simp [splitOnChar, beq_false_of_ne hx, ih hxs]
 
-private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_path (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .path) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       phasePath enc s.url s.errors s.buffer (cs.drop s.ptr) := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
-      have hstep : urlStepClean hostFn uts enc cs base s =
+      have hstep : urlStepClean hostFn enc cs base s =
           .done (applyPathSegment s.url s.buffer none).1
             (s.errors ++ (applyPathSegment s.url s.buffer none).2) := by
         simp [urlStepClean, hst, stepPathClean, h0]
@@ -903,9 +903,9 @@ private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOut
             ptr := s.ptr + 1,
             errors := s.errors ++ ap.2 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPathClean, h0, s', ap]
-        rw [loop_next hstep (by omega), loop_query hostFn uts enc cs base s' (by omega) rfl]
+        rw [loop_next hstep (by omega), loop_query hostFn enc cs base s' (by omega) rfl]
         simp [hdrop, phasePath, Bikeshed2Lean.splitFirst, phasePathBody, phaseQuery, s', ap]
       · by_cases hhash : ch = '#'
         · subst hhash
@@ -918,9 +918,9 @@ private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOut
               ptr := s.ptr + 1,
               errors := s.errors ++ ap.2 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepPathClean, h0, s', ap]
-          rw [loop_next hstep (by omega), loop_fragment hostFn uts enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+          rw [loop_next hstep (by omega), loop_fragment hostFn enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
           simp [hdrop, phasePath, Bikeshed2Lean.splitFirst, phasePathBody, s', ap]
         · have hqh : (ch == '?' || ch == '#') = false := by simp [hq, hhash]
           by_cases hseg : ch == '/' || (s.url.isSpecial && ch == '\\')
@@ -932,14 +932,14 @@ private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOut
                 ptr := s.ptr + 1,
                 errors := s.errors ++ ap.2 }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               have hc : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true := by
                 rcases Bool.or_eq_true_iff.mp hseg with h1 | h2
                 · simp [h1]
                 · simp [h2]
               simp [urlStepClean, hst, stepPathClean, h0, hc, hq, hhash, s', ap]
             rw [loop_next hstep (by omega)]
-            have ih := loop_path hostFn uts enc cs base s' (by omega) hst
+            have ih := loop_path hostFn enc cs base s' (by omega) hst
             rw [ih, hdrop]
             simp only [phasePath, Bikeshed2Lean.splitFirst, hqh, Bool.false_eq_true, ↓reduceIte]
             cases splitFirstChar (fun c => c == '?' || c == '#') (cs.drop (s.ptr + 1)) with
@@ -963,10 +963,10 @@ private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOut
                 ptr := s.ptr + 1,
                 errors := s.errors ++ validateURLUnitAt cs s.ptr ch }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPathClean, h0, hc, s']
             rw [loop_next hstep (by omega)]
-            have ih := loop_path hostFn uts enc cs base s' (by omega) hst
+            have ih := loop_path hostFn enc cs base s' (by omega) hst
             rw [ih, hdrop]
             simp only [phasePath, Bikeshed2Lean.splitFirst, hqh, Bool.false_eq_true, ↓reduceIte]
             cases hsp2 : Bikeshed2Lean.splitFirst (fun c => c == '?' || c == '#') (cs.drop (s.ptr + 1)) with
@@ -992,18 +992,18 @@ private theorem loop_path (hostFn : UTS46Oracle → String → Bool → ParseOut
                       validateURLUnitHead_append_nonhex _ _ d2 _ hd2_nh]
 termination_by cs.length - s.ptr
 
-private theorem loop_pathStart (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_pathStart (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .pathStart)
     (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       phasePathStart enc s.url s.errors (cs.drop s.ptr) := by
   cases hspec : s.url.isSpecial
   · cases h0 : cs[s.ptr]? with
     | none =>
         have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
         have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
-        have hstep : urlStepClean hostFn uts enc cs base s = .done s.url s.errors := by
+        have hstep : urlStepClean hostFn enc cs base s = .done s.url s.errors := by
           simp [urlStepClean, hst, stepPathStartClean, hspec, h0]
         rw [loop_done hstep]
         simp [hdrop, phasePathStart, hspec]
@@ -1015,41 +1015,41 @@ private theorem loop_pathStart (hostFn : UTS46Oracle → String → Bool → Par
           let s' : URLMachineState :=
             { s with url := { s.url with query := some Infra.ASCIIString.empty }, state := .query, ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-          rw [loop_next hstep (by omega), loop_query hostFn uts enc cs base s' (by omega) rfl]
+          rw [loop_next hstep (by omega), loop_query hostFn enc cs base s' (by omega) rfl]
           simp [hdrop, phasePathStart, phaseQuery, hspec, s', hbuf]
         · by_cases hhash : ch = '#'
           · subst hhash
             let s' : URLMachineState :=
               { s with url := { s.url with fragment := some Infra.ASCIIString.empty }, state := .fragment, ptr := s.ptr + 1 }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-            rw [loop_next hstep (by omega), loop_fragment hostFn uts enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+            rw [loop_next hstep (by omega), loop_fragment hostFn enc cs base s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
             simp [hdrop, phasePathStart, hspec, s']
           · by_cases hsl : ch = '/'
             · subst hsl
               let s' : URLMachineState := { s with state := .path, ptr := s.ptr + 1 }
               have hsptr : s'.ptr = s.ptr + 1 := rfl
-              have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                 simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-              rw [loop_next hstep (by omega), loop_path hostFn uts enc cs base s' (by omega) rfl]
+              rw [loop_next hstep (by omega), loop_path hostFn enc cs base s' (by omega) rfl]
               simp [hdrop, phasePathStart, hspec, s', hbuf]
             · let s' : URLMachineState := { s with state := .path }
-              have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                 simp only [urlStepClean, hst, stepPathStartClean, hspec, h0]
                 split <;> simp_all [s']
-              rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+              rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
               simp [hdrop, phasePathStart, hspec, s', hbuf]
   · cases h0 : cs[s.ptr]? with
     | none =>
         have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
         have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
         let s' : URLMachineState := { s with state := .path }
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-        rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+        rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
         simp [hdrop, phasePathStart, hspec, s', hbuf]
     | some ch =>
         have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1058,30 +1058,30 @@ private theorem loop_pathStart (hostFn : UTS46Oracle → String → Bool → Par
         · subst hsl
           let s' : URLMachineState := { s with state := .path, ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-          rw [loop_next hstep (by omega), loop_path hostFn uts enc cs base s' (by omega) rfl]
+          rw [loop_next hstep (by omega), loop_path hostFn enc cs base s' (by omega) rfl]
           simp [hdrop, phasePathStart, hspec, s', hbuf]
         · by_cases hbsl : ch = '\\'
           · subst hbsl
             let s' : URLMachineState :=
               { s with state := .path, ptr := s.ptr + 1, errors := s.errors ++ [.invalidReverseSolidus] }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPathStartClean, hspec, h0, s']
-            rw [loop_next hstep (by omega), loop_path hostFn uts enc cs base s' (by omega) rfl]
+            rw [loop_next hstep (by omega), loop_path hostFn enc cs base s' (by omega) rfl]
             simp [hdrop, phasePathStart, hspec, s', hbuf]
           · let s' : URLMachineState := { s with state := .path }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPathStartClean, hspec, h0, hsl, hbsl, s']
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
             simp [hdrop, phasePathStart, hspec, hsl, hbsl, s', hbuf]
 
-private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_port (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .port)
     (hbuf : ∀ c ∈ s.buffer, isASCIIDigit c = true) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       let (pTail, tail?) := splitFirstChar (isAuthDelim s.url.isSpecial) (cs.drop s.ptr)
       let afterAuth := match tail? with | none => [] | some (d, rest) => d :: rest
       phasePort enc s.url s.errors (s.buffer ++ pTail) afterAuth := by
@@ -1093,23 +1093,23 @@ private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOut
       simp only [hdrop, Bikeshed2Lean.splitFirst, List.append_nil, phasePort, hall_buf, ↓reduceIte]
       by_cases hemp : s.buffer.isEmpty
       · let s' : URLMachineState := { s with state := .pathStart }
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPortClean, h0, hemp, s']
         have hbnil : s.buffer = [] := List.isEmpty_iff.mp hemp
-        rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl hbnil]
+        rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl hbnil]
         simp [hdrop, hemp, s']
       · cases hp : parsePortBuffer s.url.scheme s.buffer with
         | error e =>
-            have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [e]) := by
+            have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [e]) := by
               simp [urlStepClean, hst, stepPortClean, h0, hemp, hp]
             rw [loop_fail hstep]
             simp [hemp]
         | ok pv =>
             let s' : URLMachineState :=
               { s with url := { s.url with port := pv }, buffer := [], state := .pathStart }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPortClean, h0, hemp, hp, s']
-            rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+            rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
             simp [hdrop, hemp, s']
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1125,7 +1125,7 @@ private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOut
         let s' : URLMachineState :=
           { s with buffer := s.buffer ++ [ch], ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPortClean, h0, hdig, s']
         have hbuf' : ∀ c ∈ s'.buffer, isASCIIDigit c = true := by
           intro c hc
@@ -1134,7 +1134,7 @@ private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOut
           · exact hbuf c h
           · exact hdig
         rw [loop_next hstep (by omega)]
-        have ih := loop_port hostFn uts enc cs base s' (by omega) hst hbuf'
+        have ih := loop_port hostFn enc cs base s' (by omega) hst hbuf'
         rw [ih, hdrop]
         simp only [Bikeshed2Lean.splitFirst, hnd, Bool.false_eq_true, ↓reduceIte, s', List.append_assoc,
           List.singleton_append]
@@ -1145,27 +1145,27 @@ private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOut
             hdelim
           by_cases hemp : s.buffer.isEmpty
           · let s' : URLMachineState := { s with state := .pathStart }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepPortClean, h0, hdig, hd_step, hemp, s']
             have hbnil : s.buffer = [] := List.isEmpty_iff.mp hemp
-            rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl hbnil]
+            rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl hbnil]
             simp [hdrop, hemp, s']
           · cases hp : parsePortBuffer s.url.scheme s.buffer with
             | error e =>
-                have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [e]) := by
+                have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [e]) := by
                   simp [urlStepClean, hst, stepPortClean, h0, hdig, hd_step, hemp, hp]
                 rw [loop_fail hstep]
                 simp [hemp]
             | ok pv =>
                 let s' : URLMachineState :=
                   { s with url := { s.url with port := pv }, buffer := [], state := .pathStart }
-                have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                   simp [urlStepClean, hst, stepPortClean, h0, hdig, hd_step, hemp, hp, s']
-                rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+                rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
                 simp [hdrop, hemp, s']
         · have hd_step : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = false :=
             Bool.eq_false_iff.mpr hdelim
-          have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.portInvalid]) := by
+          have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.portInvalid]) := by
             simp [urlStepClean, hst, stepPortClean, h0, hdig, hd_step]
           rw [loop_fail hstep, hdrop]
           simp only [Bikeshed2Lean.splitFirst, Bool.eq_false_iff.mpr hdelim, Bool.false_eq_true, ↓reduceIte,
@@ -1175,15 +1175,15 @@ private theorem loop_port (hostFn : UTS46Oracle → String → Bool → ParseOut
           simp [hnot_all]
 termination_by cs.length - s.ptr
 
-private def phaseHostPortSplit (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private def phaseHostPortSplit (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (hChars : List Char) (p? : Option (List Char)) (afterAuth : List Char) : ParseOutcome URLRecord :=
   match p? with
   | some pChars =>
       if hChars.isEmpty then
         { value := none, errors := errs ++ [.hostMissing] }
       else
-        let hRes := hostFn uts (String.ofList hChars) (!url.isSpecial)
+        let hRes := hostFn (String.ofList hChars) (!url.isSpecial)
         let errs1 := errs ++ hRes.errors
         match hRes.value with
         | none => { value := none, errors := errs1 }
@@ -1192,56 +1192,56 @@ private def phaseHostPortSplit (hostFn : UTS46Oracle → String → Bool → Par
       if url.isSpecial && hChars.isEmpty then
         { value := none, errors := errs ++ [.hostMissing] }
       else
-        let hRes := hostFn uts (String.ofList hChars) (!url.isSpecial)
+        let hRes := hostFn (String.ofList hChars) (!url.isSpecial)
         let errs1 := errs ++ hRes.errors
         match hRes.value with
         | none => { value := none, errors := errs1 }
         | some h => phasePathStart enc { url with host := some h } errs1 afterAuth
 
-private theorem phaseHostPort_eq_split (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseHostPort_eq_split (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (hostPort afterAuth : List Char) :
-    phaseHostPort hostFn uts enc url errs hostPort afterAuth =
+    phaseHostPort hostFn enc url errs hostPort afterAuth =
       let (hChars, p?) := splitHostPort false hostPort
-      phaseHostPortSplit hostFn uts enc url errs hChars p? afterAuth := by
+      phaseHostPortSplit hostFn enc url errs hChars p? afterAuth := by
   unfold phaseHostPort phaseHostPortSplit
   cases splitHostPort false hostPort
   rename_i p
   cases p <;> rfl
 
-private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_host (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .host) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       let (hpTail, tail?) := splitFirstChar (isAuthDelim s.url.isSpecial) (cs.drop s.ptr)
       let afterAuth := match tail? with | none => [] | some (d, rest) => d :: rest
       let (hTail, p?) := splitHostPort s.insideBrackets hpTail
-      phaseHostPortSplit hostFn uts enc s.url s.errors (s.buffer ++ hTail) p? afterAuth := by
+      phaseHostPortSplit hostFn enc s.url s.errors (s.buffer ++ hTail) p? afterAuth := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       simp only [hdrop, Bikeshed2Lean.splitFirst, splitHostPort, List.append_nil, phaseHostPortSplit]
       by_cases hsp_emp : s.url.isSpecial && s.buffer.isEmpty
-      · have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
+      · have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
           simp [urlStepClean, hst, stepHostClean, h0, hsp_emp]
         rw [loop_fail hstep]
         simp [hsp_emp]
       · simp only [hsp_emp, Bool.false_eq_true, ↓reduceIte]
-        cases hres : hostFn uts (String.ofList s.buffer) (!s.url.isSpecial) with
+        cases hres : hostFn (String.ofList s.buffer) (!s.url.isSpecial) with
         | mk h? herrs =>
             cases h? with
             | none =>
-                have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ herrs) := by
+                have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ herrs) := by
                   simp [urlStepClean, hst, stepHostClean, h0, hsp_emp, hres]
                 rw [loop_fail hstep]
             | some h =>
                 let u' := { s.url with host := some h }
                 let s' : URLMachineState :=
                   { s with url := u', buffer := [], state := .pathStart, errors := s.errors ++ herrs }
-                have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                   simp [urlStepClean, hst, stepHostClean, h0, hsp_emp, hres, s', u']
-                rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+                rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
                 simp [hdrop, s', u']
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1256,25 +1256,25 @@ private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOut
         · let s' : URLMachineState :=
             { s with buffer := s.buffer ++ [':'], ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepHostClean, h0, hin, s']
           rw [loop_next hstep (by omega)]
-          have ih := loop_host hostFn uts enc cs base s' (by omega) hst
+          have ih := loop_host hostFn enc cs base s' (by omega) hst
           rw [ih]
           simp [hin, splitHostPort, s', List.append_assoc]
         · have hinf : s.insideBrackets = false := Bool.eq_false_iff.mpr hin
           simp only [hinf, splitHostPort, List.append_nil, phaseHostPortSplit]
           by_cases hemp : s.buffer.isEmpty
-          · have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
+          · have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
               simp [urlStepClean, hst, stepHostClean, h0, hinf, hemp]
             rw [loop_fail hstep]
             simp [hemp]
           · simp only [hemp, Bool.false_eq_true, ↓reduceIte]
-            cases hres : hostFn uts (String.ofList s.buffer) (!s.url.isSpecial) with
+            cases hres : hostFn (String.ofList s.buffer) (!s.url.isSpecial) with
             | mk h? herrs =>
                 cases h? with
                 | none =>
-                    have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ herrs) := by
+                    have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ herrs) := by
                       simp [urlStepClean, hst, stepHostClean, h0, hinf, hemp, hres]
                     rw [loop_fail hstep]
                 | some h =>
@@ -1282,10 +1282,10 @@ private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOut
                     let s' : URLMachineState :=
                       { s with url := u', buffer := [], state := .port, ptr := s.ptr + 1, errors := s.errors ++ herrs }
                     have hsptr : s'.ptr = s.ptr + 1 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                       simp [urlStepClean, hst, stepHostClean, h0, hinf, hemp, hres, s', u']
                     rw [loop_next hstep (by omega),
-                      loop_port hostFn uts enc cs base s' (by omega) rfl (fun _ hmem => nomatch hmem)]
+                      loop_port hostFn enc cs base s' (by omega) rfl (fun _ hmem => nomatch hmem)]
                     simp [s', u', URLRecord.isSpecial]
       · by_cases hdelim : isAuthDelim s.url.isSpecial ch
         · have hd_step : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true :=
@@ -1294,25 +1294,25 @@ private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOut
           simp only [Bikeshed2Lean.splitFirst, hdelim, ↓reduceIte, splitHostPort, List.append_nil,
             phaseHostPortSplit]
           by_cases hsp_emp : s.url.isSpecial && s.buffer.isEmpty
-          · have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
+          · have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
               simp [urlStepClean, hst, stepHostClean, h0, hd_step, hsp_emp]
             rw [loop_fail hstep]
             simp [hsp_emp]
           · simp only [hsp_emp, Bool.false_eq_true, ↓reduceIte]
-            cases hres : hostFn uts (String.ofList s.buffer) (!s.url.isSpecial) with
+            cases hres : hostFn (String.ofList s.buffer) (!s.url.isSpecial) with
             | mk h? herrs =>
                 cases h? with
                 | none =>
-                    have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ herrs) := by
+                    have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ herrs) := by
                       simp [urlStepClean, hst, stepHostClean, h0, hd_step, hsp_emp, hres]
                     rw [loop_fail hstep]
                 | some h =>
                     let u' := { s.url with host := some h }
                     let s' : URLMachineState :=
                       { s with url := u', buffer := [], state := .pathStart, errors := s.errors ++ herrs }
-                    have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                       simp [urlStepClean, hst, stepHostClean, h0, hd_step, hsp_emp, hres, s', u']
-                    rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+                    rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
                     simp [hdrop, s', u']
         · have hnd : isAuthDelim s.url.isSpecial ch = false := Bool.eq_false_iff.mpr hdelim
           let inside' :=
@@ -1320,12 +1320,12 @@ private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOut
           let s' : URLMachineState :=
             { s with buffer := s.buffer ++ [ch], insideBrackets := inside', ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp only [urlStepClean, hst, stepHostClean, h0]
             simp only [isAuthDelim] at hdelim
             split <;> simp_all [s', inside']
           rw [loop_next hstep (by omega)]
-          have ih := loop_host hostFn uts enc cs base s' (by omega) hst
+          have ih := loop_host hostFn enc cs base s' (by omega) hst
           rw [ih, hdrop]
           simp only [Bikeshed2Lean.splitFirst, hnd, Bool.false_eq_true, ↓reduceIte, s', inside']
           cases hin : s.insideBrackets
@@ -1338,15 +1338,15 @@ private theorem loop_host (hostFn : UTS46Oracle → String → Bool → ParseOut
 termination_by cs.length - s.ptr
 
 private def phaseAuthorityWithState (atSeen pwdSeen : Bool)
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (restAuth afterAuth : List Char) : ParseOutcome URLRecord :=
   match splitLastChar (· == '@') restAuth with
   | none =>
       if atSeen && restAuth.isEmpty then
         { value := none, errors := errs ++ [.hostMissing] }
       else
-        phaseHostPort hostFn uts enc url errs restAuth afterAuth
+        phaseHostPort hostFn enc url errs restAuth afterAuth
   | some (pre, _, hostPort) =>
       let segs := splitOnChar '@' pre
       let (_, u', p') := foldUserinfoSegments atSeen pwdSeen url.username url.password segs
@@ -1354,33 +1354,33 @@ private def phaseAuthorityWithState (atSeen pwdSeen : Bool)
       if hostPort.isEmpty then
         { value := none, errors := errs1 ++ [.hostMissing] }
       else
-        phaseHostPort hostFn uts enc { url with username := u', password := p' }
+        phaseHostPort hostFn enc { url with username := u', password := p' }
           errs1 hostPort afterAuth
 
-private theorem phaseAuthority_eq_withState (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseAuthority_eq_withState (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) :
-    phaseAuthority hostFn uts enc url errs cs =
+    phaseAuthority hostFn enc url errs cs =
       let (authChars, tail?) := splitFirstChar (isAuthDelim url.isSpecial) cs
       let afterAuth := match tail? with | none => [] | some (d, rest) => d :: rest
-      phaseAuthorityWithState false false hostFn uts enc url errs authChars afterAuth := by
+      phaseAuthorityWithState false false hostFn enc url errs authChars afterAuth := by
   unfold phaseAuthority phaseAuthorityWithState
   dsimp only
   cases splitLastChar (· == '@') (splitFirstChar (isAuthDelim url.isSpecial) cs).1 with
   | none => simp
   | some _ => rfl
 
-private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_authority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .authority)
     (hbr : s.insideBrackets = false)
     (hlen : s.buffer.length ≤ s.ptr)
     (hdrop_buf : cs.drop (s.ptr - s.buffer.length) = s.buffer ++ cs.drop s.ptr)
     (hnodelim : ∀ c ∈ s.buffer, isAuthDelim s.url.isSpecial c = false ∧ c ≠ '@') :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       let (restTail, tail?) := splitFirstChar (isAuthDelim s.url.isSpecial) (cs.drop s.ptr)
       let afterAuth := match tail? with | none => [] | some (d, rest) => d :: rest
-      phaseAuthorityWithState s.atSignSeen s.passwordTokenSeen hostFn uts enc s.url s.errors
+      phaseAuthorityWithState s.atSignSeen s.passwordTokenSeen hostFn enc s.url s.errors
         (s.buffer ++ restTail) afterAuth := by
   have hno_at_buf : ∀ c ∈ s.buffer, (c == '@') = false := fun c hc => beq_false_of_ne (hnodelim c hc).2
   have hno_delim_buf : ∀ c ∈ s.buffer, isAuthDelim s.url.isSpecial c = false := fun c hc => (hnodelim c hc).1
@@ -1392,16 +1392,16 @@ private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → Par
         (splitLastChar_eq_none_iff (· == '@') s.buffer).mpr hno_at_buf
       simp only [hdrop, Bikeshed2Lean.splitFirst, List.append_nil, phaseAuthorityWithState, hlast_none]
       by_cases hat_emp : s.atSignSeen && s.buffer.isEmpty
-      · have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
+      · have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
           simp [urlStepClean, hst, stepAuthorityClean, h0, hat_emp]
         rw [loop_fail hstep]
         simp [hat_emp]
       · let s' : URLMachineState :=
           { s with buffer := [], state := .host, ptr := s.ptr - s.buffer.length }
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepAuthorityClean, h0, hat_emp, s']
         have hptr' : s'.ptr ≤ cs.length := by dsimp [s']; omega
-        rw [loop_next hstep hptr', loop_host hostFn uts enc cs base s' hptr' rfl]
+        rw [loop_next hstep hptr', loop_host hostFn enc cs base s' hptr' rfl]
         have hdrop' : cs.drop s'.ptr = s.buffer := by simpa [s', hdrop] using hdrop_buf
         have hsp_buf : splitFirstChar (isAuthDelim s.url.isSpecial) s.buffer = (s.buffer, none) := by
           simpa using splitFirstChar_append_none (isAuthDelim s.url.isSpecial) s.buffer [] hno_delim_buf (by simp [Bikeshed2Lean.splitFirst])
@@ -1423,10 +1423,10 @@ private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → Par
             ptr := s.ptr + 1,
             errors := s.errors ++ [.invalidCredentials] }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepAuthorityClean, h0, s', f]
         rw [loop_next hstep (by omega)]
-        have ih := loop_authority hostFn uts enc cs base s' (by omega) hst hbr
+        have ih := loop_authority hostFn enc cs base s' (by omega) hst hbr
           (by simp [s']) (by simp [s']) (fun _ hmem => nomatch hmem)
         have hspec_eq : ({ s.url with username := f.2.1, password := f.2.2 }).isSpecial = s.url.isSpecial := rfl
         dsimp only [s', phaseAuthorityWithState] at ih
@@ -1473,16 +1473,16 @@ private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → Par
           simp only [Bikeshed2Lean.splitFirst, hdelim, ↓reduceIte, List.append_nil, phaseAuthorityWithState,
             hlast_none]
           by_cases hat_emp : s.atSignSeen && s.buffer.isEmpty
-          · have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
+          · have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ [.hostMissing]) := by
               simp [urlStepClean, hst, stepAuthorityClean, h0, hd_step, hat_emp]
             rw [loop_fail hstep]
             simp [hat_emp]
           · let s' : URLMachineState :=
               { s with buffer := [], state := .host, ptr := s.ptr - s.buffer.length }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepAuthorityClean, h0, hd_step, hat_emp, s']
             have hptr' : s'.ptr ≤ cs.length := by dsimp [s']; omega
-            rw [loop_next hstep hptr', loop_host hostFn uts enc cs base s' hptr' rfl]
+            rw [loop_next hstep hptr', loop_host hostFn enc cs base s' hptr' rfl]
             have hdrop' : cs.drop s'.ptr = s.buffer ++ ch :: cs.drop (s.ptr + 1) := by
               simpa [s', hdrop] using hdrop_buf
             have hsp_buf : splitFirstChar (isAuthDelim s.url.isSpecial) (s.buffer ++ ch :: cs.drop (s.ptr + 1)) =
@@ -1493,7 +1493,7 @@ private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → Par
         · have hnd : isAuthDelim s.url.isSpecial ch = false := Bool.eq_false_iff.mpr hdelim
           let s' : URLMachineState := { s with buffer := s.buffer ++ [ch], ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp only [urlStepClean, hst, stepAuthorityClean, h0]
             split
             · contradiction
@@ -1510,7 +1510,7 @@ private theorem loop_authority (hostFn : UTS46Oracle → String → Bool → Par
             · exact hnodelim c h
             · exact ⟨hnd, hat⟩
           rw [loop_next hstep (by omega)]
-          have ih := loop_authority hostFn uts enc cs base s' (by omega) hst hbr hlen' hdrop' hnodelim'
+          have ih := loop_authority hostFn enc cs base s' (by omega) hst hbr hlen' hdrop' hnodelim'
           rw [ih, hdrop]
           simp only [Bikeshed2Lean.splitFirst, hnd, Bool.false_eq_true, ↓reduceIte, s', List.append_assoc,
             List.singleton_append]
@@ -1520,28 +1520,28 @@ private def fileLocalhost : Host → Host
   | .domain d => if d.val.val == "localhost" then .empty else .domain d
   | h => h
 
-private def phaseFileHostSplit (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private def phaseFileHostSplit (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (fhChars afterFH : List Char) : ParseOutcome URLRecord :=
   if isWindowsDriveLetter (String.ofList fhChars) then
     phasePath enc url (errs ++ [.fileInvalidWindowsDriveLetterHost]) fhChars afterFH
   else if fhChars.isEmpty then
     phasePathStart enc { url with host := some .empty } errs afterFH
   else
-    let hRes := hostFn uts (String.ofList fhChars) (!url.isSpecial)
+    let hRes := hostFn (String.ofList fhChars) (!url.isSpecial)
     let errs1 := errs ++ hRes.errors
     match hRes.value with
     | none => { value := none, errors := errs1 }
     | some h =>
         phasePathStart enc { url with host := some (fileLocalhost h) } errs1 afterFH
 
-private theorem phaseFileHost_eq_split (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseFileHost_eq_split (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) :
-    phaseFileHost hostFn uts enc url errs cs =
+    phaseFileHost hostFn enc url errs cs =
       let (fhChars, tail?) := splitFirstChar isFileHostDelim cs
       let afterFH := match tail? with | none => [] | some (d, rest) => d :: rest
-      phaseFileHostSplit hostFn uts enc url errs fhChars afterFH := by
+      phaseFileHostSplit hostFn enc url errs fhChars afterFH := by
   unfold phaseFileHost phaseFileHostSplit
   dsimp only
   cases splitFirstChar isFileHostDelim cs
@@ -1549,20 +1549,20 @@ private theorem phaseFileHost_eq_split (hostFn : UTS46Oracle → String → Bool
   · rfl
   · split
     · rfl
-    · cases (hostFn uts _ (!url.isSpecial)).value with
+    · cases (hostFn _ (!url.isSpecial)).value with
       | none => rfl
       | some h =>
         cases h
         · rename_i d; by_cases hd : d.val.val = "localhost" <;> simp [hd, fileLocalhost]
         all_goals rfl
 
-private theorem loop_fileHost (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_fileHost (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .fileHost) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       let (fhTail, tail?) := splitFirstChar isFileHostDelim (cs.drop s.ptr)
       let afterFH := match tail? with | none => [] | some (d, rest) => d :: rest
-      phaseFileHostSplit hostFn uts enc s.url s.errors (s.buffer ++ fhTail) afterFH := by
+      phaseFileHostSplit hostFn enc s.url s.errors (s.buffer ++ fhTail) afterFH := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
@@ -1571,35 +1571,35 @@ private theorem loop_fileHost (hostFn : UTS46Oracle → String → Bool → Pars
       by_cases hwd : isWindowsDriveLetter (String.ofList s.buffer)
       · let s' : URLMachineState :=
           { s with state := .path, errors := s.errors ++ [.fileInvalidWindowsDriveLetterHost] }
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepFileHostClean, h0, hwd, s']
-        rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+        rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
         simp [hdrop, hwd, s']
       · by_cases hemp : s.buffer.isEmpty
         · let s' : URLMachineState :=
             { s with url := { s.url with host := some .empty }, state := .pathStart }
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepFileHostClean, h0, hwd, hemp, s']
           have hbnil : s.buffer = [] := List.isEmpty_iff.mp hemp
-          rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl hbnil]
+          rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl hbnil]
           simp [hdrop, hwd, hemp, s']
         · simp only [hwd, hemp, Bool.false_eq_true, ↓reduceIte]
-          cases hres : hostFn uts (String.ofList s.buffer) (!s.url.isSpecial) with
+          cases hres : hostFn (String.ofList s.buffer) (!s.url.isSpecial) with
           | mk h? herrs =>
               cases h? with
               | none =>
-                  have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ herrs) := by
+                  have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ herrs) := by
                     simp [urlStepClean, hst, stepFileHostClean, h0, hwd, hemp, hres]
                   rw [loop_fail hstep]
               | some h =>
                   let u' := { s.url with host := some (fileLocalhost h) }
                   let s' : URLMachineState :=
                     { s with url := u', buffer := [], state := .pathStart, errors := s.errors ++ herrs }
-                  have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                  have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                     cases h
                     · rename_i d; by_cases hd : d.val.val = "localhost" <;> simp [urlStepClean, hst, stepFileHostClean, h0, hwd, hemp, hres, s', u', fileLocalhost, hd]
                     all_goals simp [urlStepClean, hst, stepFileHostClean, h0, hwd, hemp, hres, s', u', fileLocalhost]
-                  rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+                  rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
                   simp [hdrop, s', u']
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1611,66 +1611,66 @@ private theorem loop_fileHost (hostFn : UTS46Oracle → String → Bool → Pars
         by_cases hwd : isWindowsDriveLetter (String.ofList s.buffer)
         · let s' : URLMachineState :=
             { s with state := .path, errors := s.errors ++ [.fileInvalidWindowsDriveLetterHost] }
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepFileHostClean, h0, hd_step, hwd, s']
-          rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+          rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
           simp [hdrop, hwd, s']
         · by_cases hemp : s.buffer.isEmpty
           · let s' : URLMachineState :=
               { s with url := { s.url with host := some .empty }, state := .pathStart }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepFileHostClean, h0, hd_step, hwd, hemp, s']
             have hbnil : s.buffer = [] := List.isEmpty_iff.mp hemp
-            rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl hbnil]
+            rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl hbnil]
             simp [hdrop, hwd, hemp, s']
           · simp only [hwd, hemp, Bool.false_eq_true, ↓reduceIte]
-            cases hres : hostFn uts (String.ofList s.buffer) (!s.url.isSpecial) with
+            cases hres : hostFn (String.ofList s.buffer) (!s.url.isSpecial) with
             | mk h? herrs =>
                 cases h? with
                 | none =>
-                    have hstep : urlStepClean hostFn uts enc cs base s = .fail (s.errors ++ herrs) := by
+                    have hstep : urlStepClean hostFn enc cs base s = .fail (s.errors ++ herrs) := by
                       simp [urlStepClean, hst, stepFileHostClean, h0, hd_step, hwd, hemp, hres]
                     rw [loop_fail hstep]
                 | some h =>
                     let u' := { s.url with host := some (fileLocalhost h) }
                     let s' : URLMachineState :=
                       { s with url := u', buffer := [], state := .pathStart, errors := s.errors ++ herrs }
-                    have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                       cases h
                       · rename_i d; by_cases hd : d.val.val = "localhost" <;> simp [urlStepClean, hst, stepFileHostClean, h0, hd_step, hwd, hemp, hres, s', u', fileLocalhost, hd]
                       all_goals simp [urlStepClean, hst, stepFileHostClean, h0, hd_step, hwd, hemp, hres, s', u', fileLocalhost]
-                    rw [loop_next hstep hptr, loop_pathStart hostFn uts enc cs base s' hptr rfl rfl]
+                    rw [loop_next hstep hptr, loop_pathStart hostFn enc cs base s' hptr rfl rfl]
                     simp [hdrop, s', u']
       · have hnd : isFileHostDelim ch = false := Bool.eq_false_iff.mpr hdelim
         let s' : URLMachineState := { s with buffer := s.buffer ++ [ch], ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp only [urlStepClean, hst, stepFileHostClean, h0]
           simp only [isFileHostDelim] at hdelim
           split <;> simp_all [s']
         rw [loop_next hstep (by omega)]
-        have ih := loop_fileHost hostFn uts enc cs base s' (by omega) hst
+        have ih := loop_fileHost hostFn enc cs base s' (by omega) hst
         rw [ih, hdrop]
         simp only [Bikeshed2Lean.splitFirst, hnd, Bool.false_eq_true, ↓reduceIte, s', List.append_assoc,
           List.singleton_append]
 termination_by cs.length - s.ptr
 
-private theorem loop_ignoreSlashesAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_ignoreSlashesAuthority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .specialAuthorityIgnoreSlashes)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
-      phaseIgnoreSlashesAuthority hostFn uts enc s.url s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs base s hptr =
+      phaseIgnoreSlashesAuthority hostFn enc s.url s.errors (cs.drop s.ptr) := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let s' : URLMachineState := { s with state := .authority }
-      have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs base s = .next s' := by
         simp [urlStepClean, hst, stepSpecialAuthorityIgnoreSlashesClean, h0, s']
       rw [loop_next hstep hptr,
-        loop_authority hostFn uts enc cs base s' hptr rfl hbr (by simp [s', hbuf])
+        loop_authority hostFn enc cs base s' hptr rfl hbr (by simp [s', hbuf])
           (by simp [s', hbuf]) (fun _ hmem => by simp [s', hbuf] at hmem)]
       simp [hdrop, phaseIgnoreSlashesAuthority, stripLeadingIgnoreSlashes, phaseAuthority_eq_withState,
         s', hat, hpwd, hbuf]
@@ -1682,10 +1682,10 @@ private theorem loop_ignoreSlashesAuthority (hostFn : UTS46Oracle → String →
         let s' : URLMachineState :=
           { s with ptr := s.ptr + 1, errors := s.errors ++ [.specialSchemeMissingFollowingSolidus] }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepSpecialAuthorityIgnoreSlashesClean, h0, s']
         rw [loop_next hstep (by omega)]
-        have ih := loop_ignoreSlashesAuthority hostFn uts enc cs base s' (by omega) hst hbr hat hpwd hbuf
+        have ih := loop_ignoreSlashesAuthority hostFn enc cs base s' (by omega) hst hbr hat hpwd hbuf
         rw [ih, hdrop]
         simp [phaseIgnoreSlashesAuthority, stripLeadingIgnoreSlashes, s', List.append_assoc]
       · by_cases hbsl : ch = '\\'
@@ -1693,33 +1693,33 @@ private theorem loop_ignoreSlashesAuthority (hostFn : UTS46Oracle → String →
           let s' : URLMachineState :=
             { s with ptr := s.ptr + 1, errors := s.errors ++ [.specialSchemeMissingFollowingSolidus] }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepSpecialAuthorityIgnoreSlashesClean, h0, s']
           rw [loop_next hstep (by omega)]
-          have ih := loop_ignoreSlashesAuthority hostFn uts enc cs base s' (by omega) hst hbr hat hpwd hbuf
+          have ih := loop_ignoreSlashesAuthority hostFn enc cs base s' (by omega) hst hbr hat hpwd hbuf
           rw [ih, hdrop]
           simp [phaseIgnoreSlashesAuthority, stripLeadingIgnoreSlashes, s', List.append_assoc]
         · let s' : URLMachineState := { s with state := .authority }
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepSpecialAuthorityIgnoreSlashesClean, h0, hsl, hbsl, s']
           rw [loop_next hstep hptr,
-            loop_authority hostFn uts enc cs base s' hptr rfl hbr (by simp [s', hbuf])
+            loop_authority hostFn enc cs base s' hptr rfl hbr (by simp [s', hbuf])
               (by simp [s', hbuf]) (fun _ hmem => by simp [s', hbuf] at hmem)]
           rw [hdrop]
           simp [phaseIgnoreSlashesAuthority, stripLeadingIgnoreSlashes, hsl, hbsl,
             phaseAuthority_eq_withState, s', hat, hpwd, hbuf]
 termination_by cs.length - s.ptr
 
-private theorem loop_specialAuthoritySlashes (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_specialAuthoritySlashes (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .specialAuthoritySlashes)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       match cs.drop s.ptr with
-      | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc s.url s.errors rest
+      | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc s.url s.errors rest
       | tail =>
-          phaseIgnoreSlashesAuthority hostFn uts enc s.url
+          phaseIgnoreSlashesAuthority hostFn enc s.url
             (s.errors ++ [.specialSchemeMissingFollowingSolidus]) tail := by
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1727,10 +1727,10 @@ private theorem loop_specialAuthoritySlashes (hostFn : UTS46Oracle → String �
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
       let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, errors := errs' }
-      have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs base s = .next s' := by
         simp [urlStepClean, hst, stepSpecialAuthoritySlashesClean, h0, s', errs']
       rw [loop_next hstep hptr,
-        loop_ignoreSlashesAuthority hostFn uts enc cs base s' hptr rfl hbr hat hpwd hbuf]
+        loop_ignoreSlashesAuthority hostFn enc cs base s' hptr rfl hbr hat hpwd hbuf]
       simp [hdrop, s', errs']
   | some c0 =>
       have hlt0 : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1741,10 +1741,10 @@ private theorem loop_specialAuthoritySlashes (hostFn : UTS46Oracle → String �
           have hdrop1 : cs.drop (s.ptr + 1) = [] := List.drop_of_length_le hge1
           let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
           let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, errors := errs' }
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepSpecialAuthoritySlashesClean, h0, h1, s', errs']
           rw [loop_next hstep hptr,
-            loop_ignoreSlashesAuthority hostFn uts enc cs base s' hptr rfl hbr hat hpwd hbuf]
+            loop_ignoreSlashesAuthority hostFn enc cs base s' hptr rfl hbr hat hpwd hbuf]
           simp [hdrop0, hdrop1, s', errs']
       | some c1 =>
           have hlt1 : s.ptr + 1 < cs.length := (List.getElem?_eq_some_iff.mp h1).1
@@ -1753,21 +1753,21 @@ private theorem loop_specialAuthoritySlashes (hostFn : UTS46Oracle → String �
           · rcases hc with ⟨rfl, rfl⟩
             let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, ptr := s.ptr + 2 }
             have hsptr : s'.ptr = s.ptr + 2 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepSpecialAuthoritySlashesClean, h0, h1, s']
             rw [loop_next hstep (by omega),
-              loop_ignoreSlashesAuthority hostFn uts enc cs base s' (by omega) rfl hbr hat hpwd hbuf]
+              loop_ignoreSlashesAuthority hostFn enc cs base s' (by omega) rfl hbr hat hpwd hbuf]
             have hdrop01 : cs.drop s.ptr = '/' :: '/' :: cs.drop (s.ptr + 2) := by
               rw [hdrop0, hdrop1]
             simp [hdrop01, s']
           · have hneq : ¬(c0 = '/' ∧ c1 = '/') := hc
             let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
             let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, errors := errs' }
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepSpecialAuthoritySlashesClean, h0, h1, s', errs']
               intro hc0 hc1; exact hc ⟨hc0, hc1⟩
             rw [loop_next hstep hptr,
-              loop_ignoreSlashesAuthority hostFn uts enc cs base s' hptr rfl hbr hat hpwd hbuf]
+              loop_ignoreSlashesAuthority hostFn enc cs base s' hptr rfl hbr hat hpwd hbuf]
             have hdrop01 : cs.drop s.ptr = c0 :: c1 :: cs.drop (s.ptr + 2) := by
               rw [hdrop0, hdrop1]
             rw [hdrop01]
@@ -1777,12 +1777,12 @@ private theorem loop_specialAuthoritySlashes (hostFn : UTS46Oracle → String �
               simp [hc1, s', errs']
             · simp [hc0, s', errs']
 
-private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_fileSlash (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .fileSlash)
     (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
-      phaseFileSlash hostFn uts enc base s.url s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs base s hptr =
+      phaseFileSlash hostFn enc base s.url s.errors (cs.drop s.ptr) := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
@@ -1790,9 +1790,9 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
       cases base with
       | none =>
           let s' : URLMachineState := { s with state := .path }
-          have hstep : urlStepClean hostFn uts enc cs none s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs none s = .next s' := by
             simp [urlStepClean, hst, stepFileSlashClean, h0, s']
-          rw [loop_next hstep hptr, loop_path hostFn uts enc cs none s' hptr rfl]
+          rw [loop_next hstep hptr, loop_path hostFn enc cs none s' hptr rfl]
           simp [hdrop, phaseFileSlash, s', hbuf]
       | some b =>
           by_cases hbf : b.scheme.val = "file"
@@ -1807,7 +1807,7 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
                     else uBase
                 | _ => uBase
             let s' : URLMachineState := { s with url := u1, state := .path }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               by_cases hwd : startsWithWindowsDriveLetterList []
               · simp [urlStepClean, hst, stepFileSlashClean, h0, hdrop, hbf, hwd, s', u1, uBase]
               · cases hbpath : b.path
@@ -1818,16 +1818,16 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
                   | cons p0 _ =>
                       by_cases hnw : isNormalizedWindowsDriveLetter p0.val <;>
                         simp [urlStepClean, hst, stepFileSlashClean, h0, hdrop, hbf, hwd, hbpath, hnw, s', u1, uBase]
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
             simp [hdrop, phaseFileSlash, hbf, s', u1, uBase, hbuf,
               show startsWithWindowsDriveLetterList [] = false from rfl]
             cases b.path with
             | «opaque» _ => rfl
             | list ps => cases ps <;> rfl
           · let s' : URLMachineState := { s with state := .path }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepFileSlashClean, h0, hbf, s']
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
             simp [hdrop, phaseFileSlash, hbf, s', hbuf]
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1836,25 +1836,25 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
       · subst hsl
         let s' : URLMachineState := { s with state := .fileHost, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepFileSlashClean, h0, s']
-        rw [loop_next hstep (by omega), loop_fileHost hostFn uts enc cs base s' (by omega) rfl]
+        rw [loop_next hstep (by omega), loop_fileHost hostFn enc cs base s' (by omega) rfl]
         simp [hdrop, phaseFileSlash, phaseFileHost_eq_split, s', hbuf]
       · by_cases hbsl : ch = '\\'
         · subst hbsl
           let errs' := s.errors ++ [.invalidReverseSolidus]
           let s' : URLMachineState := { s with state := .fileHost, ptr := s.ptr + 1, errors := errs' }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepFileSlashClean, h0, s', errs']
-          rw [loop_next hstep (by omega), loop_fileHost hostFn uts enc cs base s' (by omega) rfl]
+          rw [loop_next hstep (by omega), loop_fileHost hostFn enc cs base s' (by omega) rfl]
           simp [hdrop, phaseFileSlash, phaseFileHost_eq_split, s', errs', hbuf]
         · cases base with
           | none =>
               let s' : URLMachineState := { s with state := .path }
-              have hstep : urlStepClean hostFn uts enc cs none s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs none s = .next s' := by
                 simp [urlStepClean, hst, stepFileSlashClean, h0, s']; split <;> simp_all
-              rw [loop_next hstep hptr, loop_path hostFn uts enc cs none s' hptr rfl]
+              rw [loop_next hstep hptr, loop_path hostFn enc cs none s' hptr rfl]
               rw [hdrop]
               simp only [phaseFileSlash, s', hbuf]
               split <;> try simp_all
@@ -1871,7 +1871,7 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
                         else uBase
                     | _ => uBase
                 let s' : URLMachineState := { s with url := u1, state := .path }
-                have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                   simp only [urlStepClean, hst, stepFileSlashClean, h0, s', u1, uBase]
                   split
                   · simp_all
@@ -1886,7 +1886,7 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
                         | cons p0 _ =>
                             by_cases hnw : isNormalizedWindowsDriveLetter p0.val <;>
                               simp_all
-                rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+                rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
                 rw [hdrop]
                 simp only [phaseFileSlash, s', hbuf]
                 split
@@ -1906,19 +1906,19 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
                           by_cases hnw : isNormalizedWindowsDriveLetter p0.val <;>
                             simp_all [u1, uBase]
               · let s' : URLMachineState := { s with state := .path }
-                have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                   simp [urlStepClean, hst, stepFileSlashClean, h0, s']; split <;> simp_all
-                rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+                rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
                 rw [hdrop]
                 simp only [phaseFileSlash, s', hbuf]
                 split <;> try simp_all
 
-private theorem loop_file (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_file (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .file)
     (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
-      phaseFile hostFn uts enc base s.url s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs base s hptr =
+      phaseFile hostFn enc base s.url s.errors (cs.drop s.ptr) := by
   let u1 := { s.url with scheme := asciiFile, host := some .empty }
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1927,21 +1927,21 @@ private theorem loop_file (hostFn : UTS46Oracle → String → Bool → ParseOut
       cases base with
       | none =>
           let s' : URLMachineState := { s with url := u1, state := .path }
-          have hstep : urlStepClean hostFn uts enc cs none s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs none s = .next s' := by
             simp [urlStepClean, hst, stepFileClean, h0, s', u1]
-          rw [loop_next hstep hptr, loop_path hostFn uts enc cs none s' hptr rfl]
+          rw [loop_next hstep hptr, loop_path hostFn enc cs none s' hptr rfl]
           simp [hdrop, phaseFile, s', u1, hbuf]
       | some b =>
           by_cases hbf : b.scheme.val = "file"
           · let u2 := { u1 with host := b.host, path := b.path, query := b.query }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .done u2 s.errors := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .done u2 s.errors := by
               simp [urlStepClean, hst, stepFileClean, h0, hbf, u1, u2]
             rw [loop_done hstep]
             simp [hdrop, phaseFile, hbf, u1, u2]
           · let s' : URLMachineState := { s with url := u1, state := .path }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepFileClean, h0, hbf, s', u1]
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
             simp [hdrop, phaseFile, hbf, s', u1, hbuf]
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -1950,25 +1950,25 @@ private theorem loop_file (hostFn : UTS46Oracle → String → Bool → ParseOut
       · subst hsl
         let s' : URLMachineState := { s with url := u1, state := .fileSlash, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepFileClean, h0, s', u1]
-        rw [loop_next hstep (by omega), loop_fileSlash hostFn uts enc cs base s' (by omega) rfl hbuf]
+        rw [loop_next hstep (by omega), loop_fileSlash hostFn enc cs base s' (by omega) rfl hbuf]
         simp [hdrop, phaseFile, s', u1]
       · by_cases hbsl : ch = '\\'
         · subst hbsl
           let errs' := s.errors ++ [.invalidReverseSolidus]
           let s' : URLMachineState := { s with url := u1, state := .fileSlash, ptr := s.ptr + 1, errors := errs' }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepFileClean, h0, s', u1, errs']
-          rw [loop_next hstep (by omega), loop_fileSlash hostFn uts enc cs base s' (by omega) rfl hbuf]
+          rw [loop_next hstep (by omega), loop_fileSlash hostFn enc cs base s' (by omega) rfl hbuf]
           simp [hdrop, phaseFile, s', u1, errs']
         · cases base with
           | none =>
               let s' : URLMachineState := { s with url := u1, state := .path }
-              have hstep : urlStepClean hostFn uts enc cs none s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs none s = .next s' := by
                 simp [urlStepClean, hst, stepFileClean, h0, s', u1]; split <;> simp_all
-              rw [loop_next hstep hptr, loop_path hostFn uts enc cs none s' hptr rfl]
+              rw [loop_next hstep hptr, loop_path hostFn enc cs none s' hptr rfl]
               rw [hdrop]
               simp [phaseFile, hsl, hbsl, s', u1, hbuf]
           | some b =>
@@ -1979,64 +1979,64 @@ private theorem loop_file (hostFn : UTS46Oracle → String → Bool → ParseOut
                   let uq := { u2 with query := some Infra.ASCIIString.empty }
                   let s' : URLMachineState := { s with url := uq, state := .query, ptr := s.ptr + 1 }
                   have hsptr : s'.ptr = s.ptr + 1 := rfl
-                  have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                  have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                     simp [urlStepClean, hst, stepFileClean, h0, hbf, s', u1, u2, uq]
-                  rw [loop_next hstep (by omega), loop_query hostFn uts enc cs (some b) s' (by omega) rfl]
+                  rw [loop_next hstep (by omega), loop_query hostFn enc cs (some b) s' (by omega) rfl]
                   simp [hdrop, phaseFile, phaseQuery, hbf, s', u1, u2, uq, hbuf]
                 · by_cases hhash : ch = '#'
                   · subst hhash
                     let uf := { u2 with fragment := some Infra.ASCIIString.empty }
                     let s' : URLMachineState := { s with url := uf, state := .fragment, ptr := s.ptr + 1 }
                     have hsptr : s'.ptr = s.ptr + 1 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                       simp [urlStepClean, hst, stepFileClean, h0, hbf, s', u1, u2, uf]
                     rw [loop_next hstep (by omega),
-                      loop_fragment hostFn uts enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+                      loop_fragment hostFn enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
                     simp [hdrop, phaseFile, hbf, s', u1, u2, uf]
                   · let u3 := { u2 with query := none }
                     by_cases hwdl : startsWithWindowsDriveLetterList (cs.drop s.ptr)
                     · let up := { u3 with path := .list [] }
                       let errs' := s.errors ++ [.fileInvalidWindowsDriveLetter]
                       let s' : URLMachineState := { s with url := up, state := .path, errors := errs' }
-                      have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                      have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                         simp [urlStepClean, hst, stepFileClean, h0, hsl, hbsl, hbf, hwdl, s', u1, u2, u3, up, errs']
-                      rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+                      rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
                       have hwdl' : startsWithWindowsDriveLetterList (ch :: cs.drop (s.ptr + 1)) = true := by
                         rw [← hdrop]; exact hwdl
                       rw [hdrop]
                       simp [phaseFile, hsl, hbsl, hq, hhash, hbf, hwdl', s', u1, u2, u3, up, errs', hbuf]
                     · have hwdlf : startsWithWindowsDriveLetterList (cs.drop s.ptr) = false := Bool.eq_false_iff.mpr hwdl
                       let s' : URLMachineState := { s with url := shortenPathModel u3, state := .path }
-                      have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                      have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                         simp [urlStepClean, hst, stepFileClean, h0, hsl, hbsl, hbf, hwdlf, s', u1, u2, u3]
-                      rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+                      rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
                       have hwdlf' : startsWithWindowsDriveLetterList (ch :: cs.drop (s.ptr + 1)) = false := by
                         rw [← hdrop]; exact hwdlf
                       rw [hdrop]
                       simp [phaseFile, hsl, hbsl, hq, hhash, hbf, hwdlf', s', u1, u2, u3, hbuf]
               · let s' : URLMachineState := { s with url := u1, state := .path }
-                have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                   simp [urlStepClean, hst, stepFileClean, h0, hbf, s', u1]; split <;> simp_all
-                rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+                rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
                 rw [hdrop]
                 simp [phaseFile, hsl, hbsl, hbf, s', u1, hbuf]
 
-private theorem loop_relativeSlash (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
+private theorem loop_relativeSlash (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .relativeSlash)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs (some b) s hptr =
-      phaseRelativeSlash hostFn uts enc b s.url s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs (some b) s hptr =
+      phaseRelativeSlash hostFn enc b s.url s.errors (cs.drop s.ptr) := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let u1 := { s.url with username := b.username, password := b.password, host := b.host, port := b.port }
       let s' : URLMachineState := { s with url := u1, state := .path }
-      have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
         simp [urlStepClean, hst, stepRelativeSlashClean, h0, s', u1]
-      rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+      rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
       simp [hdrop, phaseRelativeSlash, s', u1, hbuf]
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -2046,18 +2046,18 @@ private theorem loop_relativeSlash (hostFn : UTS46Oracle → String → Bool →
         by_cases hsp : s.url.isSpecial
         · let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepRelativeSlashClean, h0, hsp, s']
           rw [loop_next hstep (by omega),
-            loop_ignoreSlashesAuthority hostFn uts enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
+            loop_ignoreSlashesAuthority hostFn enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
           simp [hdrop, phaseRelativeSlash, hsp, s']
         · have hspf : s.url.isSpecial = false := Bool.eq_false_iff.mpr hsp
           let s' : URLMachineState := { s with state := .authority, ptr := s.ptr + 1 }
           have hsptr : s'.ptr = s.ptr + 1 := rfl
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepRelativeSlashClean, h0, hspf, s']
           rw [loop_next hstep (by omega),
-            loop_authority hostFn uts enc cs (some b) s' (by omega) rfl hbr (by simp [s', hbuf])
+            loop_authority hostFn enc cs (some b) s' (by omega) rfl hbr (by simp [s', hbuf])
               (by simp [s', hbuf]) (fun _ hmem => by simp [s', hbuf] at hmem)]
           simp [hdrop, phaseRelativeSlash, hspf, phaseAuthority_eq_withState, s', hat, hpwd, hbuf]
       · by_cases hbsl : ch = '\\'
@@ -2066,41 +2066,41 @@ private theorem loop_relativeSlash (hostFn : UTS46Oracle → String → Bool →
           · let errs' := s.errors ++ [.invalidReverseSolidus]
             let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, ptr := s.ptr + 1, errors := errs' }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepRelativeSlashClean, h0, hsp, s', errs']
             rw [loop_next hstep (by omega),
-              loop_ignoreSlashesAuthority hostFn uts enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
+              loop_ignoreSlashesAuthority hostFn enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
             simp [hdrop, phaseRelativeSlash, hsp, s', errs']
           · have hspf : s.url.isSpecial = false := Bool.eq_false_iff.mpr hsp
             let u1 := { s.url with username := b.username, password := b.password, host := b.host, port := b.port }
             let s' : URLMachineState := { s with url := u1, state := .path }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepRelativeSlashClean, h0, hspf, s', u1]
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
             rw [hdrop]
             simp [phaseRelativeSlash, hspf, s', u1, hbuf]
         · let u1 := { s.url with username := b.username, password := b.password, host := b.host, port := b.port }
           let s' : URLMachineState := { s with url := u1, state := .path }
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepRelativeSlashClean, h0, s', u1]; split <;> simp_all
-          rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+          rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
           rw [hdrop]
           simp [phaseRelativeSlash, hsl, hbsl, s', u1, hbuf]
 
-private theorem loop_relative (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
+private theorem loop_relative (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .relative)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs (some b) s hptr =
-      phaseRelative hostFn uts enc b s.url s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs (some b) s hptr =
+      phaseRelative hostFn enc b s.url s.errors (cs.drop s.ptr) := by
   let u1 := { s.url with scheme := b.scheme }
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let u2 := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := b.query }
-      have hstep : urlStepClean hostFn uts enc cs (some b) s = .done u2 s.errors := by
+      have hstep : urlStepClean hostFn enc cs (some b) s = .done u2 s.errors := by
         simp [urlStepClean, hst, stepRelativeClean, h0, u1, u2]
       rw [loop_done hstep]
       simp [hdrop, phaseRelative, u1, u2]
@@ -2111,10 +2111,10 @@ private theorem loop_relative (hostFn : UTS46Oracle → String → Bool → Pars
       · subst hsl
         let s' : URLMachineState := { s with url := u1, state := .relativeSlash, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
           simp [urlStepClean, hst, stepRelativeClean, h0, s', u1]
         rw [loop_next hstep (by omega),
-          loop_relativeSlash hostFn uts enc cs b s' (by omega) rfl hbr hat hpwd hbuf]
+          loop_relativeSlash hostFn enc cs b s' (by omega) rfl hbr hat hpwd hbuf]
         simp [hdrop, phaseRelative, s', u1]
       · by_cases hbsl : ch = '\\'
         · subst hbsl
@@ -2122,17 +2122,17 @@ private theorem loop_relative (hostFn : UTS46Oracle → String → Bool → Pars
           · let errs' := s.errors ++ [.invalidReverseSolidus]
             let s' : URLMachineState := { s with url := u1, state := .relativeSlash, ptr := s.ptr + 1, errors := errs' }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepRelativeClean, h0, hsp, s', u1, errs']
             rw [loop_next hstep (by omega),
-              loop_relativeSlash hostFn uts enc cs b s' (by omega) rfl hbr hat hpwd hbuf]
+              loop_relativeSlash hostFn enc cs b s' (by omega) rfl hbr hat hpwd hbuf]
             simp [hdrop, phaseRelative, hsp, s', u1, errs']
           · have hspf : u1.isSpecial = false := Bool.eq_false_iff.mpr hsp
             let u2 := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := none }
             let s' : URLMachineState := { s with url := shortenPathModel u2, state := .path }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepRelativeClean, h0, hspf, s', u1, u2]
-            rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+            rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
             rw [hdrop]
             simp [phaseRelative, hspf, s', u1, u2, hbuf]
         · by_cases hq : ch = '?'
@@ -2140,38 +2140,38 @@ private theorem loop_relative (hostFn : UTS46Oracle → String → Bool → Pars
             let u2 := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := some Infra.ASCIIString.empty }
             let s' : URLMachineState := { s with url := u2, state := .query, ptr := s.ptr + 1 }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepRelativeClean, h0, s', u1, u2]
-            rw [loop_next hstep (by omega), loop_query hostFn uts enc cs (some b) s' (by omega) rfl]
+            rw [loop_next hstep (by omega), loop_query hostFn enc cs (some b) s' (by omega) rfl]
             simp [hdrop, phaseRelative, phaseQuery, s', u1, u2, hbuf]
           · by_cases hhash : ch = '#'
             · subst hhash
               let u2 := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := b.query, fragment := some Infra.ASCIIString.empty }
               let s' : URLMachineState := { s with url := u2, state := .fragment, ptr := s.ptr + 1 }
               have hsptr : s'.ptr = s.ptr + 1 := rfl
-              have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                 simp [urlStepClean, hst, stepRelativeClean, h0, s', u1, u2]
               rw [loop_next hstep (by omega),
-                loop_fragment hostFn uts enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+                loop_fragment hostFn enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
               simp [hdrop, phaseRelative, s', u1, u2]
             · let u2 := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := none }
               let s' : URLMachineState := { s with url := shortenPathModel u2, state := .path }
-              have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                 simp [urlStepClean, hst, stepRelativeClean, h0, s', u1, u2]
-              rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
+              rw [loop_next hstep hptr, loop_path hostFn enc cs (some b) s' hptr rfl]
               rw [hdrop]
               simp [phaseRelative, s', u1, u2, hbuf]
 
-private theorem loop_specialRelativeOrAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
+private theorem loop_specialRelativeOrAuthority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .specialRelativeOrAuthority)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs (some b) s hptr =
+    basicURLParserLoop hostFn enc cs (some b) s hptr =
       match cs.drop s.ptr with
-      | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc s.url s.errors rest
+      | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc s.url s.errors rest
       | tail =>
-          phaseRelative hostFn uts enc b s.url
+          phaseRelative hostFn enc b s.url
             (s.errors ++ [.specialSchemeMissingFollowingSolidus]) tail := by
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -2179,9 +2179,9 @@ private theorem loop_specialRelativeOrAuthority (hostFn : UTS46Oracle → String
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
       let s' : URLMachineState := { s with state := .relative, errors := errs' }
-      have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
         simp [urlStepClean, hst, stepSpecialRelativeOrAuthorityClean, h0, s', errs']
-      rw [loop_next hstep hptr, loop_relative hostFn uts enc cs b s' hptr rfl hbr hat hpwd hbuf]
+      rw [loop_next hstep hptr, loop_relative hostFn enc cs b s' hptr rfl hbr hat hpwd hbuf]
       simp [hdrop, s', errs']
   | some c0 =>
       have hlt0 : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -2192,9 +2192,9 @@ private theorem loop_specialRelativeOrAuthority (hostFn : UTS46Oracle → String
           have hdrop1 : cs.drop (s.ptr + 1) = [] := List.drop_of_length_le hge1
           let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
           let s' : URLMachineState := { s with state := .relative, errors := errs' }
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepSpecialRelativeOrAuthorityClean, h0, h1, s', errs']
-          rw [loop_next hstep hptr, loop_relative hostFn uts enc cs b s' hptr rfl hbr hat hpwd hbuf]
+          rw [loop_next hstep hptr, loop_relative hostFn enc cs b s' hptr rfl hbr hat hpwd hbuf]
           simp [hdrop0, hdrop1, s', errs']
       | some c1 =>
           have hlt1 : s.ptr + 1 < cs.length := (List.getElem?_eq_some_iff.mp h1).1
@@ -2203,20 +2203,20 @@ private theorem loop_specialRelativeOrAuthority (hostFn : UTS46Oracle → String
           · rcases hc with ⟨rfl, rfl⟩
             let s' : URLMachineState := { s with state := .specialAuthorityIgnoreSlashes, ptr := s.ptr + 2 }
             have hsptr : s'.ptr = s.ptr + 2 := rfl
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepSpecialRelativeOrAuthorityClean, h0, h1, s']
             rw [loop_next hstep (by omega),
-              loop_ignoreSlashesAuthority hostFn uts enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
+              loop_ignoreSlashesAuthority hostFn enc cs (some b) s' (by omega) rfl hbr hat hpwd hbuf]
             have hdrop01 : cs.drop s.ptr = '/' :: '/' :: cs.drop (s.ptr + 2) := by
               rw [hdrop0, hdrop1]
             simp [hdrop01, s']
           · have hneq : ¬(c0 = '/' ∧ c1 = '/') := hc
             let errs' := s.errors ++ [.specialSchemeMissingFollowingSolidus]
             let s' : URLMachineState := { s with state := .relative, errors := errs' }
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepSpecialRelativeOrAuthorityClean, h0, h1, s', errs']
               intro hc0 hc1; exact hc ⟨hc0, hc1⟩
-            rw [loop_next hstep hptr, loop_relative hostFn uts enc cs b s' hptr rfl hbr hat hpwd hbuf]
+            rw [loop_next hstep hptr, loop_relative hostFn enc cs b s' hptr rfl hbr hat hpwd hbuf]
             have hdrop01 : cs.drop s.ptr = c0 :: c1 :: cs.drop (s.ptr + 2) := by
               rw [hdrop0, hdrop1]
             rw [hdrop01]
@@ -2226,23 +2226,23 @@ private theorem loop_specialRelativeOrAuthority (hostFn : UTS46Oracle → String
               simp [hc1, s', errs']
             · simp [hc0, s', errs']
 
-private theorem loop_pathOrAuthority (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_pathOrAuthority (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .pathOrAuthority)
     (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       match cs.drop s.ptr with
-      | '/' :: rest => phaseAuthority hostFn uts enc s.url s.errors rest
+      | '/' :: rest => phaseAuthority hostFn enc s.url s.errors rest
       | tail => phasePath enc s.url s.errors [] tail := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let s' : URLMachineState := { s with state := .path }
-      have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs base s = .next s' := by
         simp [urlStepClean, hst, stepPathOrAuthorityClean, h0, s']
-      rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+      rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
       simp [hdrop, s', hbuf]
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -2251,29 +2251,29 @@ private theorem loop_pathOrAuthority (hostFn : UTS46Oracle → String → Bool �
       · subst hsl
         let s' : URLMachineState := { s with state := .authority, ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPathOrAuthorityClean, h0, s']
         rw [loop_next hstep (by omega),
-          loop_authority hostFn uts enc cs base s' (by omega) rfl hbr (by simp [s', hbuf])
+          loop_authority hostFn enc cs base s' (by omega) rfl hbr (by simp [s', hbuf])
             (by simp [s', hbuf]) (fun _ hmem => by simp [s', hbuf] at hmem)]
         simp [hdrop, phaseAuthority_eq_withState, s', hat, hpwd, hbuf]
       · let s' : URLMachineState := { s with state := .path }
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepPathOrAuthorityClean, h0, hsl, s']
-        rw [loop_next hstep hptr, loop_path hostFn uts enc cs base s' hptr rfl]
+        rw [loop_next hstep hptr, loop_path hostFn enc cs base s' hptr rfl]
         rw [hdrop]
         simp [hsl, s', hbuf]
 
-private theorem loop_noScheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_noScheme (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .noScheme)
     (hurl : s.url = {}) (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) (hbuf : s.buffer = []) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
-      phaseNoScheme hostFn uts enc base s.errors (cs.drop s.ptr) := by
+    basicURLParserLoop hostFn enc cs base s hptr =
+      phaseNoScheme hostFn enc base s.errors (cs.drop s.ptr) := by
   cases base with
   | none =>
-      have hstep : urlStepClean hostFn uts enc cs none s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
+      have hstep : urlStepClean hostFn enc cs none s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
         simp [urlStepClean, hst, stepNoSchemeClean]
       rw [loop_fail hstep]
       simp [phaseNoScheme]
@@ -2283,7 +2283,7 @@ private theorem loop_noScheme (hostFn : UTS46Oracle → String → Bool → Pars
         | none =>
             have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
             have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
-            have hstep : urlStepClean hostFn uts enc cs (some b) s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
+            have hstep : urlStepClean hostFn enc cs (some b) s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
               simp [urlStepClean, hst, stepNoSchemeClean, hop, h0]
             rw [loop_fail hstep]
             simp [hdrop, phaseNoScheme, hop]
@@ -2295,30 +2295,30 @@ private theorem loop_noScheme (hostFn : UTS46Oracle → String → Bool → Pars
               let u' : URLRecord := { scheme := b.scheme, path := b.path, query := b.query, fragment := some Infra.ASCIIString.empty }
               let s' : URLMachineState := { s with url := u', state := .fragment, ptr := s.ptr + 1 }
               have hsptr : s'.ptr = s.ptr + 1 := rfl
-              have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+              have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                 simp [urlStepClean, hst, stepNoSchemeClean, hop, h0, hurl, s', u']
               rw [loop_next hstep (by omega),
-                loop_fragment hostFn uts enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+                loop_fragment hostFn enc cs (some b) s' (by omega) rfl ⟨Infra.ASCIIString.empty, rfl⟩]
               simp [hdrop, phaseNoScheme, hop, s', u']
-            · have hstep : urlStepClean hostFn uts enc cs (some b) s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
+            · have hstep : urlStepClean hostFn enc cs (some b) s = .fail (s.errors ++ [.missingSchemeNonRelativeURL]) := by
                 simp [urlStepClean, hst, stepNoSchemeClean, hop, h0]; split <;> simp_all
               rw [loop_fail hstep]
               rw [hdrop]
               simp [phaseNoScheme, hop, hhash]
       · by_cases hbf : b.scheme.val = "file"
         · let s' : URLMachineState := { s with state := .file }
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepNoSchemeClean, hop, hbf, s']
-          rw [loop_next hstep hptr, loop_file hostFn uts enc cs (some b) s' hptr rfl hbuf]
+          rw [loop_next hstep hptr, loop_file hostFn enc cs (some b) s' hptr rfl hbuf]
           simp [phaseNoScheme, hop, hbf, s', hurl]
         · let s' : URLMachineState := { s with state := .relative }
-          have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
             simp [urlStepClean, hst, stepNoSchemeClean, hop, hbf, s']
-          rw [loop_next hstep hptr, loop_relative hostFn uts enc cs b s' hptr rfl hbr hat hpwd hbuf]
+          rw [loop_next hstep hptr, loop_relative hostFn enc cs b s' hptr rfl hbr hat hpwd hbuf]
           simp [phaseNoScheme, hop, hbf, s', hurl]
 
-private def phaseAfterScheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord) (errs : List ValidationError)
+private def phaseAfterScheme (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord) (errs : List ValidationError)
     (schemeStr : String) (afterColon : List Char) : ParseOutcome URLRecord :=
   let schemeASCII := toASCIIStringOrEmpty schemeStr
   let u1 : URLRecord := { scheme := schemeASCII }
@@ -2326,31 +2326,31 @@ private def phaseAfterScheme (hostFn : UTS46Oracle → String → Bool → Parse
     let errs1 :=
       if afterColon.take 2 == ['/', '/'] then errs
       else errs ++ [.specialSchemeMissingFollowingSolidus]
-    phaseFile hostFn uts enc base u1 errs1 afterColon
+    phaseFile hostFn enc base u1 errs1 afterColon
   else if u1.isSpecial then
     match base with
     | some b =>
         if b.scheme == schemeASCII then
           match afterColon with
-          | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 errs rest
+          | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 errs rest
           | _ =>
-              phaseRelative hostFn uts enc b u1
+              phaseRelative hostFn enc b u1
                 (errs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
         else
           match afterColon with
-          | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 errs rest
+          | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 errs rest
           | _ =>
-              phaseIgnoreSlashesAuthority hostFn uts enc u1
+              phaseIgnoreSlashesAuthority hostFn enc u1
                 (errs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
     | none =>
         match afterColon with
-        | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn uts enc u1 errs rest
+        | '/' :: '/' :: rest => phaseIgnoreSlashesAuthority hostFn enc u1 errs rest
         | _ =>
-            phaseIgnoreSlashesAuthority hostFn uts enc u1
+            phaseIgnoreSlashesAuthority hostFn enc u1
               (errs ++ [.specialSchemeMissingFollowingSolidus]) afterColon
   else
     match afterColon with
-    | '/' :: '/' :: rest => phaseAuthority hostFn uts enc u1 errs rest
+    | '/' :: '/' :: rest => phaseAuthority hostFn enc u1 errs rest
     | '/' :: rest => phasePath enc u1 errs [] rest
     | _ => phaseOpaquePath enc { u1 with path := .opaque Infra.ASCIIString.empty } errs afterColon
 
@@ -2373,26 +2373,26 @@ private theorem take2_eq_slashes_iff (cs : List Char) (k : Nat) :
           simp only [List.take_succ_cons, List.take_zero]
           by_cases h0 : c0 = '/' <;> by_cases h1 : c1 = '/' <;> simp [h0, h1]
 
-private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+private theorem loop_scheme (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .scheme)
     (hurl : s.url = {}) (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
+    basicURLParserLoop hostFn enc cs base s hptr =
       match splitFirstChar (fun c => !isSchemeContChar c) (cs.drop s.ptr) with
       | (tail, some (':', afterColon)) =>
           let schemeStr := String.ofList (s.buffer ++ tail.map asciiLowerChar)
-          phaseAfterScheme hostFn uts enc base s.errors schemeStr afterColon
-      | _ => phaseNoScheme hostFn uts enc base s.errors cs := by
+          phaseAfterScheme hostFn enc base s.errors schemeStr afterColon
+      | _ => phaseNoScheme hostFn enc base s.errors cs := by
   cases h0 : cs[s.ptr]? with
   | none =>
       have hge : cs.length ≤ s.ptr := List.getElem?_eq_none_iff.mp h0
       have hdrop : cs.drop s.ptr = [] := List.drop_of_length_le hge
       let s' : URLMachineState := { s with buffer := [], state := .noScheme, ptr := 0 }
-      have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+      have hstep : urlStepClean hostFn enc cs base s = .next s' := by
         simp [urlStepClean, hst, stepSchemeClean, h0, s']
       rw [loop_next hstep (Nat.zero_le _),
-        loop_noScheme hostFn uts enc cs base s' (Nat.zero_le _) rfl hurl hbr hat hpwd rfl]
+        loop_noScheme hostFn enc cs base s' (Nat.zero_le _) rfl hurl hbr hat hpwd rfl]
       simp [hdrop, Bikeshed2Lean.splitFirst, s']
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
@@ -2401,10 +2401,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
       · have hcont_step : (isASCIIAlnum ch || ch == '+' || ch == '-' || ch == '.') = true := hcont
         let s' : URLMachineState := { s with buffer := s.buffer ++ [asciiLowerChar ch], ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
-        have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+        have hstep : urlStepClean hostFn enc cs base s = .next s' := by
           simp [urlStepClean, hst, stepSchemeClean, h0, hcont_step, s']
         rw [loop_next hstep (by omega)]
-        have ih := loop_scheme hostFn uts enc cs base s' (by omega) hst hurl hbr hat hpwd
+        have ih := loop_scheme hostFn enc cs base s' (by omega) hst hurl hbr hat hpwd
         rw [ih, hdrop]
         simp only [splitFirstChar, Bikeshed2Lean.splitFirst, hcont, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         cases Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (cs.drop (s.ptr + 1)) with
@@ -2429,9 +2429,9 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
             let errs1 := if hasSlashes then s.errors else s.errors ++ [.specialSchemeMissingFollowingSolidus]
             let s' : URLMachineState := { s with url := u1, buffer := [], state := .file, ptr := s.ptr + 1, errors := errs1 }
             have hsptr : s'.ptr = s.ptr + 1 := rfl
-            have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+            have hstep : urlStepClean hostFn enc cs base s = .next s' := by
               simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, hurl, hfile, s', u1, schemeStr, hasSlashes, errs1]
-            rw [loop_next hstep (by omega), loop_file hostFn uts enc cs base s' (by omega) rfl rfl]
+            rw [loop_next hstep (by omega), loop_file hostFn enc cs base s' (by omega) rfl rfl]
             have htk := take2_eq_slashes_iff cs (s.ptr + 1)
             have hadd : s.ptr + 1 + 1 = s.ptr + 2 := by omega
             rw [hadd] at htk
@@ -2441,10 +2441,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
               | none =>
                   let s' : URLMachineState := { s with url := u1, buffer := [], state := .specialAuthoritySlashes, ptr := s.ptr + 1 }
                   have hsptr : s'.ptr = s.ptr + 1 := rfl
-                  have hstep : urlStepClean hostFn uts enc cs none s = .next s' := by
+                  have hstep : urlStepClean hostFn enc cs none s = .next s' := by
                     simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, hurl, hfile, hsp, s', u1, schemeStr]
                   rw [loop_next hstep (by omega),
-                    loop_specialAuthoritySlashes hostFn uts enc cs none s' (by omega) rfl hbr hat hpwd rfl]
+                    loop_specialAuthoritySlashes hostFn enc cs none s' (by omega) rfl hbr hat hpwd rfl]
                   simp [hfile, hsp, s', u1, schemeStr]
                   cases cs.drop (s.ptr + 1) with
                   | nil => rfl
@@ -2459,10 +2459,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
                   by_cases hbs : b.scheme = schemeStr
                   · let s' : URLMachineState := { s with url := u1, buffer := [], state := .specialRelativeOrAuthority, ptr := s.ptr + 1 }
                     have hsptr : s'.ptr = s.ptr + 1 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                       simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, hurl, hfile, hsp, hbs, s', u1, schemeStr]
                     rw [loop_next hstep (by omega),
-                      loop_specialRelativeOrAuthority hostFn uts enc cs b s' (by omega) rfl hbr hat hpwd rfl]
+                      loop_specialRelativeOrAuthority hostFn enc cs b s' (by omega) rfl hbr hat hpwd rfl]
                     simp [hfile, hsp, hbs, s', u1, schemeStr]
                     cases cs.drop (s.ptr + 1) with
                     | nil => rfl
@@ -2475,10 +2475,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
                             · simp [ha]
                   · let s' : URLMachineState := { s with url := u1, buffer := [], state := .specialAuthoritySlashes, ptr := s.ptr + 1 }
                     have hsptr : s'.ptr = s.ptr + 1 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs (some b) s = .next s' := by
                       simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, hurl, hfile, hsp, hbs, s', u1, schemeStr]
                     rw [loop_next hstep (by omega),
-                      loop_specialAuthoritySlashes hostFn uts enc cs (some b) s' (by omega) rfl hbr hat hpwd rfl]
+                      loop_specialAuthoritySlashes hostFn enc cs (some b) s' (by omega) rfl hbr hat hpwd rfl]
                     simp [hfile, hsp, hbs, s', u1, schemeStr]
                     cases cs.drop (s.ptr + 1) with
                     | nil => rfl
@@ -2497,10 +2497,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
                   let uo : URLRecord := { u1 with path := .opaque Infra.ASCIIString.empty }
                   let s' : URLMachineState := { s with url := uo, buffer := [], state := .opaquePath, ptr := s.ptr + 1 }
                   have hsptr : s'.ptr = s.ptr + 1 := rfl
-                  have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                  have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                     simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, h1, hurl, hfile, hspf, s', uo, u1, schemeStr]
                   rw [loop_next hstep (by omega),
-                    loop_opaquePath hostFn uts enc cs base s' (by omega) rfl rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+                    loop_opaquePath hostFn enc cs base s' (by omega) rfl rfl ⟨Infra.ASCIIString.empty, rfl⟩]
                   simp [hdrop1, hfile, hspf, s', uo, u1, schemeStr]
               | some c1 =>
                   have hlt1 : s.ptr + 1 < cs.length := (List.getElem?_eq_some_iff.mp h1).1
@@ -2509,10 +2509,10 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
                   · subst hc1
                     let s' : URLMachineState := { s with url := u1, buffer := [], state := .pathOrAuthority, ptr := s.ptr + 2 }
                     have hsptr : s'.ptr = s.ptr + 2 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                       simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, h1, hurl, hfile, hspf, s', u1, schemeStr]
                     rw [loop_next hstep (by omega),
-                      loop_pathOrAuthority hostFn uts enc cs base s' (by omega) rfl hbr hat hpwd rfl]
+                      loop_pathOrAuthority hostFn enc cs base s' (by omega) rfl hbr hat hpwd rfl]
                     rw [hdrop1]
                     simp [hfile, hspf, s', u1, schemeStr]
                     cases cs.drop (s.ptr + 2) with
@@ -2521,36 +2521,36 @@ private theorem loop_scheme (hostFn : UTS46Oracle → String → Bool → ParseO
                   · let uo : URLRecord := { u1 with path := .opaque Infra.ASCIIString.empty }
                     let s' : URLMachineState := { s with url := uo, buffer := [], state := .opaquePath, ptr := s.ptr + 1 }
                     have hsptr : s'.ptr = s.ptr + 1 := rfl
-                    have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+                    have hstep : urlStepClean hostFn enc cs base s = .next s' := by
                       simp [urlStepClean, hst, stepSchemeClean, h0, hcol_alnum, h1, hc1, hurl, hfile, hspf, s', uo, u1, schemeStr]
                     rw [loop_next hstep (by omega),
-                      loop_opaquePath hostFn uts enc cs base s' (by omega) rfl rfl ⟨Infra.ASCIIString.empty, rfl⟩]
+                      loop_opaquePath hostFn enc cs base s' (by omega) rfl rfl ⟨Infra.ASCIIString.empty, rfl⟩]
                     rw [hdrop1]
                     simp [hfile, hspf, hc1, s', uo, u1, schemeStr]
         · let s' : URLMachineState := { s with buffer := [], state := .noScheme, ptr := 0 }
-          have hstep : urlStepClean hostFn uts enc cs base s = .next s' := by
+          have hstep : urlStepClean hostFn enc cs base s = .next s' := by
             simp [urlStepClean, hst, stepSchemeClean, h0, hnc_step, hcol, s']
           rw [loop_next hstep (Nat.zero_le _),
-            loop_noScheme hostFn uts enc cs base s' (Nat.zero_le _) rfl hurl hbr hat hpwd rfl]
+            loop_noScheme hostFn enc cs base s' (Nat.zero_le _) rfl hurl hbr hat hpwd rfl]
           rw [hdrop]
           simp [Bikeshed2Lean.splitFirst, hnc, hcol, s']
 termination_by cs.length - s.ptr
 
-private theorem phasedParserWith_eq_afterScheme (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (input : String) (base : Option URLRecord) :
-    phasedParserWith hostFn uts enc input base =
+private theorem phasedParserWith_eq_afterScheme (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord) :
+    phasedParserWith hostFn enc input base =
       let (cs, preErrs) := preprocessInputList input.toList
       match scanSchemePrefixList cs with
-      | none => phaseNoScheme hostFn uts enc base preErrs cs
+      | none => phaseNoScheme hostFn enc base preErrs cs
       | some (schemeStr, afterColon) =>
-          phaseAfterScheme hostFn uts enc base preErrs schemeStr afterColon := by
+          phaseAfterScheme hostFn enc base preErrs schemeStr afterColon := by
   rfl
 
 /-- Exact behavioral equivalence (URL record + validation errors) between the 20-state
     `basicURLParserWith` machine and the 5-phase `phasedParserWith`. -/
-theorem basicURLParserWith_eq_phasedParserWith (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none) :
-    basicURLParserWith hostFn uts enc input base = phasedParserWith hostFn uts enc input base := by
+theorem basicURLParserWith_eq_phasedParserWith (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none) :
+    basicURLParserWith hostFn enc input base = phasedParserWith hostFn enc input base := by
   unfold basicURLParserWith
   rw [phasedParserWith_eq_afterScheme]
   cases hpre : preprocessInputList input.toList with
@@ -2564,10 +2564,10 @@ theorem basicURLParserWith_eq_phasedParserWith (hostFn : UTS46Oracle → String 
       cases hcs : cs with
       | nil =>
           let s' : URLMachineState := { init with state := .noScheme }
-          have hstep : urlStepClean hostFn uts enc [] base init = .next s' := by
+          have hstep : urlStepClean hostFn enc [] base init = .next s' := by
             simp [urlStepClean, init, stepSchemeStartClean, s']
           rw [loop_next hstep (Nat.zero_le _),
-            loop_noScheme hostFn uts enc [] base s' (Nat.zero_le _) rfl rfl rfl rfl rfl rfl]
+            loop_noScheme hostFn enc [] base s' (Nat.zero_le _) rfl rfl rfl rfl rfl rfl]
           simp [scanSchemePrefixList, s', init]
       | cons c0 rest =>
           have hdrop1 : (c0 :: rest).drop 1 = rest := rfl
@@ -2575,10 +2575,10 @@ theorem basicURLParserWith_eq_phasedParserWith (hostFn : UTS46Oracle → String 
           · let s' : URLMachineState := { init with buffer := [asciiLowerChar c0], state := .scheme, ptr := 1 }
             have hsptr : s'.ptr = 1 := rfl
             have hptr' : s'.ptr ≤ (c0 :: rest).length := by simp [hsptr]
-            have hstep : urlStepClean hostFn uts enc (c0 :: rest) base init = .next s' := by
+            have hstep : urlStepClean hostFn enc (c0 :: rest) base init = .next s' := by
               simp [urlStepClean, init, stepSchemeStartClean, ha, s']
             rw [loop_next hstep hptr',
-              loop_scheme hostFn uts enc (c0 :: rest) base s' hptr' rfl rfl rfl rfl rfl]
+              loop_scheme hostFn enc (c0 :: rest) base s' hptr' rfl rfl rfl rfl rfl]
             simp only [scanSchemePrefixList, ha, ↓reduceIte, s', hdrop1]
             cases splitFirstChar (fun c => !isSchemeContChar c) rest with
             | mk tail tail? =>
@@ -2588,16 +2588,16 @@ theorem basicURLParserWith_eq_phasedParserWith (hostFn : UTS46Oracle → String 
                     rcases p with ⟨d, afterColon⟩
                     by_cases hcol : d = ':' <;> simp [hcol, List.map_cons, init]
           · let s' : URLMachineState := { init with state := .noScheme }
-            have hstep : urlStepClean hostFn uts enc (c0 :: rest) base init = .next s' := by
+            have hstep : urlStepClean hostFn enc (c0 :: rest) base init = .next s' := by
               simp [urlStepClean, init, stepSchemeStartClean, ha, s']
             rw [loop_next hstep (Nat.zero_le _),
-              loop_noScheme hostFn uts enc (c0 :: rest) base s' (Nat.zero_le _) rfl rfl rfl rfl rfl rfl]
+              loop_noScheme hostFn enc (c0 :: rest) base s' (Nat.zero_le _) rfl rfl rfl rfl rfl rfl]
             simp [scanSchemePrefixList, ha, s', init]
 
-theorem basicURLParser_patched_eq_phasedParser (uts : UTS46Oracle) (enc : QueryEncoder)
+theorem basicURLParser_patched_eq_phasedParser (enc : QueryEncoder)
     (input : String) (base : Option URLRecord := none) :
-    basicURLParser_patched uts enc input base = phasedParser_patched uts enc input base :=
-  basicURLParserWith_eq_phasedParserWith hostParser_patched uts enc input base
+    basicURLParser_patched enc input base = phasedParser_patched enc input base :=
+  basicURLParserWith_eq_phasedParserWith hostParser_patched enc input base
 
 /-! ## Preprocessing Characterizations -/
 

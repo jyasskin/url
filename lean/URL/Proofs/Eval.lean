@@ -225,7 +225,7 @@ def ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
       let preLen := pre.map (·.effLen) |>.getD 0
       preVals ++ List.replicate (8 - preLen - post.effLen) 0 ++ post.vals
 
-def evalHostGrammar {uts : UTS46Oracle} : ValidHostDerivation uts → Host
+def evalHostGrammar : ValidHostDerivation → Host
   | .domain d => .domain d.ascii
   | .ipv4 v4 => .ipv4 v4.eval
   | .ipv6 v6 => .ipv6 v6.eval
@@ -362,8 +362,8 @@ def evalSegmentsAux (url : URLRecord) : List ValidURLPathSegment → URLRecord
   | [last] => (applyPathSegment url (evalSegmentList last) none).1
   | s :: rest => evalSegmentsAux (applyPathSegment url (evalSegmentList s) (some '/')).1 rest
 
-def evalSchemeRelativeSpecial {uts : UTS46Oracle} (scheme : Infra.ASCIIString)
-    (d : ValidSchemeRelativeSpecial uts) : URLRecord :=
+def evalSchemeRelativeSpecial (scheme : Infra.ASCIIString)
+    (d : ValidSchemeRelativeSpecial) : URLRecord :=
   let port := d.port?.bind (·.eval scheme)
   let baseUrl : URLRecord := { scheme := scheme, host := some (evalHostGrammar d.host), port := port }
   match d.path? with
@@ -380,7 +380,7 @@ def evalSchemeRelative (scheme : Infra.ASCIIString) (d : ValidSchemeRelative) : 
   | none => baseUrl
   | some p => evalSegmentsAux baseUrl p.segs
 
-def evalSchemeRelativeFile {uts : UTS46Oracle} (d : ValidSchemeRelativeFile uts) : URLRecord :=
+def evalSchemeRelativeFile (d : ValidSchemeRelativeFile) : URLRecord :=
   match d.body with
   | .empty =>
       let u1 : URLRecord := { scheme := asciiFile, host := some .empty }
@@ -413,8 +413,8 @@ def attachQueryFragment (enc : QueryEncoder) (u : URLRecord)
           ⟨utf8PercentEncodeString f.render inFragmentEncodeSet,
            utf8PercentEncodeString_fragment_isASCII f.render⟩) }
 
-def evalAbsoluteURL {uts : UTS46Oracle} (enc : QueryEncoder) (hasFrag : Bool := false) :
-    ValidAbsoluteURL uts → URLRecord
+def evalAbsoluteURL (enc : QueryEncoder) (hasFrag : Bool := false) :
+    ValidAbsoluteURL → URLRecord
   | .special s _ body q? =>
       attachQueryFragment enc (evalSchemeRelativeSpecial s.lowerASCII body) q? none
   | .file _ _ body q? =>
@@ -479,8 +479,8 @@ def evalPathAbsoluteNonAuth (b : URLRecord) (pa : ValidPathAbsoluteNonAuthority)
       { scheme := b.scheme, username := b.username, password := b.password, host := b.host, port := b.port }
     evalSegmentsAux u1 pa.path.segs
 
-def evalURLGrammar {uts : UTS46Oracle} {base : Option URLRecord}
-    (d : ValidURLDerivation uts base) (enc : QueryEncoder) : URLRecord :=
+def evalURLGrammar {base : Option URLRecord}
+    (d : ValidURLDerivation base) (enc : QueryEncoder) : URLRecord :=
   match d with
   | .absolute abs f? => attachQueryFragment enc (evalAbsoluteURL enc f?.isSome abs) none f?
   | .relative (.opaqueBaseFrag b _ _ frag) =>

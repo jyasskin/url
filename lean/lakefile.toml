@@ -1,6 +1,6 @@
 name = "URL"
 version = "0.1.0"
-defaultTargets = ["URL", "VerifyAxioms", "url_cli"]
+defaultTargets = ["UTS46", "URL", "VerifyAxioms", "url_cli", "uts46_tests"]
 
 [[require]]
 name = "Bikeshed2Lean"
@@ -23,6 +23,9 @@ subDir = "lean"
 # END bikeshed2lean-deps
 
 [[lean_lib]]
+name = "UTS46"
+
+[[lean_lib]]
 name = "URL"
 
 [[lean_lib]]
@@ -31,3 +34,7 @@ name = "VerifyAxioms"
 [[lean_exe]]
 name = "url_cli"
 root = "Main"
+
+[[lean_exe]]
+name = "uts46_tests"
+root = "UTS46Tests"

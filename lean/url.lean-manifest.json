@@ -2408,11 +2408,6 @@
       "type": "",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "domain",
           "type": "String"
         },
@@ -2432,13 +2427,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -2454,8 +2443,8 @@
       ],
       "dfn_type": "dfn",
       "dfn_for": [],
-      "lean_name": "uts.toASCII",
-      "local_name": "toASCII",
+      "lean_name": "URL.domainParserToASCII",
+      "local_name": "domainParserToASCII",
       "module": null,
       "kind": "algorithm",
       "type": "",
@@ -2463,7 +2452,7 @@
       "return_type": "if beStrict then Domain else Infra.ASCIIString",
       "effect": "option",
       "error_type": null,
-      "manual": "uts.toASCII",
+      "manual": "URL.domainParserToASCII",
       "member_of": null,
       "ctor": null,
       "field_name": null,
@@ -2471,18 +2460,11 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
-        "data-lean-context-params": "(uts : UTS46Oracle)",
         "data-lean-effect": "option",
         "data-lean-kind": "algorithm",
-        "data-lean-name": "uts.toASCII",
+        "data-lean-name": "URL.domainParserToASCII",
         "data-lean-ret": "if beStrict then Domain else Infra.ASCIIString"
       }
     },
@@ -2499,13 +2481,8 @@
       "local_name": "ValidHostString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -2522,13 +2499,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -2548,13 +2519,8 @@
       "local_name": "isValidDomain",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "UTS46Oracle \u2192 String \u2192 Bool",
+      "type": "String \u2192 Bool",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "input",
           "type": "String",
@@ -2572,13 +2538,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -2599,13 +2559,8 @@
       "local_name": "ValidDomainString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -2622,13 +2577,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -2926,11 +2875,6 @@
       "type": "",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "input",
           "type": "String"
         },
@@ -2952,13 +2896,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -4215,13 +4153,8 @@
       "local_name": "ValidURLString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "type": "Option URLRecord \u2192 String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4243,11 +4176,6 @@
       "fields": null,
       "ctors": null,
       "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4272,13 +4200,8 @@
       "local_name": "AbsoluteURLWithFragmentString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -4295,13 +4218,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -4321,13 +4238,8 @@
       "local_name": "AbsoluteURLString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -4344,13 +4256,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -4408,13 +4314,8 @@
       "local_name": "RelativeURLWithFragmentString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "type": "Option URLRecord \u2192 String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4436,11 +4337,6 @@
       "fields": null,
       "ctors": null,
       "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4465,13 +4361,8 @@
       "local_name": "RelativeURLString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 Option URLRecord \u2192 String \u2192 Prop",
+      "type": "Option URLRecord \u2192 String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4493,11 +4384,6 @@
       "fields": null,
       "ctors": null,
       "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "base",
           "type": "Option URLRecord"
@@ -4522,13 +4408,8 @@
       "local_name": "SchemeRelativeSpecialURLString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -4545,13 +4426,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -4685,13 +4560,8 @@
       "local_name": "SchemeRelativeFileURLString",
       "module": "URL.Generated",
       "kind": "grammar",
-      "type": "UTS46Oracle \u2192 String \u2192 Prop",
+      "type": "String \u2192 Prop",
       "params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
         {
           "name": "s",
           "type": "String"
@@ -4708,13 +4578,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "grammar",
         "data-lean-module": "URL.Generated",
@@ -6040,11 +5904,6 @@
       "type": "",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "input",
           "type": "String"
         },
@@ -6084,13 +5943,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "state-machine",
         "data-lean-module": "URL.Generated",
@@ -6104,14 +5957,10 @@
         "inv_bundle_outer_ro": [
           {
             "name": "hostFn",
-            "type": "UTS46Oracle \u2192 String \u2192 Bool \u2192 ParseOutcome ValidationError Host"
-          },
-          {
-            "name": "uts",
-            "type": "UTS46Oracle"
+            "type": "String \u2192 Bool \u2192 ParseOutcome ValidationError Host"
           }
         ],
-        "inv_default_inj_expr": "(fun uts input isOpaque => hostParser uts input isOpaque)",
+        "inv_default_inj_expr": "(fun input isOpaque => hostParser input isOpaque)",
         "inv_inj_pname": "hostFn",
         "inv_struct_name": "URLRecord",
         "inv_struct_fn": "URLRecord.Invariant",
@@ -6293,16 +6142,11 @@
       "local_name": "setHref",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6324,13 +6168,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6350,16 +6188,11 @@
       "local_name": "setProtocol",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6385,13 +6218,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6495,16 +6322,11 @@
       "local_name": "setHost",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6530,13 +6352,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6556,16 +6372,11 @@
       "local_name": "setHostname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6591,13 +6402,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6617,16 +6422,11 @@
       "local_name": "setPort",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6652,13 +6452,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6678,16 +6472,11 @@
       "local_name": "setPathname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6713,13 +6502,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6739,16 +6522,11 @@
       "local_name": "setSearch",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6774,13 +6552,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
@@ -6800,16 +6572,11 @@
       "local_name": "setHash",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(uts : UTS46Oracle) \u2192 (basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        },
-        {
           "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts"
+          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
         },
         {
           "name": "u0",
@@ -6835,13 +6602,7 @@
       "list_helper": null,
       "fields": null,
       "ctors": null,
-      "context_params": [
-        {
-          "name": "uts",
-          "type": "UTS46Oracle",
-          "raw_binder": "(uts : UTS46Oracle)"
-        }
-      ],
+      "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",

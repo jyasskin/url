@@ -1764,13 +1764,13 @@ theorem isShortestRadixInRange_16_65535_iff (s : String) :
     change s.toList.foldl (fun a c => a * 16 + hexDigitVal c) 0 ≤ 65535
     omega
 
-theorem validDomainString_iff (uts : UTS46Oracle) (s : String) :
-    ValidDomainString uts s ↔ ∃ d : ValidDomainDerivation uts, d.raw = s := by
+theorem validDomainString_iff (s : String) :
+    ValidDomainString s ↔ ∃ d : ValidDomainDerivation, d.raw = s := by
   unfold ValidDomainString isValidDomain domainParser Bikeshed2Lean.runParseM
   dsimp only
   constructor
   · intro h
-    cases hto : uts.toASCII s true with
+    cases hto : domainParserToASCII s true with
     | none =>
         simp [hto, parseM_run_bind, parseM_run_recordError, parseM_run_fail] at h
     | some ascii =>
@@ -1945,12 +1945,12 @@ theorem validIPv6AddressString_iff (s : String) :
         · apply String.ext
           simp [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, List.append_assoc]
 
-theorem validHostString_iff (uts : UTS46Oracle) (s : String) :
-    ValidHostString uts s ↔ ∃ d : ValidHostDerivation uts, renderHost d = s := by
+theorem validHostString_iff (s : String) :
+    ValidHostString s ↔ ∃ d : ValidHostDerivation, renderHost d = s := by
   unfold ValidHostString
   constructor
   · rintro (hd | hv4 | ⟨s11, hv6, rfl⟩)
-    · rcases (validDomainString_iff uts s).mp hd with ⟨d, rfl⟩
+    · rcases (validDomainString_iff s).mp hd with ⟨d, rfl⟩
       exact ⟨.domain d, rfl⟩
     · rcases (validIPv4AddressString_iff s).mp hv4 with ⟨v4, rfl⟩
       exact ⟨.ipv4 v4, rfl⟩
@@ -1958,7 +1958,7 @@ theorem validHostString_iff (uts : UTS46Oracle) (s : String) :
       exact ⟨.ipv6 v6, rfl⟩
   · rintro ⟨d, rfl⟩
     cases d with
-    | domain d => exact Or.inl ((validDomainString_iff uts _).mpr ⟨d, rfl⟩)
+    | domain d => exact Or.inl ((validDomainString_iff _).mpr ⟨d, rfl⟩)
     | ipv4 v4 => exact Or.inr (Or.inl ((validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩))
     | ipv6 v6 => exact Or.inr (Or.inr ⟨v6.render, (validIPv6AddressString_iff _).mpr ⟨v6, rfl⟩, rfl⟩)
 
@@ -2256,12 +2256,12 @@ theorem pathAbsoluteURLString_iff (s : String) :
     · apply String.ext
       simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList]
 
-theorem schemeRelativeSpecialURLString_iff (uts : UTS46Oracle) (s : String) :
-    SchemeRelativeSpecialURLString uts s ↔ ∃ d : ValidSchemeRelativeSpecial uts, d.render = s := by
+theorem schemeRelativeSpecialURLString_iff (s : String) :
+    SchemeRelativeSpecialURLString s ↔ ∃ d : ValidSchemeRelativeSpecial, d.render = s := by
   unfold SchemeRelativeSpecialURLString
   constructor
   · rintro ⟨s19, s20, s22, hh, hp, hpa, hs⟩
-    rcases (validHostString_iff uts s19).mp hh with ⟨h, rfl⟩
+    rcases (validHostString_iff s19).mp hh with ⟨h, rfl⟩
     have hp' : ∃ port? : Option ValidURLPort, (port?.map (fun p => ":" ++ p.raw) |>.getD "") = s20 := by
       rcases hp with rfl | ⟨s21, hport, rfl⟩
       · exact ⟨none, rfl⟩
@@ -2279,7 +2279,7 @@ theorem schemeRelativeSpecialURLString_iff (uts : UTS46Oracle) (s : String) :
   · rintro ⟨d, rfl⟩
     refine ⟨renderHost d.host, d.port?.map (fun p => ":" ++ p.raw) |>.getD "",
       d.path?.map (·.render) |>.getD "",
-      (validHostString_iff uts _).mpr ⟨d.host, rfl⟩, ?_, ?_, ?_⟩
+      (validHostString_iff _).mpr ⟨d.host, rfl⟩, ?_, ?_, ?_⟩
     · cases d.port? with
       | none => exact Or.inl rfl
       | some p => exact Or.inr ⟨p.raw, (urlPortString_iff _).mpr ⟨p, rfl⟩, by simp⟩
@@ -2492,13 +2492,13 @@ theorem opaquePathURLString_iff (s : String) :
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList,
               URLUnit.renderList, hbu] at h
 
-theorem schemeRelativeFileURLString_iff (uts : UTS46Oracle) (s : String) :
-    SchemeRelativeFileURLString uts s ↔ ∃ d : ValidSchemeRelativeFile uts, d.render = s := by
+theorem schemeRelativeFileURLString_iff (s : String) :
+    SchemeRelativeFileURLString s ↔ ∃ d : ValidSchemeRelativeFile, d.render = s := by
   unfold SchemeRelativeFileURLString
   constructor
   · rintro ⟨s28, (rfl | ⟨s29, s30, hh, hpa, rfl⟩ | hpa), rfl⟩
     · exact ⟨⟨.empty⟩, rfl⟩
-    · rcases (validHostString_iff uts s29).mp hh with ⟨h, rfl⟩
+    · rcases (validHostString_iff s29).mp hh with ⟨h, rfl⟩
       have hpa' : ∃ path? : Option ValidPathAbsolute, (path?.map (·.render) |>.getD "") = s30 := by
         rcases hpa with rfl | hpath
         · exact ⟨none, rfl⟩
@@ -2513,7 +2513,7 @@ theorem schemeRelativeFileURLString_iff (uts : UTS46Oracle) (s : String) :
     | empty => exact ⟨"", Or.inl rfl, rfl⟩
     | hostAndPath h path? =>
         refine ⟨renderHost h ++ (path?.map (·.render) |>.getD ""), Or.inr (Or.inl ⟨renderHost h,
-          path?.map (·.render) |>.getD "", (validHostString_iff uts _).mpr ⟨h, rfl⟩, ?_, rfl⟩), rfl⟩
+          path?.map (·.render) |>.getD "", (validHostString_iff _).mpr ⟨h, rfl⟩, ?_, rfl⟩), rfl⟩
         cases path? with
         | none => exact Or.inl rfl
         | some pa => exact Or.inr ((pathAbsoluteURLString_iff _).mpr ⟨pa, rfl⟩)
@@ -2534,8 +2534,8 @@ private theorem isASCIICaseInsensitive_file_eq (s : String) :
   have hfile : Infra.asciiLowercase "file" = "file" := by decide
   rw [hfile]
 
-theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
-    AbsoluteURLString uts s ↔ ∃ d : ValidAbsoluteURL uts, d.render = s := by
+theorem absoluteURLString_iff (s : String) :
+    AbsoluteURLString s ↔ ∃ d : ValidAbsoluteURL, d.render = s := by
   unfold AbsoluteURLString
   constructor
   · rintro ⟨s31, s38, hbody, hq, hs⟩
@@ -2549,7 +2549,7 @@ theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
                       ⟨s34, s35, ⟨hsch, hnsp⟩, hnsb, rfl⟩ |
                       ⟨s36, s37, ⟨hsch, hf⟩, hsf, rfl⟩
     · rcases (urlSchemeString_iff s32).mp hsch with ⟨sch, rfl⟩
-      rcases (schemeRelativeSpecialURLString_iff uts s33).mp hsr with ⟨body, rfl⟩
+      rcases (schemeRelativeSpecialURLString_iff s33).mp hsr with ⟨body, rfl⟩
       rw [isASCIICaseInsensitive_file_eq, beq_eq_false_iff_ne] at hnf
       have hsp' : isSpecialSchemeStr (asciiLowercase sch.raw) = true := hsp
       have hkind : sch.kind = .special := by
@@ -2573,7 +2573,7 @@ theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
       rcases hnsb' with ⟨body, rfl⟩
       exact ⟨.nonSpecial sch hkind body q?, hs.symm⟩
     · rcases (urlSchemeString_iff s36).mp hsch with ⟨sch, rfl⟩
-      rcases (schemeRelativeFileURLString_iff uts s37).mp hsf with ⟨body, rfl⟩
+      rcases (schemeRelativeFileURLString_iff s37).mp hsf with ⟨body, rfl⟩
       rw [isASCIICaseInsensitive_file_eq, beq_iff_eq] at hf
       have hkind : sch.kind = .file := by
         simp [ValidURLScheme.kind, ValidURLScheme.lower, hf]
@@ -2593,7 +2593,7 @@ theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
           exact hsp_nf.2
         refine ⟨sch.raw ++ ":" ++ body.render, q?.map (fun q => "?" ++ q.render) |>.getD "",
           Or.inl ⟨sch.raw, body.render, ⟨(urlSchemeString_iff _).mpr ⟨sch, rfl⟩, hsp_nf.1, hnf_ci⟩,
-            (schemeRelativeSpecialURLString_iff uts _).mpr ⟨body, rfl⟩, rfl⟩, ?_, ?_⟩
+            (schemeRelativeSpecialURLString_iff _).mpr ⟨body, rfl⟩, rfl⟩, ?_, ?_⟩
         · cases q? with
           | none => exact Or.inl rfl
           | some q => exact Or.inr ⟨q.render, (urlQueryString_iff _).mpr ⟨q, rfl⟩, rfl⟩
@@ -2609,7 +2609,7 @@ theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
           exact hf
         refine ⟨sch.raw ++ ":" ++ body.render, q?.map (fun q => "?" ++ q.render) |>.getD "",
           Or.inr (Or.inr ⟨sch.raw, body.render, ⟨(urlSchemeString_iff _).mpr ⟨sch, rfl⟩, hf_ci⟩,
-            (schemeRelativeFileURLString_iff uts _).mpr ⟨body, rfl⟩, rfl⟩), ?_, ?_⟩
+            (schemeRelativeFileURLString_iff _).mpr ⟨body, rfl⟩, rfl⟩), ?_, ?_⟩
         · cases q? with
           | none => exact Or.inl rfl
           | some q => exact Or.inr ⟨q.render, (urlQueryString_iff _).mpr ⟨q, rfl⟩, rfl⟩
@@ -2633,14 +2633,14 @@ theorem absoluteURLString_iff (uts : UTS46Oracle) (s : String) :
           | some q => exact Or.inr ⟨q.render, (urlQueryString_iff _).mpr ⟨q, rfl⟩, rfl⟩
         · rfl
 
-theorem absoluteURLWithFragmentString_iff (uts : UTS46Oracle) (s : String) :
-    AbsoluteURLWithFragmentString uts s ↔
-      ∃ (abs : ValidAbsoluteURL uts) (frag? : Option ValidURLFragment),
+theorem absoluteURLWithFragmentString_iff (s : String) :
+    AbsoluteURLWithFragmentString s ↔
+      ∃ (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment),
         abs.render ++ (frag?.map (fun f => "#" ++ f.render) |>.getD "") = s := by
   unfold AbsoluteURLWithFragmentString
   constructor
   · rintro ⟨s40, s41, habs, hf, hs⟩
-    rcases (absoluteURLString_iff uts s40).mp habs with ⟨abs, rfl⟩
+    rcases (absoluteURLString_iff s40).mp habs with ⟨abs, rfl⟩
     have hf' : ∃ frag? : Option ValidURLFragment, (frag?.map (fun f => "#" ++ f.render) |>.getD "") = s41 := by
       rcases hf with rfl | ⟨s42, hfrag, rfl⟩
       · exact ⟨none, rfl⟩
@@ -2650,7 +2650,7 @@ theorem absoluteURLWithFragmentString_iff (uts : UTS46Oracle) (s : String) :
     exact ⟨abs, frag?, hs.symm⟩
   · rintro ⟨abs, frag?, rfl⟩
     refine ⟨abs.render, frag?.map (fun f => "#" ++ f.render) |>.getD "",
-      (absoluteURLString_iff uts _).mpr ⟨abs, rfl⟩, ?_, ?_⟩
+      (absoluteURLString_iff _).mpr ⟨abs, rfl⟩, ?_, ?_⟩
     · cases frag? with
       | none => exact Or.inl rfl
       | some f => exact Or.inr ⟨f.render, (urlFragmentString_iff _).mpr ⟨f, rfl⟩, by simp⟩
@@ -2787,9 +2787,9 @@ theorem pathRelativeSchemeLessURLString_iff (s : String) :
     intro hex
     exact ((scanSchemePrefixList_ne_none_iff pr.renderList).mpr hex) hnone
 
-theorem relativeURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s : String) :
-    RelativeURLString uts base s ↔
-      ∃ (body : ValidRelativeBody uts base) (q? : Option ValidURLQuery),
+theorem relativeURLString_iff (base : Option URLRecord) (s : String) :
+    RelativeURLString base s ↔
+      ∃ (body : ValidRelativeBody base) (q? : Option ValidURLQuery),
         body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") = s := by
   unfold RelativeURLString
   constructor
@@ -2800,15 +2800,15 @@ theorem relativeURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s :
       · rcases (urlQueryString_iff s53).mp hqs with ⟨q, rfl⟩
         exact ⟨some q, rfl⟩
     rcases hq' with ⟨q?, rfl⟩
-    have hbody' : ∃ body : ValidRelativeBody uts base, body.render = s48 := by
+    have hbody' : ∃ body : ValidRelativeBody base, body.render = s48 := by
       rcases hbody with h1 | h2 | ⟨b, hb, hsp, hsr⟩ | ⟨b, hb, hf, hsf⟩ | ⟨b, hb, hnsp, hsr⟩
       · rcases (pathAbsoluteNonAuthorityURLString_iff s48).mp h1 with ⟨pa, rfl⟩
         exact ⟨.pathAbsoluteNonAuth pa, rfl⟩
       · rcases (pathRelativeSchemeLessURLString_iff s48).mp h2 with ⟨pr, rfl⟩
         exact ⟨.pathRelativeSchemeLess pr, rfl⟩
-      · rcases (schemeRelativeSpecialURLString_iff uts s48).mp hsr with ⟨sr, rfl⟩
+      · rcases (schemeRelativeSpecialURLString_iff s48).mp hsr with ⟨sr, rfl⟩
         exact ⟨.schemeRelativeSpecial b hb hsp sr, rfl⟩
-      · rcases (schemeRelativeFileURLString_iff uts s48).mp hsf with ⟨sf, rfl⟩
+      · rcases (schemeRelativeFileURLString_iff s48).mp hsf with ⟨sf, rfl⟩
         exact ⟨.schemeRelativeFile b hb hf sf, rfl⟩
       · rcases (schemeRelativeURLString_iff s48).mp hsr with ⟨sr, rfl⟩
         have hns : isSpecialScheme b.scheme = false := by
@@ -2824,9 +2824,9 @@ theorem relativeURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s :
       | pathAbsoluteNonAuth pa => exact Or.inl ((pathAbsoluteNonAuthorityURLString_iff _).mpr ⟨pa, rfl⟩)
       | pathRelativeSchemeLess pr => exact Or.inr (Or.inl ((pathRelativeSchemeLessURLString_iff _).mpr ⟨pr, rfl⟩))
       | schemeRelativeSpecial b hb hsp sr =>
-          exact Or.inr (Or.inr (Or.inl ⟨b, hb, hsp, (schemeRelativeSpecialURLString_iff uts _).mpr ⟨sr, rfl⟩⟩))
+          exact Or.inr (Or.inr (Or.inl ⟨b, hb, hsp, (schemeRelativeSpecialURLString_iff _).mpr ⟨sr, rfl⟩⟩))
       | schemeRelativeFile b hb hf sf =>
-          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, hb, hf, (schemeRelativeFileURLString_iff uts _).mpr ⟨sf, rfl⟩⟩)))
+          exact Or.inr (Or.inr (Or.inr (Or.inl ⟨b, hb, hf, (schemeRelativeFileURLString_iff _).mpr ⟨sf, rfl⟩⟩)))
       | schemeRelative b hb hnsp sr =>
           have hcond : ¬(isSpecialScheme b.scheme = true ∧ b.scheme.val ≠ "file") ∧ ¬(b.scheme.val = "file") := by
             refine ⟨(fun h => by rw [h.1] at hnsp; cases hnsp), fun hf => ?_⟩
@@ -2837,15 +2837,15 @@ theorem relativeURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s :
       | some q => exact Or.inr ⟨q.render, (urlQueryString_iff _).mpr ⟨q, rfl⟩, by simp⟩
     · rfl
 
-theorem relativeURLWithFragmentString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s : String) :
-    RelativeURLWithFragmentString uts base s ↔
-      ∃ d : ValidRelativeURLWithFragment true uts base, d.render = s := by
+theorem relativeURLWithFragmentString_iff (base : Option URLRecord) (s : String) :
+    RelativeURLWithFragmentString base s ↔
+      ∃ d : ValidRelativeURLWithFragment true base, d.render = s := by
   unfold RelativeURLWithFragmentString
   constructor
   · rintro ⟨_, (⟨b1, hb1, hop, ⟨s54, hf, rfl⟩⟩ | ⟨b1, hb1, hnop, ⟨s56, s57, hrel, hf, rfl⟩⟩)⟩
     · rcases (urlFragmentString_iff s54).mp hf with ⟨f, rfl⟩
       exact ⟨.opaqueBaseFrag b1 hb1 hop f, rfl⟩
-    · rcases (relativeURLString_iff uts base s56).mp hrel with ⟨body, q?, rfl⟩
+    · rcases (relativeURLString_iff base s56).mp hrel with ⟨body, q?, rfl⟩
       have hf' : ∃ frag? : Option ValidURLFragment, (frag?.map (fun f => "#" ++ f.render) |>.getD "") = s57 := by
         rcases hf with rfl | ⟨s58, hfrag, rfl⟩
         · exact ⟨none, rfl⟩
@@ -2866,31 +2866,31 @@ theorem relativeURLWithFragmentString_iff (uts : UTS46Oracle) (base : Option URL
         refine ⟨hbase.1, Or.inr ⟨b, hb, hnop,
           ⟨body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD ""),
            frag?.map (fun f => "#" ++ f.render) |>.getD "",
-           (relativeURLString_iff uts base _).mpr ⟨body, q?, rfl⟩, ?_, ?_⟩⟩⟩
+           (relativeURLString_iff base _).mpr ⟨body, q?, rfl⟩, ?_, ?_⟩⟩⟩
         · cases frag? with
           | none => exact Or.inl rfl
           | some f => exact Or.inr ⟨f.render, (urlFragmentString_iff _).mpr ⟨f, rfl⟩, by simp⟩
         · rfl
 
-theorem validURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s : String) :
-    ValidURLString uts base s ↔ ∃ d : ValidURLDerivation uts base, renderURLGrammar d = s := by
+theorem validURLString_iff (base : Option URLRecord) (s : String) :
+    ValidURLString base s ↔ ∃ d : ValidURLDerivation base, renderURLGrammar d = s := by
   unfold ValidURLString
   constructor
   · rintro (habs | ⟨_, hrel⟩)
-    · rcases (absoluteURLWithFragmentString_iff uts s).mp habs with ⟨abs, frag?, rfl⟩
+    · rcases (absoluteURLWithFragmentString_iff s).mp habs with ⟨abs, frag?, rfl⟩
       exact ⟨.absolute abs frag?, rfl⟩
-    · rcases (relativeURLWithFragmentString_iff uts base s).mp hrel with ⟨rel, rfl⟩
+    · rcases (relativeURLWithFragmentString_iff base s).mp hrel with ⟨rel, rfl⟩
       exact ⟨.relative rel, rfl⟩
   · rintro ⟨d, rfl⟩
     cases d with
     | absolute abs frag? =>
-        exact Or.inl ((absoluteURLWithFragmentString_iff uts _).mpr ⟨abs, frag?, rfl⟩)
+        exact Or.inl ((absoluteURLWithFragmentString_iff _).mpr ⟨abs, frag?, rfl⟩)
     | relative rel =>
         have hsome : base.isSome = true := by
           cases rel with
           | opaqueBaseFrag _ hb _ _ => simp [hb]
           | nonOpaque hbase _ _ _ => exact hbase.1
-        exact Or.inr ⟨hsome, (relativeURLWithFragmentString_iff uts base _).mpr ⟨rel, rfl⟩⟩
+        exact Or.inr ⟨hsome, (relativeURLWithFragmentString_iff base _).mpr ⟨rel, rfl⟩⟩
 
 end
 

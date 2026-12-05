@@ -13,9 +13,8 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 2. Host delimiter, IPv4 string, and URL scheme predicates (`isURLHostDelimiter`,
    `splitOnChar`, `isValidIPv4PartList`, `isValidIPv4String`, `isSchemeContChar`,
    `isURLSchemeString`).
-3. UTS #46 `domain parser ToASCII` axiomatization (`UTS46`) and WHATWG `Encoding`
-   query-encoder adapters (`Encoding.Encoding.toQueryEncoder`, `utf8QueryEncoder`,
-   `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
+3. WHATWG `Encoding` query-encoder adapters (`Encoding.Encoding.toQueryEncoder`,
+   `utf8QueryEncoder`, `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
    `utf8CheckedQueryEncoder`, `encodeQueryForScheme`).
 4. Representation invariants (`HostInvariant`, `ValidSchemeHost`, `ValidPathForURL`,
    `URLInvariant`, `BaseURLInvariant`, `HostFnValid`).
@@ -81,22 +80,7 @@ def isURLSchemeString (s : String) : Bool :=
   | [] => false
   | c :: rest => Infra.isASCIIAlpha c && rest.all isSchemeContChar
 
-/-! ## UTS #46 Axiomatization & Query Encoding Adapters -/
-
-/-- Abstract UTS #46 `domain parser ToASCII` oracle extending `UTS46Oracle` with the
-    6 empirically verified axioms (`scripts/verify_uts46_axioms.py`). -/
-structure UTS46 extends UTS46Oracle where
-  strict_valid : ∀ s (r : Domain), toASCII s true = some r →
-    ∀ c ∈ r.val.val.toList, isForbiddenDomainCP c = false
-  strict_ascii_eq_lower : ∀ s (r : Domain), Infra.isASCIIString s = true → toASCII s true = some r →
-    r.val.val = Infra.asciiLowercase s
-  strict_implies_relaxed : ∀ s (r : Domain), Infra.isASCIIString s = false → toASCII s true = some r →
-    toASCII s false = some r.val
-  strict_ipv4 : ∀ s, isValidIPv4String s = true →
-    ∃ r : Domain, toASCII s true = some r ∧ r.val.val = s
-  strict_no_delimiters : ∀ s (r : Domain), toASCII s true = some r →
-    ∀ c ∈ s.toList, isURLHostDelimiter c = false
-  leading_bom_ignored : ∀ s b, toASCII ("\uFEFF" ++ s) b = toASCII s b
+/-! ## Query Encoding Adapters -/
 
 /-- `QueryEncoder` adapter for any WHATWG `Encoding`, backed by compiled `percentEncodeAfterEncoding`. -/
 def _root_.Encoding.Encoding.toQueryEncoder (encoding : Encoding.Encoding) : QueryEncoder :=
@@ -198,9 +182,9 @@ def BaseURLInvariant (u : URLRecord) : Prop :=
   URLInvariant u ∧ (u.scheme.val = "file" → ∃ segs, u.path = .list segs ∧ segs ≠ [])
 
 /-- Host-parser invariant contract (`url.bs` `#concept-host-parser`). -/
-def HostFnValid (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host) : Prop :=
-  ∀ uts inp isOpaque h errs,
-    hostFn uts inp isOpaque = ⟨some h, errs⟩ →
+def HostFnValid (hostFn : String → Bool → ParseOutcome Host) : Prop :=
+  ∀ inp isOpaque h errs,
+    hostFn inp isOpaque = ⟨some h, errs⟩ →
       HostInvariant h ∧
       (isOpaque = false → (∀ v, h ≠ .opaque v) ∧ h ≠ .empty) ∧
       (isOpaque = true → (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a)) ∧

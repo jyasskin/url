@@ -455,20 +455,20 @@ def ValidIPv6Derivation.renderList : ValidIPv6Derivation → List Char
 def ValidIPv6Derivation.render (d : ValidIPv6Derivation) : String :=
   String.ofList d.renderList
 
-structure ValidDomainDerivation (uts : UTS46Oracle) where
+structure ValidDomainDerivation where
   raw : String
   ascii : Domain
-  strictValid : uts.toASCII raw true = some ascii
+  strictValid : domainParserToASCII raw true = some ascii
   noEndsInNumber : endsInNumber ascii.val ascii.nonEmpty = false
   deriving DecidableEq, Repr
 
-inductive ValidHostDerivation (uts : UTS46Oracle) where
-  | domain (d : ValidDomainDerivation uts)
+inductive ValidHostDerivation where
+  | domain (d : ValidDomainDerivation)
   | ipv4 (v4 : ValidIPv4Derivation)
   | ipv6 (v6 : ValidIPv6Derivation)
   deriving DecidableEq, Repr
 
-def renderHost {uts : UTS46Oracle} : ValidHostDerivation uts → String
+def renderHost : ValidHostDerivation → String
   | .domain d => d.raw
   | .ipv4 v4 => v4.render
   | .ipv6 v6 => "[" ++ v6.render ++ "]"
@@ -612,13 +612,13 @@ def ValidOpaqueHostAndPort.render : ValidOpaqueHostAndPort → String
   | .empty => ""
   | .hostPort h p? => renderOpaqueHost h ++ (p?.map (fun p => ":" ++ p.raw) |>.getD "")
 
-structure ValidSchemeRelativeSpecial (uts : UTS46Oracle) where
-  host : ValidHostDerivation uts
+structure ValidSchemeRelativeSpecial where
+  host : ValidHostDerivation
   port? : Option ValidURLPort
   path? : Option ValidPathAbsolute
   deriving DecidableEq, Repr
 
-def ValidSchemeRelativeSpecial.render {uts : UTS46Oracle} (d : ValidSchemeRelativeSpecial uts) : String :=
+def ValidSchemeRelativeSpecial.render (d : ValidSchemeRelativeSpecial) : String :=
   "//" ++ renderHost d.host ++ (d.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
     (d.path?.map (·.render) |>.getD "")
 
@@ -630,17 +630,17 @@ structure ValidSchemeRelative where
 def ValidSchemeRelative.render (d : ValidSchemeRelative) : String :=
   "//" ++ d.auth.render ++ (d.path?.map (·.render) |>.getD "")
 
-inductive ValidFileRelativeBody (uts : UTS46Oracle) where
+inductive ValidFileRelativeBody where
   | empty
-  | hostAndPath (host : ValidHostDerivation uts) (path? : Option ValidPathAbsolute)
+  | hostAndPath (host : ValidHostDerivation) (path? : Option ValidPathAbsolute)
   | pathOnly (path : ValidPathAbsolute)
   deriving DecidableEq, Repr
 
-structure ValidSchemeRelativeFile (uts : UTS46Oracle) where
-  body : ValidFileRelativeBody uts
+structure ValidSchemeRelativeFile where
+  body : ValidFileRelativeBody
   deriving DecidableEq, Repr
 
-def ValidSchemeRelativeFile.render {uts : UTS46Oracle} (d : ValidSchemeRelativeFile uts) : String :=
+def ValidSchemeRelativeFile.render (d : ValidSchemeRelativeFile) : String :=
   "//" ++
     match d.body with
     | .empty => ""
@@ -658,63 +658,63 @@ def ValidNonSpecialBody.render : ValidNonSpecialBody → String
   | .pathAbsoluteNonAuth pa => pa.render
   | .opaquePath op => op.render
 
-inductive ValidAbsoluteURL (uts : UTS46Oracle) where
+inductive ValidAbsoluteURL where
   | special (scheme : ValidURLScheme) (hsp : scheme.kind = .special)
-      (body : ValidSchemeRelativeSpecial uts) (query? : Option ValidURLQuery)
+      (body : ValidSchemeRelativeSpecial) (query? : Option ValidURLQuery)
   | file (scheme : ValidURLScheme) (hf : scheme.kind = .file)
-      (body : ValidSchemeRelativeFile uts) (query? : Option ValidURLQuery)
+      (body : ValidSchemeRelativeFile) (query? : Option ValidURLQuery)
   | nonSpecial (scheme : ValidURLScheme) (hnsp : scheme.kind = .nonSpecial)
       (body : ValidNonSpecialBody) (query? : Option ValidURLQuery)
   deriving DecidableEq, Repr
 
-def ValidAbsoluteURL.render {uts : UTS46Oracle} : ValidAbsoluteURL uts → String
+def ValidAbsoluteURL.render : ValidAbsoluteURL → String
   | .special s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
   | .file s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
   | .nonSpecial s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
 
-inductive ValidRelativeBody (uts : UTS46Oracle) (base : Option URLRecord) where
+inductive ValidRelativeBody (base : Option URLRecord) where
   | pathAbsoluteNonAuth (pa : ValidPathAbsoluteNonAuthority)
   | pathRelativeSchemeLess (pr : ValidPathRelativeSchemeLess)
   | schemeRelativeSpecial (b : URLRecord) (hb : base = some b)
       (hsp : isSpecialScheme b.scheme = true ∧ b.scheme ≠ "file")
-      (body : ValidSchemeRelativeSpecial uts)
+      (body : ValidSchemeRelativeSpecial)
   | schemeRelativeFile (b : URLRecord) (hb : base = some b) (hf : b.scheme = "file")
-      (body : ValidSchemeRelativeFile uts)
+      (body : ValidSchemeRelativeFile)
   | schemeRelative (b : URLRecord) (hb : base = some b) (hnsp : isSpecialScheme b.scheme = false)
       (body : ValidSchemeRelative)
   deriving DecidableEq, Repr
 
-def ValidRelativeBody.render {uts : UTS46Oracle} {base : Option URLRecord} :
-    ValidRelativeBody uts base → String
+def ValidRelativeBody.render {base : Option URLRecord} :
+    ValidRelativeBody base → String
   | .pathAbsoluteNonAuth pa => pa.render
   | .pathRelativeSchemeLess pr => pr.render
   | .schemeRelativeSpecial _ _ _ body => body.render
   | .schemeRelativeFile _ _ _ body => body.render
   | .schemeRelative _ _ _ body => body.render
 
-inductive ValidRelativeURLWithFragment (requireBase : Bool) (uts : UTS46Oracle) (base : Option URLRecord) where
+inductive ValidRelativeURLWithFragment (requireBase : Bool) (base : Option URLRecord) where
   | opaqueBaseFrag (b : URLRecord) (hb : base = some b) (hop : b.opaquePath = true)
       (frag : ValidURLFragment)
   | nonOpaque
       (hbase : if requireBase then base.isSome = true ∧ ∀ b, base = some b → ¬ b.opaquePath
                else ∀ b, base = some b → ¬ b.opaquePath)
-      (body : ValidRelativeBody uts base) (query? : Option ValidURLQuery) (frag? : Option ValidURLFragment)
+      (body : ValidRelativeBody base) (query? : Option ValidURLQuery) (frag? : Option ValidURLFragment)
   deriving DecidableEq, Repr
 
-def ValidRelativeURLWithFragment.render {req : Bool} {uts : UTS46Oracle} {base : Option URLRecord} :
-    ValidRelativeURLWithFragment req uts base → String
+def ValidRelativeURLWithFragment.render {req : Bool} {base : Option URLRecord} :
+    ValidRelativeURLWithFragment req base → String
   | .opaqueBaseFrag _ _ _ frag => "#" ++ frag.render
   | .nonOpaque _ body q? f? =>
       body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
         (f?.map (fun f => "#" ++ f.render) |>.getD "")
 
-inductive ValidURLDerivation (uts : UTS46Oracle) (base : Option URLRecord) where
-  | absolute (abs : ValidAbsoluteURL uts) (frag? : Option ValidURLFragment)
-  | relative (rel : ValidRelativeURLWithFragment true uts base)
+inductive ValidURLDerivation (base : Option URLRecord) where
+  | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
+  | relative (rel : ValidRelativeURLWithFragment true base)
   deriving DecidableEq, Repr
 
-def renderURLGrammar {uts : UTS46Oracle} {base : Option URLRecord} :
-    ValidURLDerivation uts base → String
+def renderURLGrammar {base : Option URLRecord} :
+    ValidURLDerivation base → String
   | .absolute abs f? => abs.render ++ (f?.map (fun f => "#" ++ f.render) |>.getD "")
   | .relative rel => rel.render
 
