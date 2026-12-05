@@ -228,23 +228,23 @@ def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (
   | .ok (_, output_17, _) =>
     output_17
 
-/-- Compiled from `url.bs`:L599 (`#utf-8-percent-encode`). -/
+/-- Compiled from `url.bs`:L605 (`#utf-8-percent-encode`). -/
 def utf8PercentEncodeScalar (scalarValue : Char) (percentEncodeSet : PercentEncodeSet) : Infra.ASCIIString :=
   (percentEncodeAfterEncoding Encoding.utf8 (String.singleton scalarValue) percentEncodeSet (Or.inl rfl))
 
-/-- Compiled from `url.bs`:L606 (`#string-utf-8-percent-encode`). -/
+/-- Compiled from `url.bs`:L612 (`#string-utf-8-percent-encode`). -/
 def utf8PercentEncodeSpec (input : String) (percentEncodeSet : PercentEncodeSet) : Infra.ASCIIString :=
   (percentEncodeAfterEncoding Encoding.utf8 input percentEncodeSet (Or.inl rfl))
 
-/-- Compiled from `url.bs`:L817 (`#forbidden-host-code-point`). -/
+/-- Compiled from `url.bs`:L823 (`#forbidden-host-code-point`). -/
 def isForbiddenHostCP (c : Char) : Bool :=
   c == '\x00' || c == '\t' || c == '\n' || c == '\r' || c == ' ' || c == '#' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' || c == '^' || c == '|'
 
-/-- Compiled from `url.bs`:L821 (`#forbidden-domain-code-point`). -/
+/-- Compiled from `url.bs`:L827 (`#forbidden-domain-code-point`). -/
 def isForbiddenDomainCP (c : Char) : Bool :=
   isForbiddenHostCP c || Infra.isC0Control c || c == '%' || c.toNat == 0x007F
 
-/-- Compiled from `url.bs`:L939 (`#concept-domain-to-ascii`). -/
+/-- Compiled from `url.bs`:L945 (`#concept-domain-to-ascii`). -/
 def domainParser (uts : UTS46Oracle) (domain : String) (beStrict : Bool) : Bikeshed2Lean.ParseOutcome ValidationError Domain :=
   Bikeshed2Lean.runParseM (do
     let strictResult := (uts.toASCII domain true)
@@ -278,7 +278,7 @@ def domainParser (uts : UTS46Oracle) (domain : String) (beStrict : Bool) : Bikes
           pure ((URL.Domain.mk result_5 (by simpa using _h_if_6)))
   ) domain.toList
 
-/-- Compiled from `url.bs`:L1282 (`#ipv4-number-parser`). -/
+/-- Compiled from `url.bs`:L1308 (`#ipv4-number-parser`). -/
 def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
   if _h_if_1 : ((input.val == "")) then
     none
@@ -320,7 +320,7 @@ def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
             let output := (Bikeshed2Lean.parseRadixNat R input.toList)
             some ((output, validationError))
 
-/-- Compiled from `url.bs`:L1174 (`#ends-in-a-number-checker`). -/
+/-- Compiled from `url.bs`:L1196 (`#ends-in-a-number-checker`). -/
 def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : input.val ≠ "") : Bool :=
   let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
   if _h_if_1 : (((parts.getLast!).val == "")) then
@@ -343,7 +343,7 @@ def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : input.val ≠ "") : 
       else
         false
 
-/-- Compiled from `url.bs`:L1043 (`#valid-domain`). -/
+/-- Compiled from `url.bs`:L1049 (`#valid-domain`). -/
 def isValidDomain (uts : UTS46Oracle) (input : String) : Bool :=
   let pRes_1 := (domainParser uts input true)
   match pRes_1.value with
@@ -354,7 +354,7 @@ def isValidDomain (uts : UTS46Oracle) (input : String) : Bool :=
     else
       true
 
-/-- Compiled from `url.bs`:L1207 (`#concept-ipv4-parser`). -/
+/-- Compiled from `url.bs`:L1229 (`#concept-ipv4-parser`). -/
 def ipv4Parser (input : Infra.ASCIIString) : Bikeshed2Lean.ParseOutcome ValidationError UInt32 :=
   Bikeshed2Lean.runParseM (do
     let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
@@ -419,7 +419,7 @@ def ipv4Parser (input : Infra.ASCIIString) : Bikeshed2Lean.ParseOutcome Validati
               pure ((UInt32.ofNat ipv4_15))
   ) input.toList
 
-/-- Compiled from `url.bs`:L1337 (`#concept-ipv6-parser`). -/
+/-- Compiled from `url.bs`:L1363 (`#concept-ipv6-parser`). -/
 def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (List UInt16) :=
   Bikeshed2Lean.runParseM (do
     let address := (List.replicate 8 (0 : UInt16))
@@ -589,7 +589,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
     pure (address_92)
   ) input.toList
 
-/-- Compiled from `url.bs`:L2006 (`#url-path`). -/
+/-- Compiled from `url.bs`:L2039 (`#url-path`). -/
 inductive URLPath where
   | opaque (val : Infra.ASCIIString)
   | list (val : List Infra.ASCIIString)
@@ -613,7 +613,7 @@ def URLPath.isList : URLPath → Bool
     URLPath.isList x = !(URLPath.isOpaque x) := by
   cases x <;> rfl
 
-/-- Compiled from `url.bs`:L1866. -/
+/-- Compiled from `url.bs`:L1899. -/
 structure URLRecord where
   scheme : Infra.ASCIIString := Infra.ASCIIString.empty
   username : Infra.ASCIIString := Infra.ASCIIString.empty
@@ -625,15 +625,15 @@ structure URLRecord where
   fragment : Option Infra.ASCIIString := none
   deriving DecidableEq, Repr, Inhabited
 
-/-- Compiled from `url.bs`:L2020 (`#single-dot-path-segment`). -/
+/-- Compiled from `url.bs`:L2053 (`#single-dot-path-segment`). -/
 def isSingleDotSegment (s : Infra.ASCIIString) : Bool :=
   (s.val == ".") || (Infra.isASCIICaseInsensitive s.val "%2e")
 
-/-- Compiled from `url.bs`:L2026 (`#double-dot-path-segment`). -/
+/-- Compiled from `url.bs`:L2059 (`#double-dot-path-segment`). -/
 def isDoubleDotSegment (s : Infra.ASCIIString) : Bool :=
   (s.val == "..") || ((Infra.isASCIICaseInsensitive s.val ".%2e") || (Infra.isASCIICaseInsensitive s.val "%2e.") || (Infra.isASCIICaseInsensitive s.val "%2e%2e"))
 
-/-- Compiled from `url.bs`:L2039 (`#default-port`). -/
+/-- Compiled from `url.bs`:L2072 (`#default-port`). -/
 def defaultPort (key : Infra.ASCIIString) : Option UInt16 :=
   match key.val with
   | "ftp" => some 21
@@ -644,50 +644,50 @@ def defaultPort (key : Infra.ASCIIString) : Option UInt16 :=
   | "wss" => some 443
   | _ => none
 
-/-- Compiled from `url.bs`:L2039 (`#special-scheme`). -/
+/-- Compiled from `url.bs`:L2072 (`#special-scheme`). -/
 def isSpecialScheme (key : Infra.ASCIIString) : Bool :=
   key.val == "ftp" || key.val == "file" || key.val == "http" || key.val == "https" || key.val == "ws" || key.val == "wss"
 
-/-- Compiled from `url.bs`:L2050 (`#is-special`). -/
+/-- Compiled from `url.bs`:L2083 (`#is-special`). -/
 def URLRecord.isSpecial (x : URLRecord) : Bool :=
   (isSpecialScheme x.scheme)
 
-/-- Invariant compiled from `url.bs`:L1936. -/
+/-- Invariant compiled from `url.bs`:L1969. -/
 def URLRecord.Invariant (u : URLRecord) : Prop :=
   (URLRecord.isSpecial u = true → URLPath.isList u.path = true)
 
-/-- Compiled from `url.bs`:L2051 (`#is-not-special`). -/
+/-- Compiled from `url.bs`:L2084 (`#is-not-special`). -/
 def URLRecord.isNotSpecial (x : URLRecord) : Bool :=
   !(URLRecord.isSpecial x)
 
-/-- Compiled from `url.bs`:L2055 (`#include-credentials`). -/
+/-- Compiled from `url.bs`:L2088 (`#include-credentials`). -/
 def URLRecord.includesCredentials (x : URLRecord) : Bool :=
   (x.username.val != "") || (x.password.val != "")
 
-/-- Compiled from `url.bs`:L2059 (`#url-opaque-path`). -/
+/-- Compiled from `url.bs`:L2092 (`#url-opaque-path`). -/
 def URLRecord.opaquePath (x : URLRecord) : Bool :=
   (URLPath.isOpaque x.path)
 
-/-- Compiled from `url.bs`:L2062 (`#cannot-have-a-username-password-port`). -/
+/-- Compiled from `url.bs`:L2095 (`#cannot-have-a-username-password-port`). -/
 def cannotHaveUsernamePasswordPort (x : URLRecord) : Bool :=
   ((x.host.isNone) || (x.host == (some (URL.Host.empty)))) || (x.scheme.val == "file")
 
-/-- Compiled from `url.bs`:L2073 (`#windows-drive-letter`). -/
+/-- Compiled from `url.bs`:L2106 (`#windows-drive-letter`). -/
 def isWindowsDriveLetter (s : String) : Bool :=
   (s.toList.length == 2) && ((match (s.toList[0]?) with | some _ch => Infra.isASCIIAlpha _ch | none => false) && (((s.toList[1]?) == (some (':'))) || ((s.toList[1]?) == (some ('|')))))
 
-/-- Compiled from `url.bs`:L2076 (`#normalized-windows-drive-letter`). -/
+/-- Compiled from `url.bs`:L2109 (`#normalized-windows-drive-letter`). -/
 def isNormalizedWindowsDriveLetter (s : String) : Bool :=
   (isWindowsDriveLetter s) && (((s.toList[1]?) == (some (':'))))
 
-/-- Compiled from `url.bs`:L2083 (`#start-with-a-windows-drive-letter`). -/
+/-- Compiled from `url.bs`:L2116 (`#start-with-a-windows-drive-letter`). -/
 def startsWithWindowsDriveLetter (s : String) : Bool :=
   (((Infra.stringLength s) ≥ 2)) && (isWindowsDriveLetter (String.ofList (s.toList.take 2))) && (((Infra.stringLength s) == 2) || (((s.toList[2]?) == '/') || ((s.toList[2]?) == '\\') || ((s.toList[2]?) == '?') || ((s.toList[2]?) == '#')))
 
 def startsWithWindowsDriveLetterList (cs : List Char) : Bool :=
   startsWithWindowsDriveLetter (String.ofList cs)
 
-/-- Compiled from `url.bs`:L2111 (`#shorten-a-urls-path`). -/
+/-- Compiled from `url.bs`:L2144 (`#shorten-a-urls-path`). -/
 def URLRecord.shortenPath (url : URLRecord) (_h_assert_1 : URLRecord.opaquePath url = false) : URLRecord :=
   match _h_sum_1 : url.path with
   | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done))
@@ -705,11 +705,11 @@ theorem URLRecord.shortenPath_preserves_opaquePath (url : URLRecord) (h_assert_1
   unfold URLRecord.shortenPath
   repeat (first | (focus (simp_all +zetaDelta; done)) | (focus (simp_all +zetaDelta [URLRecord.opaquePath]; done)) | (focus split))
 
-/-- Compiled from `url.bs`:L2262 (`#url-code-points`). -/
+/-- Compiled from `url.bs`:L2295 (`#url-code-points`). -/
 def isURLCodePoint (c : Char) : Bool :=
   Infra.isASCIIAlphanumeric c || c == '!' || c == '$' || c == '&' || c == '\'' || c == '(' || c == ')' || c == '*' || c == '+' || c == ',' || c == '-' || c == '.' || c == '/' || c == ':' || c == ';' || c == '=' || c == '?' || c == '@' || c == '_' || c == '~' || (0x00A0 ≤ c.toNat && c.toNat ≤ 0x10FFFD && !(Infra.isSurrogate c) && !(Infra.isNoncharacter c))
 
-/-- Compiled from `url.bs`:L1533 (`#concept-opaque-host-parser`). -/
+/-- Compiled from `url.bs`:L1563 (`#concept-opaque-host-parser`). -/
 def opaqueHostParser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError Host :=
   Bikeshed2Lean.runParseM (do
     if (input.toList.any isForbiddenHostCP) then do
@@ -733,7 +733,7 @@ def opaqueHostParser (input : String) : Bikeshed2Lean.ParseOutcome ValidationErr
         pure ((URL.OpaqueHost.mk output (by simpa using _h_if_1)))
   ) input.toList
 
-/-- Compiled from `url.bs`:L1121 (`#concept-host-parser`). -/
+/-- Compiled from `url.bs`:L1127 (`#concept-host-parser`). -/
 def hostParser (uts : UTS46Oracle) (input : String) (isOpaque : Bool := false) : Bikeshed2Lean.ParseOutcome ValidationError Host :=
   Bikeshed2Lean.runParseM (do
     if (input.startsWith "[") then do
@@ -781,11 +781,11 @@ def hostParser (uts : UTS46Oracle) (input : String) (isOpaque : Bool := false) :
             pure (asciiDomain)
   ) input.toList
 
-/-- Compiled from `url.bs`:L2310 (`#url-units`). -/
+/-- Compiled from `url.bs`:L2343 (`#url-units`). -/
 def isURLUnitsList (excluded : Char → Bool) (cs : List Char) : Bool :=
   Bikeshed2Lean.matchesEscapedUnits isURLCodePoint '%' Infra.isASCIIHexDigit excluded cs
 
-/-- State enum for `basicURLParserFull` (`url.bs`:L2354). -/
+/-- State enum for `basicURLParserFull` (`url.bs`:L2387). -/
 inductive URLParserState where
   | schemeStart
   | scheme
@@ -1761,7 +1761,7 @@ abbrev basicURLParserFullWith_InvBundle (hostFn : UTS46Oracle → String → Boo
   ∀ (base : Option URLRecord) (stateOverride : Option URLParserState) (url : Option URLRecord),
     Bikeshed2Lean.InvWitness (basicURLParserFullWith_initPre base url stateOverride) (basicURLParserFullWith_inv base) (fun _env => URLRecord.Invariant _env.url) (basicURLParserFullWith_dispatch hostFn uts base stateOverride)
 
-/-- State-indexed invariant-carrying driver compiled from `url.bs`:L2354 (`#concept-basic-url-parser`). -/
+/-- State-indexed invariant-carrying driver compiled from `url.bs`:L2387 (`#concept-basic-url-parser`). -/
 def basicURLParserFullWith (hostFn : UTS46Oracle → String → Bool → ParseOutcome ValidationError Host) (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle hostFn uts) (input : String) (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none) (stateOverride : Option URLParserState := none) (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨ stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨ stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨ stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment := by simp) (h_assert_2 : (stateOverride = none) → (url = none) := by simp) (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial) (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial) (h_entry : Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) : Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv :=
   let _preErrs0 : List ValidationError := []
   let _pre_8 :=
@@ -1797,17 +1797,17 @@ def basicURLParserFullWith (hostFn : UTS46Oracle → String → Bool → ParseOu
     { state := state_12, env := { encoding := encoding_13, url := url_6, buffer := buffer_14, atSignSeen := atSignSeen_15, insideBrackets := insideBrackets_16, passwordTokenSeen := passwordTokenSeen_17 }, input := input_11.toList, pointer := 0, errors := _pre_errors_10 }
     (by cases stateOverride with | none => cases url <;> (first | (simp_all +zetaDelta [basicURLParserFullWith_initPre, basicURLParserFullWith_inv, basicURLParserFullWith_stateAssert, URLRecord.Invariant]; done) | (simp_all +zetaDelta [basicURLParserFullWith_initPre, basicURLParserFullWith_inv, basicURLParserFullWith_stateAssert, URLRecord.Invariant, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, URLRecord.isSpecial, isSpecialScheme]; done) | decide) | some _st => cases _st <;> cases url <;> (first | (simp_all +zetaDelta [basicURLParserFullWith_initPre, basicURLParserFullWith_inv, basicURLParserFullWith_stateAssert, URLRecord.Invariant]; done) | (simp_all +zetaDelta [basicURLParserFullWith_initPre, basicURLParserFullWith_inv, basicURLParserFullWith_stateAssert, URLRecord.Invariant, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, URLRecord.isSpecial, isSpecialScheme]; done) | decide))
 
-/-- Compiled from `url.bs`:L3273 (`#set-the-username`). -/
+/-- Compiled from `url.bs`:L3326 (`#set-the-username`). -/
 def setUsername (url : URLRecord) (username : String) : URLRecord :=
   let url_1 := { url with username := (utf8PercentEncodeSpec username PercentEncodeSet.userinfo) }
   url_1
 
-/-- Compiled from `url.bs`:L3280 (`#set-the-password`). -/
+/-- Compiled from `url.bs`:L3333 (`#set-the-password`). -/
 def setPassword (url : URLRecord) (password : String) : URLRecord :=
   let url_1 := { url with password := (utf8PercentEncodeSpec password PercentEncodeSet.userinfo) }
   url_1
 
-/-- Compiled from `url.bs`:L3896 (`#hrefSetter`). -/
+/-- Compiled from `url.bs`:L3954 (`#hrefSetter`). -/
 def setHrefWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (_u0 : URLRecord) (newValue : String) : Except (List ValidationError) (URLRecord × List ValidationError) :=
   let smRes_1 := (basicURLParserFullWith (fun uts input isOpaque => hostParser uts input isOpaque) uts w newValue none Encoding.utf8 none none (Or.inl rfl) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial trivial trivial)
   if !smRes_1.succeeded then
@@ -1817,13 +1817,13 @@ def setHrefWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun u
     let u0_2 := parsedURL
     Except.ok (u0_2, smRes_1.errors)
 
-/-- Compiled from `url.bs`:L3928 (`#protocolSetter`). -/
+/-- Compiled from `url.bs`:L3986 (`#protocolSetter`). -/
 def setProtocolWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   let smRes_1 := (basicURLParserFullWith (fun uts input isOpaque => hostParser uts input isOpaque) uts w (newValue ++ ":") none Encoding.utf8 (some (u0)) (some (URLParserState.schemeStart)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
   let u0_2 := smRes_1.env.url
   (u0_2, smRes_1.errors)
 
-/-- Compiled from `url.bs`:L3940 (`#usernameSetter`). -/
+/-- Compiled from `url.bs`:L3998 (`#usernameSetter`). -/
 def setUsernameAttr (u0 : URLRecord) (newValue : String) : URLRecord :=
   if cannotHaveUsernamePasswordPort u0 then
     u0
@@ -1831,7 +1831,7 @@ def setUsernameAttr (u0 : URLRecord) (newValue : String) : URLRecord :=
     let u0_1 := (setUsername u0 newValue)
     u0_1
 
-/-- Compiled from `url.bs`:L3956 (`#passwordSetter`). -/
+/-- Compiled from `url.bs`:L4014 (`#passwordSetter`). -/
 def setPasswordAttr (u0 : URLRecord) (newValue : String) : URLRecord :=
   if cannotHaveUsernamePasswordPort u0 then
     u0
@@ -1839,7 +1839,7 @@ def setPasswordAttr (u0 : URLRecord) (newValue : String) : URLRecord :=
     let u0_1 := (setPassword u0 newValue)
     u0_1
 
-/-- Compiled from `url.bs`:L3984 (`#hostSetter`). -/
+/-- Compiled from `url.bs`:L4042 (`#hostSetter`). -/
 def setHostWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   if _h_if_1 : (URLRecord.opaquePath u0) then
     (u0, [])
@@ -1848,7 +1848,7 @@ def setHostWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun u
     let u0_3 := smRes_2.env.url
     (u0_3, smRes_2.errors)
 
-/-- Compiled from `url.bs`:L4013 (`#hostnameSetter`). -/
+/-- Compiled from `url.bs`:L4071 (`#hostnameSetter`). -/
 def setHostnameWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   if _h_if_1 : (URLRecord.opaquePath u0) then
     (u0, [])
@@ -1857,7 +1857,7 @@ def setHostnameWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (f
     let u0_3 := smRes_2.env.url
     (u0_3, smRes_2.errors)
 
-/-- Compiled from `url.bs`:L4037 (`#portSetter`). -/
+/-- Compiled from `url.bs`:L4095 (`#portSetter`). -/
 def setPortWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   if cannotHaveUsernamePasswordPort u0 then
     (u0, [])
@@ -1870,7 +1870,7 @@ def setPortWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun u
       let u0_4 := smRes_3.env.url
       (u0_4, smRes_3.errors)
 
-/-- Compiled from `url.bs`:L4058 (`#pathnameSetter`). -/
+/-- Compiled from `url.bs`:L4116 (`#pathnameSetter`). -/
 def setPathnameWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (_hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   if _h_if_1 : (URLRecord.opaquePath u0) then
     (u0, [])
@@ -1880,7 +1880,7 @@ def setPathnameWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (f
     let u0_4 := smRes_3.env.url
     (u0_4, smRes_3.errors)
 
-/-- Compiled from `url.bs`:L4083 (`#searchSetter`). -/
+/-- Compiled from `url.bs`:L4141 (`#searchSetter`). -/
 def setSearchWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (_hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   let url := u0
   if _h_if_1 : ((newValue == "")) then
@@ -1893,7 +1893,7 @@ def setSearchWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun
     let url_5 := smRes_4.env.url
     (url_5, smRes_4.errors)
 
-/-- Compiled from `url.bs`:L4122 (`#hashSetter`). -/
+/-- Compiled from `url.bs`:L4180 (`#hashSetter`). -/
 def setHashWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun uts input isOpaque => hostParser uts input isOpaque) uts) (u0 : URLRecord) (newValue : String) (_hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   if _h_if_1 : ((newValue == "")) then
     let u0_2 := { u0 with fragment := none }
@@ -1905,111 +1905,111 @@ def setHashWith (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle (fun u
     let u0_5 := smRes_4.env.url
     (u0_5, smRes_4.errors)
 
-/-- Compiled from `url.bs`:L1061 (`#valid-domain-string`). -/
+/-- Compiled from `url.bs`:L1067 (`#valid-domain-string`). -/
 def ValidDomainString (uts : UTS46Oracle) (s : String) : Prop :=
   isValidDomain uts s = true
 
-/-- Compiled from `url.bs`:L1064 (`#valid-ipv4-address-string`). -/
+/-- Compiled from `url.bs`:L1070 (`#valid-ipv4-address-string`). -/
 def ValidIPv4AddressString (s : String) : Prop :=
   ∃ parts1 : List String, parts1.length = 4 ∧ (∀ p2 ∈ parts1, Bikeshed2Lean.isShortestRadixInRange 10 0 255 p2 = true) ∧ s = String.ofList (List.intercalate ['.'] (parts1.map String.toList))
 
-/-- Compiled from `url.bs`:L1091 (`#valid-ipv6-piece-string`). -/
+/-- Compiled from `url.bs`:L1097 (`#valid-ipv6-piece-string`). -/
 def ValidIPv6PieceString (s : String) : Prop :=
   Bikeshed2Lean.isShortestRadixInRange 16 0 65535 s = true
 
-/-- Compiled from `url.bs`:L1088 (`#valid-ipv6-pieces-string`). -/
+/-- Compiled from `url.bs`:L1094 (`#valid-ipv6-pieces-string`). -/
 def ValidIPv6PiecesString (measure : Nat) (s : String) : Prop :=
   measure ≥ 1 ∧ ∃ parts3 : List String, parts3.length = measure ∧ (∀ p4 ∈ parts3, ValidIPv6PieceString p4) ∧ s = String.ofList (List.intercalate [':'] (parts3.map String.toList))
 
-/-- Compiled from `url.bs`:L1080 (`#valid-ipv6-pieces-and-ipv4-string`). -/
+/-- Compiled from `url.bs`:L1086 (`#valid-ipv6-pieces-and-ipv4-string`). -/
 def ValidIPv6PiecesAndIPv4String (measure : Nat) (s : String) : Prop :=
   (measure ≥ 3 ∧ ∃ (s5 : String) (s6 : String), ValidIPv6PiecesString (measure - 2) s5 ∧ (ValidIPv4AddressString s6) ∧ s = s5 ++ ":" ++ s6) ∨ (measure = 2 ∧ ValidIPv4AddressString s)
 
-/-- Compiled from `url.bs`:L1068 (`#valid-ipv6-address-string`). -/
+/-- Compiled from `url.bs`:L1074 (`#valid-ipv6-address-string`). -/
 def ValidIPv6AddressString (s : String) : Prop :=
   (ValidIPv6PiecesString 8 s) ∨ (ValidIPv6PiecesAndIPv4String 8 s) ∨ (∃ (pre7 : String) (post8 : String) (n9 : Nat) (n10 : Nat), n9 + n10 ≤ 7 ∧ ((pre7 = "" ∧ n9 = 0) ∨ ValidIPv6PiecesString n9 pre7) ∧ ((post8 = "" ∧ n10 = 0) ∨ (ValidIPv6PiecesString n10 post8) ∨ (ValidIPv6PiecesAndIPv4String n10 post8)) ∧ s = pre7 ++ "::" ++ post8)
 
-/-- Compiled from `url.bs`:L1035 (`#valid-host-string`). -/
+/-- Compiled from `url.bs`:L1041 (`#valid-host-string`). -/
 def ValidHostString (uts : UTS46Oracle) (s : String) : Prop :=
   (ValidDomainString uts s) ∨ (ValidIPv4AddressString s) ∨ (∃ (s11 : String), (ValidIPv6AddressString s11) ∧ s = "[" ++ s11 ++ "]")
 
-/-- Compiled from `url.bs`:L1103 (`#valid-opaque-host-string`). -/
+/-- Compiled from `url.bs`:L1109 (`#valid-opaque-host-string`). -/
 def ValidOpaqueHostString (s : String) : Prop :=
   (isURLUnitsList isForbiddenHostCP s.toList = true ∧ s ≠ "") ∨ (∃ (s12 : String), (ValidIPv6AddressString s12) ∧ s = "[" ++ s12 ++ "]")
 
-/-- Compiled from `url.bs`:L2157 (`#url-scheme-string`). -/
+/-- Compiled from `url.bs`:L2190 (`#url-scheme-string`). -/
 def URLSchemeString (s : String) : Prop :=
   ∃ (s13 : String) (s15 : String), (∃ ch14 : Char, s13 = String.singleton ch14 ∧ (Infra.isASCIIAlpha ch14) = true) ∧ (∀ c ∈ s15.toList, (Infra.isASCIIAlphanumeric c || c == '+' || c == '-' || c == '.') = true) ∧ s = s13 ++ s15
 
-/-- Compiled from `url.bs`:L2201 (`#url-port-string`). -/
+/-- Compiled from `url.bs`:L2234 (`#url-port-string`). -/
 def URLPortString (s : String) : Prop :=
   (s = "") ∨ (Bikeshed2Lean.isRadixInRange 10 0 65535 s = true)
 
-/-- Compiled from `url.bs`:L2247 (`#url-path-segment-string`). -/
+/-- Compiled from `url.bs`:L2280 (`#url-path-segment-string`). -/
 def URLPathSegmentString (s : String) : Prop :=
   ((isURLUnitsList (fun c => c == '/' || c == '?') s.toList = true) ∧ (if _h : Infra.isASCIIString (s) = true then isSingleDotSegment ⟨s, _h⟩ else false) = false ∧ (if _h : Infra.isASCIIString (s) = true then isDoubleDotSegment ⟨s, _h⟩ else false) = false) ∨ ((if _h : Infra.isASCIIString (s) = true then isSingleDotSegment ⟨s, _h⟩ else false) = true) ∨ ((if _h : Infra.isASCIIString (s) = true then isDoubleDotSegment ⟨s, _h⟩ else false) = true)
 
-/-- Compiled from `url.bs`:L2229 (`#path-absolute-url-string`). -/
+/-- Compiled from `url.bs`:L2262 (`#path-absolute-url-string`). -/
 def PathAbsoluteURLString (s : String) : Prop :=
   ∃ (s16 : String), (∃ parts17 : List String, parts17.length ≥ 1 ∧ (∀ p18 ∈ parts17, URLPathSegmentString p18) ∧ s16 = String.ofList (List.intercalate ['/'] (parts17.map String.toList))) ∧ s = "/" ++ s16
 
-/-- Compiled from `url.bs`:L2197 (`#scheme-relative-special-url-string`). -/
+/-- Compiled from `url.bs`:L2230 (`#scheme-relative-special-url-string`). -/
 def SchemeRelativeSpecialURLString (uts : UTS46Oracle) (s : String) : Prop :=
   ∃ (s19 : String) (s20 : String) (s22 : String), (ValidHostString uts s19) ∧ (s20 = "" ∨ (∃ (s21 : String), (URLPortString s21) ∧ s20 = ":" ++ s21)) ∧ (s22 = "" ∨ (PathAbsoluteURLString s22)) ∧ s = "//" ++ s19 ++ s20 ++ s22
 
-/-- Compiled from `url.bs`:L2213 (`#opaque-host-and-port-string`). -/
+/-- Compiled from `url.bs`:L2246 (`#opaque-host-and-port-string`). -/
 def OpaqueHostAndPortString (s : String) : Prop :=
   (s = "") ∨ (∃ (s23 : String) (s24 : String), (ValidOpaqueHostString s23) ∧ (s24 = "" ∨ (∃ (s25 : String), (URLPortString s25) ∧ s24 = ":" ++ s25)) ∧ s = s23 ++ s24)
 
-/-- Compiled from `url.bs`:L2209 (`#scheme-relative-url-string`). -/
+/-- Compiled from `url.bs`:L2242 (`#scheme-relative-url-string`). -/
 def SchemeRelativeURLString (s : String) : Prop :=
   ∃ (s26 : String) (s27 : String), (OpaqueHostAndPortString s26) ∧ (s27 = "" ∨ (PathAbsoluteURLString s27)) ∧ s = "//" ++ s26 ++ s27
 
-/-- Compiled from `url.bs`:L2232 (`#path-absolute-non-authority-url-string`). -/
+/-- Compiled from `url.bs`:L2265 (`#path-absolute-non-authority-url-string`). -/
 def PathAbsoluteNonAuthorityURLString (s : String) : Prop :=
   (PathAbsoluteURLString s) ∧ s.startsWith "//" = false
 
-/-- Compiled from `url.bs`:L2244 (`#opaque-path-url-string`). -/
+/-- Compiled from `url.bs`:L2277 (`#opaque-path-url-string`). -/
 def OpaquePathURLString (s : String) : Prop :=
   (isURLUnitsList (fun c => c == '?') s.toList = true) ∧ s.toList.head? ≠ some '/'
 
-/-- Compiled from `url.bs`:L2221 (`#scheme-relative-file-url-string`). -/
+/-- Compiled from `url.bs`:L2254 (`#scheme-relative-file-url-string`). -/
 def SchemeRelativeFileURLString (uts : UTS46Oracle) (s : String) : Prop :=
   ∃ (s28 : String), (s28 = "" ∨ ((∃ (s29 : String) (s30 : String), (ValidHostString uts s29) ∧ (s30 = "" ∨ (PathAbsoluteURLString s30)) ∧ s28 = s29 ++ s30) ∨ (PathAbsoluteURLString s28))) ∧ s = "//" ++ s28
 
-/-- Compiled from `url.bs`:L2257 (`#url-query-string`). -/
+/-- Compiled from `url.bs`:L2290 (`#url-query-string`). -/
 def URLQueryString (s : String) : Prop :=
   isURLUnitsList (fun _ => false) s.toList = true
 
-/-- Compiled from `url.bs`:L2142 (`#absolute-url-string`). -/
+/-- Compiled from `url.bs`:L2175 (`#absolute-url-string`). -/
 def AbsoluteURLString (uts : UTS46Oracle) (s : String) : Prop :=
   ∃ (s31 : String) (s38 : String), ((∃ (s32 : String) (s33 : String), (URLSchemeString s32 ∧ (if _h : Infra.isASCIIString ((Infra.asciiLowercase s32)) = true then isSpecialScheme ⟨(Infra.asciiLowercase s32), _h⟩ else false) = true ∧ Infra.isASCIICaseInsensitive s32 "file" = false) ∧ (SchemeRelativeSpecialURLString uts s33) ∧ s31 = s32 ++ ":" ++ s33) ∨ (∃ (s34 : String) (s35 : String), (URLSchemeString s34 ∧ (if _h : Infra.isASCIIString ((Infra.asciiLowercase s34)) = true then isSpecialScheme ⟨(Infra.asciiLowercase s34), _h⟩ else false) = false) ∧ ((SchemeRelativeURLString s35) ∨ (PathAbsoluteNonAuthorityURLString s35) ∨ (OpaquePathURLString s35)) ∧ s31 = s34 ++ ":" ++ s35) ∨ (∃ (s36 : String) (s37 : String), (URLSchemeString s36 ∧ Infra.isASCIICaseInsensitive s36 "file" = true) ∧ (SchemeRelativeFileURLString uts s37) ∧ s31 = s36 ++ ":" ++ s37)) ∧ (s38 = "" ∨ (∃ (s39 : String), (URLQueryString s39) ∧ s38 = "?" ++ s39)) ∧ s = s31 ++ s38
 
-/-- Compiled from `url.bs`:L2259 (`#url-fragment-string`). -/
+/-- Compiled from `url.bs`:L2292 (`#url-fragment-string`). -/
 def URLFragmentString (s : String) : Prop :=
   isURLUnitsList (fun _ => false) s.toList = true
 
-/-- Compiled from `url.bs`:L2139 (`#absolute-url-with-fragment-string`). -/
+/-- Compiled from `url.bs`:L2172 (`#absolute-url-with-fragment-string`). -/
 def AbsoluteURLWithFragmentString (uts : UTS46Oracle) (s : String) : Prop :=
   ∃ (s40 : String) (s41 : String), (AbsoluteURLString uts s40) ∧ (s41 = "" ∨ (∃ (s42 : String), (URLFragmentString s42) ∧ s41 = "#" ++ s42)) ∧ s = s40 ++ s41
 
-/-- Compiled from `url.bs`:L2235 (`#path-relative-url-string`). -/
+/-- Compiled from `url.bs`:L2268 (`#path-relative-url-string`). -/
 def PathRelativeURLString (s : String) : Prop :=
   (∃ parts43 : List String, parts43.length ≥ 1 ∧ (∀ p44 ∈ parts43, URLPathSegmentString p44) ∧ s = String.ofList (List.intercalate ['/'] (parts43.map String.toList))) ∧ s.startsWith "/" = false
 
-/-- Compiled from `url.bs`:L2240 (`#path-relative-scheme-less-url-string`). -/
+/-- Compiled from `url.bs`:L2273 (`#path-relative-scheme-less-url-string`). -/
 def PathRelativeSchemeLessURLString (s : String) : Prop :=
   (PathRelativeURLString s) ∧ ¬(∃ (pre45 : String) (post46 : String), (∃ (s47 : String), (URLSchemeString s47) ∧ pre45 = s47 ++ ":") ∧ s = pre45 ++ post46)
 
-/-- Compiled from `url.bs`:L2174 (`#relative-url-string`). -/
+/-- Compiled from `url.bs`:L2207 (`#relative-url-string`). -/
 def RelativeURLString (uts : UTS46Oracle) (base : Option URLRecord) (s : String) : Prop :=
   ∃ (s48 : String) (s49 : String), ((PathAbsoluteNonAuthorityURLString s48) ∨ (PathRelativeSchemeLessURLString s48) ∨ ((∃ bv, base = some bv ∧ (isSpecialScheme bv.scheme = true ∧ bv.scheme.val ≠ "file") ∧ (SchemeRelativeSpecialURLString uts s48))) ∨ ((∃ bv, base = some bv ∧ (bv.scheme.val = "file") ∧ (SchemeRelativeFileURLString uts s48))) ∨ ((∃ bv, base = some bv ∧ (¬(isSpecialScheme bv.scheme = true ∧ bv.scheme.val ≠ "file") ∧ ¬(bv.scheme.val = "file")) ∧ (SchemeRelativeURLString s48)))) ∧ (s49 = "" ∨ (∃ (s50 : String), (URLQueryString s50) ∧ s49 = "?" ++ s50)) ∧ s = s48 ++ s49
 
-/-- Compiled from `url.bs`:L2164 (`#relative-url-with-fragment-string`). -/
+/-- Compiled from `url.bs`:L2197 (`#relative-url-with-fragment-string`). -/
 def RelativeURLWithFragmentString (uts : UTS46Oracle) (base : Option URLRecord) (s : String) : Prop :=
   base.isSome = true ∧ (((∃ bv, base = some bv ∧ (URLRecord.opaquePath bv = true) ∧ (∃ (s51 : String), (URLFragmentString s51) ∧ s = "#" ++ s51))) ∨ ((∃ bv, base = some bv ∧ (URLRecord.opaquePath bv = false) ∧ (∃ (s52 : String) (s53 : String), (RelativeURLString uts base s52) ∧ (s53 = "" ∨ (∃ (s54 : String), (URLFragmentString s54) ∧ s53 = "#" ++ s54)) ∧ s = s52 ++ s53))))
 
-/-- Compiled from `url.bs`:L2131 (`#valid-url-string`). -/
+/-- Compiled from `url.bs`:L2164 (`#valid-url-string`). -/
 def ValidURLString (uts : UTS46Oracle) (base : Option URLRecord) (s : String) : Prop :=
   (AbsoluteURLWithFragmentString uts s) ∨ (base.isSome = true ∧ (RelativeURLWithFragmentString uts base s))
 
