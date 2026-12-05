@@ -66,10 +66,10 @@ wpt:
 	$(PYTHON) $(WPT_SCRIPT) --cli lean/.lake/build/bin/url_cli --name bikeshed2lean-url
 
 verify-proof: check-generated
-	$(LAKE) --dir lean build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (URL/|URL\.lean|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
+	$(LAKE) --dir lean build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (UTS46/|UTS46\.lean|UTS46Tests\.lean|URL/|URL\.lean|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
 	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
 	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean 2>&1 | tee /tmp/url-examples.log && ! grep -E 'URL/Proofs/Examples\.lean:[0-9]+:[0-9]+: warning:' /tmp/url-examples.log && rm -f /tmp/url-examples.log
-	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/URL/ lean/URL.lean lean/Main.lean lean/VerifyAxioms.lean
+	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/UTS46/Tables.lean lean/UTS46/Spec.lean lean/UTS46/Proofs/ lean/UTS46/Solution.lean lean/UTS46.lean lean/UTS46Tests.lean lean/URL/ lean/URL.lean lean/Main.lean lean/VerifyAxioms.lean
 	$(MAKE) html
 	$(MAKE) wpt
 

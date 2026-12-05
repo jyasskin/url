@@ -6,7 +6,7 @@ public import URL.Proofs.Invariants
 # URL Grammar ↔ Basic URL Parser Equivalence (`url/url.bs:2074-3148`)
 
 Proves:
-1. `ValidURLDerivation.unambiguous`: canonical uniqueness of `ValidURLDerivation uts.toUTS46Oracle base`
+1. `ValidURLDerivation.unambiguous`: canonical uniqueness of `ValidURLDerivation base`
    for any `renderURLGrammar` string (`d₁.render = d₂.render → d₁ = d₂`).
 2. `phasedParser_patched_sound` & `phasedParser_patched_complete`: bidirectional soundness,
    completeness, and component alignment between `phasedParser_patched` and
@@ -456,7 +456,7 @@ private theorem isURLHostDelimiter_false_props {c : Char} (hd : isURLHostDelimit
     exact ⟨hc0_ctrl, fun he => hsp (Char.toNat_inj.mp he)⟩
   exact ⟨hc0, hsl, hbs, hq, hha, hat, hcol, hlb, hrb⟩
 
-private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS46Oracle) :
+private theorem validHost_props (h : ValidHostDerivation) :
     renderHost h ≠ "" ∧
     ¬ isWindowsDriveLetter (renderHost h) ∧
     (∀ c ∈ (renderHost h).toList,
@@ -464,12 +464,12 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
     ((¬ ∃ ps, h = .ipv6 ps) → ∀ c ∈ (renderHost h).toList, c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']') := by
   cases h with
   | domain dom =>
-      have hdelim := uts.strict_no_delimiters dom.raw dom.ascii dom.strictValid
+      have hdelim := domainParserToASCII_strict_no_delimiters dom.raw dom.ascii dom.strictValid
       have hne : dom.raw ≠ "" := by
         intro he
         have hst := dom.strictValid
         rw [he] at hst
-        have hlow := uts.strict_ascii_eq_lower "" dom.ascii (by decide) hst
+        have hlow := domainParserToASCII_strict_ascii_eq_lower "" dom.ascii (by decide) hst
         have hval := dom.ascii.nonEmpty
         simp [Infra.asciiLowercase] at hlow
         exact hval hlow
@@ -499,8 +499,8 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
                       have hasc : isASCIIString dom.raw = true := by
                         simp [isASCIIString, Infra.isASCIIString, hcs, hasc1,
                           show Infra.isASCIICodePoint '|' = true from by decide]
-                      have hlow := uts.strict_ascii_eq_lower dom.raw dom.ascii hasc dom.strictValid
-                      have hfb := uts.strict_valid dom.raw dom.ascii dom.strictValid
+                      have hlow := domainParserToASCII_strict_ascii_eq_lower dom.raw dom.ascii hasc dom.strictValid
+                      have hfb := domainParserToASCII_strict_valid dom.raw dom.ascii dom.strictValid
                       have hmem : '|' ∈ dom.ascii.val.val.toList := by
                         rw [hlow, Infra.asciiLowercase,
                           Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string, hcs]
@@ -523,8 +523,8 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
         intro hwd
         have hno_pipe : '|' ∉ v4.render.toList := by
           intro hm
-          rcases uts.strict_ipv4 v4.render v4.isValidIPv4String with ⟨r4, hst, hr4⟩
-          have hfb := uts.strict_valid _ _ hst '|' (by rw [hr4]; exact hm)
+          rcases domainParserToASCII_strict_ipv4 v4.render v4.isValidIPv4String with ⟨r4, hst, hr4⟩
+          have hfb := domainParserToASCII_strict_valid _ _ hst '|' (by rw [hr4]; exact hm)
           cases hfb
         have hlen4 : (splitOnChar '.' v4.render.toList).length = 4 := by
           have hs := v4.split_render
@@ -558,14 +558,14 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
           isC0OrSpace c = false ∧ c ≠ '/' ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' ∧ c ≠ '@' ∧
           c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']' := by
         intro c hc
-        rcases uts.strict_ipv4 v4.render v4.isValidIPv4String with ⟨r4, hst, _⟩
-        exact isURLHostDelimiter_false_props (uts.strict_no_delimiters _ _ hst c hc)
+        rcases domainParserToASCII_strict_ipv4 v4.render v4.isValidIPv4String with ⟨r4, hst, _⟩
+        exact isURLHostDelimiter_false_props (domainParserToASCII_strict_no_delimiters _ _ hst c hc)
       refine ⟨hne, hnwd, fun c hc => ⟨(hchars c hc).1, (hchars c hc).2.1, (hchars c hc).2.2.1,
         (hchars c hc).2.2.2.1, (hchars c hc).2.2.2.2.1, (hchars c hc).2.2.2.2.2.1⟩,
         fun _ c hc => ⟨(hchars c hc).2.2.2.2.2.2.1, (hchars c hc).2.2.2.2.2.2.2.1,
           (hchars c hc).2.2.2.2.2.2.2.2⟩⟩
   | ipv6 v6 =>
-      have hne : renderHost (.ipv6 v6 : ValidHostDerivation uts.toUTS46Oracle) ≠ "" := by
+      have hne : renderHost (.ipv6 v6 : ValidHostDerivation) ≠ "" := by
         simp only [renderHost]
         intro he
         have := congrArg String.toList he
@@ -756,7 +756,7 @@ private theorem splitHostPort_ipv6 (v6 : ValidIPv6Derivation) (p? : Option Valid
   | none => simp [splitHostPort_nil]
   | some p => simp [splitHostPort_false_colon]
 
-private theorem splitHostPort_validHost {uts : UTS46} (h : ValidHostDerivation uts.toUTS46Oracle)
+private theorem splitHostPort_validHost (h : ValidHostDerivation)
     (p? : Option ValidURLPort) :
     splitHostPort false ((renderHost h).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) =
       ((renderHost h).toList, p?.map (·.raw.toList)) := by
@@ -769,7 +769,7 @@ private theorem splitHostPort_validHost {uts : UTS46} (h : ValidHostDerivation u
       | none => simpa using splitHostPort_none_of_no_colon false _ hno
       | some p => simpa using splitHostPort_colon_of_no_colon _ p.raw.toList hno
   | ipv4 v4 =>
-      have hno := (validHost_props (.ipv4 v4 : ValidHostDerivation uts.toUTS46Oracle)).2.2.2 (by rintro ⟨ps, he⟩; cases he)
+      have hno := (validHost_props (.ipv4 v4 : ValidHostDerivation)).2.2.2 (by rintro ⟨ps, he⟩; cases he)
       cases p? with
       | none => simpa using splitHostPort_none_of_no_colon false _ hno
       | some p => simpa using splitHostPort_colon_of_no_colon _ p.raw.toList hno
@@ -787,8 +787,8 @@ private theorem splitHostPort_validOpaqueHost (oh : ValidOpaqueHostDerivation)
       | none => simpa using splitHostPort_none_of_no_colon false _ hno
       | some p => simpa using splitHostPort_colon_of_no_colon _ p.raw.toList hno
 
-private theorem validURLDerivation_no_c0OrSpace {uts : UTS46} {base : Option URLRecord}
-    (d : ValidURLDerivation uts.toUTS46Oracle base) :
+private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
+    (d : ValidURLDerivation base) :
     ∀ c ∈ (renderURLGrammar d).toList, isC0OrSpace c = false := by
   have hq : ∀ (q? : Option ValidURLQuery) c,
       c ∈ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "").toList → isC0OrSpace c = false := by
@@ -829,7 +829,7 @@ private theorem validURLDerivation_no_c0OrSpace {uts : UTS46} {base : Option URL
     cases pa? with
     | none => simp at hc
     | some pa => exact ((validPathAbsolute_chars pa).2 c hc).1
-  have hsrs : ∀ (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) c, c ∈ sr.render.toList → isC0OrSpace c = false := by
+  have hsrs : ∀ (sr : ValidSchemeRelativeSpecial) c, c ∈ sr.render.toList → isC0OrSpace c = false := by
     intro sr c hc
     simp only [ValidSchemeRelativeSpecial.render, String.toList_append, List.mem_append] at hc
     rcases hc with ((hsl | hh) | hpo) | hpa_c
@@ -838,7 +838,7 @@ private theorem validURLDerivation_no_c0OrSpace {uts : UTS46} {base : Option URL
     · exact ((validHost_props sr.host).2.2.1 c hh).1
     · exact hp sr.port? c hpo
     · exact hpa sr.path? c hpa_c
-  have hsrf : ∀ (sr : ValidSchemeRelativeFile uts.toUTS46Oracle) c, c ∈ sr.render.toList → isC0OrSpace c = false := by
+  have hsrf : ∀ (sr : ValidSchemeRelativeFile) c, c ∈ sr.render.toList → isC0OrSpace c = false := by
     intro sr c hc
     simp only [ValidSchemeRelativeFile.render, String.toList_append, List.mem_append] at hc
     rcases hc with hsl | hbody
@@ -926,8 +926,8 @@ private theorem validURLDerivation_no_c0OrSpace {uts : UTS46} {base : Option URL
           · exact hq q? c hqc
           · exact hf f? c hfc
 
-private theorem preprocessInputList_eq_self_of_valid {uts : UTS46} {base : Option URLRecord}
-    (d : ValidURLDerivation uts.toUTS46Oracle base) :
+private theorem preprocessInputList_eq_self_of_valid {base : Option URLRecord}
+    (d : ValidURLDerivation base) :
     preprocessInputList (renderURLGrammar d).toList = ((renderURLGrammar d).toList, []) := by
   have herr : (preprocessInputList (renderURLGrammar d).toList).2 = [] := by
     rw [preprocessInputList_errors_nil_iff]
@@ -1253,8 +1253,7 @@ private theorem split_slash_host_port_path {h₁ h₂ : List Char} {p₁? p₂? 
     cases p₁? <;> cases p₂? <;> simp at hpeq ⊢ <;> exact hpeq
   exact ⟨hh, validPathAbsolute_opt_injective hps⟩
 
-private theorem validSchemeRelativeSpecial_render_injective {uts : UTS46}
-    {d₁ d₂ : ValidSchemeRelativeSpecial uts.toUTS46Oracle} (h : d₁.render = d₂.render) : d₁ = d₂ := by
+private theorem validSchemeRelativeSpecial_render_injective {d₁ d₂ : ValidSchemeRelativeSpecial} (h : d₁.render = d₂.render) : d₁ = d₂ := by
   have hlist : ((renderHost d₁.host).toList ++ (d₁.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
       (d₁.path?.map (·.render.toList) |>.getD []) =
       ((renderHost d₂.host).toList ++ (d₂.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
@@ -1271,7 +1270,7 @@ private theorem validSchemeRelativeSpecial_render_injective {uts : UTS46}
         (x?.map (·.render) |>.getD "").toList = (x?.map (·.render.toList) |>.getD []) := by
       intro x?; cases x? <;> simp
     simpa [h1, h2, List.append_assoc] using hc
-  have hnoslash : ∀ (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) c,
+  have hnoslash : ∀ (sr : ValidSchemeRelativeSpecial) c,
       c ∈ (renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) → c ≠ '/' := by
     intro sr c hc
     rcases List.mem_append.mp hc with hh | hp
@@ -1288,7 +1287,7 @@ private theorem validSchemeRelativeSpecial_render_injective {uts : UTS46}
   have hsp2 := splitHostPort_validHost d₂.host d₂.port?
   rw [hhp, hsp2] at hsp1
   have hf := Prod.mk.inj hsp1
-  have hhost := hostGrammar_unique uts (string_ext_list hf.1.symm)
+  have hhost := hostGrammar_unique (string_ext_list hf.1.symm)
   have hport : d₁.port? = d₂.port? := by
     have h2 := hf.2
     cases p1 : d₁.port? <;> cases p2 : d₂.port? <;> simp [p1, p2] at h2 ⊢
@@ -1371,13 +1370,12 @@ private theorem validSchemeRelative_render_injective {d₁ d₂ : ValidSchemeRel
   have hau' := validOpaqueHostAndPort_render_injective (string_ext_list hau)
   cases d₁; cases d₂; simp only at hau' hpa; subst hau'; subst hpa; rfl
 
-private theorem validSchemeRelativeFile_render_injective {uts : UTS46}
-    {d₁ d₂ : ValidSchemeRelativeFile uts.toUTS46Oracle} (h : d₁.render = d₂.render) : d₁ = d₂ := by
+private theorem validSchemeRelativeFile_render_injective {d₁ d₂ : ValidSchemeRelativeFile} (h : d₁.render = d₂.render) : d₁ = d₂ := by
   have hc := congrArg String.toList h
   simp only [ValidSchemeRelativeFile.render, String.toList_append,
     show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append,
     List.cons.injEq, true_and] at hc
-  have host_head_ne_slash : ∀ (hv : ValidHostDerivation uts.toUTS46Oracle),
+  have host_head_ne_slash : ∀ (hv : ValidHostDerivation),
       (renderHost hv).toList ≠ [] ∧ (renderHost hv).toList.head? ≠ some '/' := by
     intro hv
     have hp := validHost_props hv
@@ -1448,7 +1446,7 @@ private theorem validSchemeRelativeFile_render_injective {uts : UTS46}
           rcases split_slash_host_port_path
             (fun c hm => ((validHost_props hv1).2.2.1 c hm).2.1)
             (fun c hm => ((validHost_props hv2).2.2.1 c hm).2.1) hc with ⟨hh, hp⟩
-          have hh' := hostGrammar_unique uts (string_ext_list hh)
+          have hh' := hostGrammar_unique (string_ext_list hh)
           cases d₁; cases d₂; simp_all
 
 private theorem validNonSpecialBody_render_injective {b₁ b₂ : ValidNonSpecialBody}
@@ -1547,7 +1545,7 @@ private theorem split_frag_body {b₁ b₂ : List Char} {f₁? f₂? : Option Va
     exact validURLUnits_renderList_injective hrem
   exact ⟨hb, hfr⟩
 
-private theorem validAbsoluteURL_no_hash {uts : UTS46} (abs : ValidAbsoluteURL uts.toUTS46Oracle) :
+private theorem validAbsoluteURL_no_hash (abs : ValidAbsoluteURL) :
     ∀ c ∈ abs.render.toList, c ≠ '#' := by
   intro c hc
   have hno_q : ∀ (q? : Option ValidURLQuery),
@@ -1637,8 +1635,8 @@ private theorem validAbsoluteURL_no_hash {uts : UTS46} (abs : ValidAbsoluteURL u
         | opaquePath op => exact ((validOpaquePath_chars op).1 c hbd).2.2.2.1
       · exact hno_q q? hqc
 
-private theorem validRelativeBody_no_hash_q {uts : UTS46} {base : Option URLRecord}
-    (body : ValidRelativeBody uts.toUTS46Oracle base) :
+private theorem validRelativeBody_no_hash_q {base : Option URLRecord}
+    (body : ValidRelativeBody base) :
     ∀ c ∈ body.render.toList, c ≠ '?' ∧ c ≠ '#' := by
   have hno_p : ∀ (p? : Option ValidURLPort) c,
       c ∈ (p?.map (fun p : ValidURLPort => ":" ++ p.raw) |>.getD "").toList → c ≠ '?' ∧ c ≠ '#' := by
@@ -1714,29 +1712,28 @@ private theorem validRelativeBody_no_hash_q {uts : UTS46} {base : Option URLReco
             · exact hno_p p? c hpo
       · exact hno_pa sr.path? c hpa
 
-private def absScheme {uts : UTS46} : ValidAbsoluteURL uts.toUTS46Oracle → ValidURLScheme
+private def absScheme : ValidAbsoluteURL → ValidURLScheme
   | .special s .. => s
   | .file s .. => s
   | .nonSpecial s .. => s
 
-private def absBodyRender {uts : UTS46} : ValidAbsoluteURL uts.toUTS46Oracle → String
+private def absBodyRender : ValidAbsoluteURL → String
   | .special _ _ b _ => b.render
   | .file _ _ b _ => b.render
   | .nonSpecial _ _ b _ => b.render
 
-private def absQuery? {uts : UTS46} : ValidAbsoluteURL uts.toUTS46Oracle → Option ValidURLQuery
+private def absQuery? : ValidAbsoluteURL → Option ValidURLQuery
   | .special _ _ _ q? => q?
   | .file _ _ _ q? => q?
   | .nonSpecial _ _ _ q? => q?
 
-private theorem validAbsoluteURL_render_eq {uts : UTS46} (a : ValidAbsoluteURL uts.toUTS46Oracle) :
+private theorem validAbsoluteURL_render_eq (a : ValidAbsoluteURL) :
     a.render = (absScheme a).raw ++ ":" ++ absBodyRender a ++
       ((absQuery? a).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") := by
   cases a <;> rfl
 
-private theorem validAbsoluteURL_render_injective {uts : UTS46}
-    {a₁ a₂ : ValidAbsoluteURL uts.toUTS46Oracle} (h : a₁.render = a₂.render) : a₁ = a₂ := by
-  have scheme_split : ∀ (a : ValidAbsoluteURL uts.toUTS46Oracle),
+private theorem validAbsoluteURL_render_injective {a₁ a₂ : ValidAbsoluteURL} (h : a₁.render = a₂.render) : a₁ = a₂ := by
+  have scheme_split : ∀ (a : ValidAbsoluteURL),
       splitFirstChar (· == ':') a.render.toList =
         ((absScheme a).raw.toList, some (':',
           (absBodyRender a ++ ((absQuery? a).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "")).toList)) := by
@@ -1755,7 +1752,7 @@ private theorem validAbsoluteURL_render_injective {uts : UTS46}
   have htail : absBodyRender a₁ ++ ((absQuery? a₁).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") =
       absBodyRender a₂ ++ ((absQuery? a₂).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") :=
     string_ext_list (Prod.mk.inj (Option.some.inj (Prod.mk.inj hs1).2)).2.symm
-  have hbody_no_q : ∀ (a : ValidAbsoluteURL uts.toUTS46Oracle) c, c ∈ (absBodyRender a).toList → c ≠ '?' := by
+  have hbody_no_q : ∀ (a : ValidAbsoluteURL) c, c ∈ (absBodyRender a).toList → c ≠ '?' := by
     intro a c hc
     cases a with
     | special _ _ b _ =>
@@ -1878,8 +1875,8 @@ private theorem validAbsoluteURL_render_injective {uts : UTS46}
           have hb := validNonSpecialBody_render_injective hbody
           subst hs; subst hb; subst hq_eq; rfl
 
-private theorem validRelativeBody_render_injective {uts : UTS46} {base : Option URLRecord}
-    {b₁ b₂ : ValidRelativeBody uts.toUTS46Oracle base} (h : b₁.render = b₂.render) : b₁ = b₂ := by
+private theorem validRelativeBody_render_injective {base : Option URLRecord}
+    {b₁ b₂ : ValidRelativeBody base} (h : b₁.render = b₂.render) : b₁ = b₂ := by
   have hc := congrArg String.toList h
   have pa_not_ds : ∀ (pa : ValidPathAbsoluteNonAuthority), ¬ ∃ r, pa.render.toList = '/' :: '/' :: r := by
     rintro pa ⟨r, hr⟩
@@ -2034,8 +2031,7 @@ private theorem validRelativeBody_render_injective {uts : UTS46} {base : Option 
           have hsr := validSchemeRelative_render_injective h
           subst hsr; rfl
 
-private theorem validRelativeURLWithFragment_render_injective {req : Bool} {uts : UTS46}
-    {base : Option URLRecord} {r₁ r₂ : ValidRelativeURLWithFragment req uts.toUTS46Oracle base}
+private theorem validRelativeURLWithFragment_render_injective {req : Bool} {base : Option URLRecord} {r₁ r₂ : ValidRelativeURLWithFragment req base}
     (h : r₁.render = r₂.render) : r₁ = r₂ := by
   have hq_toList : ∀ (q? : Option ValidURLQuery),
       (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "").toList =
@@ -2047,7 +2043,7 @@ private theorem validRelativeURLWithFragment_render_injective {req : Bool} {uts 
       (f?.map (fun f : ValidURLFragment => '#' :: f.renderList) |>.getD []) := by
     intro f?; cases f? <;> simp [String.toList_append, show ("#" : String).toList = ['#'] from rfl,
       ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits]
-  have bq_no_hash : ∀ (body : ValidRelativeBody uts.toUTS46Oracle base) (q? : Option ValidURLQuery) c,
+  have bq_no_hash : ∀ (body : ValidRelativeBody base) (q? : Option ValidURLQuery) c,
       c ∈ (body.render ++ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "")).toList → c ≠ '#' := by
     intro body q? c hc
     simp only [String.toList_append, List.mem_append] at hc
@@ -2102,8 +2098,7 @@ private theorem validRelativeURLWithFragment_render_injective {req : Bool} {uts 
           have hb := validRelativeBody_render_injective (string_ext_list hbd)
           subst hb; subst hq_eq; subst hf_eq; rfl
 
-private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} {uts : UTS46}
-    {base : Option URLRecord} (rel : ValidRelativeURLWithFragment req uts.toUTS46Oracle base) :
+private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} {base : Option URLRecord} (rel : ValidRelativeURLWithFragment req base) :
     scanSchemePrefixList rel.render.toList = none := by
   have qf_suf : ∀ (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       ((q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
@@ -2159,9 +2154,8 @@ private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} 
             show ("//" : String).toList = ['/', '/'] from rfl, scanSchemePrefixList,
             show isASCIIAlpha '/' = false from by decide]
 
-private theorem validAbsoluteURL_scanSchemePrefix_some {uts : UTS46}
-    (abs : ValidAbsoluteURL uts.toUTS46Oracle) (f? : Option ValidURLFragment) :
-    scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation uts.toUTS46Oracle none)).toList =
+private theorem validAbsoluteURL_scanSchemePrefix_some (abs : ValidAbsoluteURL) (f? : Option ValidURLFragment) :
+    scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation none)).toList =
       some ((absScheme abs).lower,
         (absBodyRender abs ++ ((absQuery? abs).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
           (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList) := by
@@ -2184,8 +2178,8 @@ private theorem validAbsoluteURL_scanSchemePrefix_some {uts : UTS46}
 
 /-- **Unambiguity (`#url-writing`)**: Any two patched URL grammar derivations with equal
     rendered strings are identical. -/
-theorem ValidURLDerivation.unambiguous {uts : UTS46} {base : Option URLRecord}
-    {d₁ d₂ : ValidURLDerivation uts.toUTS46Oracle base}
+theorem ValidURLDerivation.unambiguous {base : Option URLRecord}
+    {d₁ d₂ : ValidURLDerivation base}
     (h : renderURLGrammar d₁ = renderURLGrammar d₂) : d₁ = d₂ := by
   have hf_toList : ∀ (f? : Option ValidURLFragment),
       (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "").toList =
@@ -2205,10 +2199,10 @@ theorem ValidURLDerivation.unambiguous {uts : UTS46} {base : Option URLRecord}
           exfalso
           have h1 := validAbsoluteURL_scanSchemePrefix_some a1 f1?
           have h2 := validRelativeURLWithFragment_scanSchemePrefix_none rel2
-          have hrend : (renderURLGrammar (.absolute a1 f1? : ValidURLDerivation uts.toUTS46Oracle none)).toList =
-              (renderURLGrammar (.relative rel2 : ValidURLDerivation uts.toUTS46Oracle base)).toList := by
+          have hrend : (renderURLGrammar (.absolute a1 f1? : ValidURLDerivation none)).toList =
+              (renderURLGrammar (.relative rel2 : ValidURLDerivation base)).toList := by
             simpa [renderURLGrammar] using congrArg String.toList h
-          rw [hrend, show (renderURLGrammar (.relative rel2 : ValidURLDerivation uts.toUTS46Oracle base)) = rel2.render from rfl,
+          rw [hrend, show (renderURLGrammar (.relative rel2 : ValidURLDerivation base)) = rel2.render from rfl,
             h2] at h1
           cases h1
   | relative rel1 =>
@@ -2217,10 +2211,10 @@ theorem ValidURLDerivation.unambiguous {uts : UTS46} {base : Option URLRecord}
           exfalso
           have h1 := validRelativeURLWithFragment_scanSchemePrefix_none rel1
           have h2 := validAbsoluteURL_scanSchemePrefix_some a2 f2?
-          have hrend : (renderURLGrammar (.relative rel1 : ValidURLDerivation uts.toUTS46Oracle base)).toList =
-              (renderURLGrammar (.absolute a2 f2? : ValidURLDerivation uts.toUTS46Oracle none)).toList := by
+          have hrend : (renderURLGrammar (.relative rel1 : ValidURLDerivation base)).toList =
+              (renderURLGrammar (.absolute a2 f2? : ValidURLDerivation none)).toList := by
             simpa [renderURLGrammar] using congrArg String.toList h
-          rw [← hrend, show (renderURLGrammar (.relative rel1 : ValidURLDerivation uts.toUTS46Oracle base)) = rel1.render from rfl,
+          rw [← hrend, show (renderURLGrammar (.relative rel1 : ValidURLDerivation base)) = rel1.render from rfl,
             h1] at h2
           cases h2
       | relative rel2 =>
@@ -2365,10 +2359,10 @@ private theorem phasePort_errors_prefix (enc : QueryEncoder) (url : URLRecord)
       · exact phasePathStart_errors_prefix enc _ errs afterAuth
   · exact ⟨[.portInvalid], rfl⟩
 
-private theorem phaseHostPort_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseHostPort_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (hostPort afterAuth : List Char) :
-    ∃ tail, (phaseHostPort hostFn uts enc url errs hostPort afterAuth).errors = errs ++ tail := by
+    ∃ tail, (phaseHostPort hostFn enc url errs hostPort afterAuth).errors = errs ++ tail := by
   unfold phaseHostPort
   split
   · split
@@ -2376,46 +2370,46 @@ private theorem phaseHostPort_errors_prefix (hostFn : UTS46Oracle → String →
     · dsimp only
       split
       · exact ⟨_, rfl⟩
-      · rcases phasePort_errors_prefix enc _ (errs ++ (hostFn uts _ (!url.isSpecial)).errors) _ afterAuth with ⟨t, ht⟩
-        exact ⟨(hostFn uts _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
+      · rcases phasePort_errors_prefix enc _ (errs ++ (hostFn _ (!url.isSpecial)).errors) _ afterAuth with ⟨t, ht⟩
+        exact ⟨(hostFn _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
   · split
     · exact ⟨[.hostMissing], rfl⟩
     · dsimp only
       split
       · exact ⟨_, rfl⟩
-      · rcases phasePathStart_errors_prefix enc _ (errs ++ (hostFn uts _ (!url.isSpecial)).errors) afterAuth with ⟨t, ht⟩
-        exact ⟨(hostFn uts _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
+      · rcases phasePathStart_errors_prefix enc _ (errs ++ (hostFn _ (!url.isSpecial)).errors) afterAuth with ⟨t, ht⟩
+        exact ⟨(hostFn _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
 
-private theorem phaseAuthority_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseAuthority_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) :
-    ∃ tail, (phaseAuthority hostFn uts enc url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseAuthority hostFn enc url errs cs).errors = errs ++ tail := by
   unfold phaseAuthority
   dsimp only
   split
-  · exact phaseHostPort_errors_prefix hostFn uts enc url errs _ _
+  · exact phaseHostPort_errors_prefix hostFn enc url errs _ _
   · split
     · exact ⟨List.replicate (splitOnChar '@' _).length .invalidCredentials ++ [.hostMissing],
         List.append_assoc _ _ _⟩
-    · rcases phaseHostPort_errors_prefix hostFn uts enc _
+    · rcases phaseHostPort_errors_prefix hostFn enc _
           (errs ++ List.replicate (splitOnChar '@' _).length .invalidCredentials) _ _ with ⟨t, ht⟩
       exact ⟨_ ++ t, by simpa [List.append_assoc] using ht⟩
 
 private theorem phaseIgnoreSlashesAuthority_errors_prefix
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) :
-    ∃ tail, (phaseIgnoreSlashesAuthority hostFn uts enc url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseIgnoreSlashesAuthority hostFn enc url errs cs).errors = errs ++ tail := by
   unfold phaseIgnoreSlashesAuthority
   dsimp only
-  rcases phaseAuthority_errors_prefix hostFn uts enc url (errs ++ (stripLeadingIgnoreSlashes cs).2)
+  rcases phaseAuthority_errors_prefix hostFn enc url (errs ++ (stripLeadingIgnoreSlashes cs).2)
     (stripLeadingIgnoreSlashes cs).1 with ⟨t, ht⟩
   exact ⟨(stripLeadingIgnoreSlashes cs).2 ++ t, by simpa [List.append_assoc] using ht⟩
 
-private theorem phaseFileHost_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
+private theorem phaseFileHost_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) :
-    ∃ tail, (phaseFileHost hostFn uts enc url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseFileHost hostFn enc url errs cs).errors = errs ++ tail := by
   unfold phaseFileHost
   dsimp only
   split
@@ -2425,29 +2419,29 @@ private theorem phaseFileHost_errors_prefix (hostFn : UTS46Oracle → String →
     · exact phasePathStart_errors_prefix enc _ errs _
     · split
       · exact ⟨_, rfl⟩
-      · rcases phasePathStart_errors_prefix enc _ (errs ++ (hostFn uts _ (!url.isSpecial)).errors) _ with ⟨t, ht⟩
-        exact ⟨(hostFn uts _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
+      · rcases phasePathStart_errors_prefix enc _ (errs ++ (hostFn _ (!url.isSpecial)).errors) _ with ⟨t, ht⟩
+        exact ⟨(hostFn _ (!url.isSpecial)).errors ++ t, by simpa [List.append_assoc] using ht⟩
 
-private theorem phaseFileSlash_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+private theorem phaseFileSlash_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) :
-    ∃ tail, (phaseFileSlash hostFn uts enc base url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseFileSlash hostFn enc base url errs cs).errors = errs ++ tail := by
   unfold phaseFileSlash
   split
-  · exact phaseFileHost_errors_prefix hostFn uts enc url errs _
-  · rcases phaseFileHost_errors_prefix hostFn uts enc url (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
+  · exact phaseFileHost_errors_prefix hostFn enc url errs _
+  · rcases phaseFileHost_errors_prefix hostFn enc url (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
     exact ⟨.invalidReverseSolidus :: t, by simpa [List.append_assoc] using ht⟩
   · exact phasePath_errors_prefix enc _ errs [] cs
 
-private theorem phaseFile_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+private theorem phaseFile_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (url : URLRecord) (errs : List ValidationError) (cs : List Char) :
-    ∃ tail, (phaseFile hostFn uts enc base url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseFile hostFn enc base url errs cs).errors = errs ++ tail := by
   unfold phaseFile
   dsimp only
   split
-  · exact phaseFileSlash_errors_prefix hostFn uts enc base _ errs _
-  · rcases phaseFileSlash_errors_prefix hostFn uts enc base _ (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
+  · exact phaseFileSlash_errors_prefix hostFn enc base _ errs _
+  · rcases phaseFileSlash_errors_prefix hostFn enc base _ (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
     exact ⟨.invalidReverseSolidus :: t, by simpa [List.append_assoc] using ht⟩
   · split
     · split
@@ -2462,31 +2456,31 @@ private theorem phaseFile_errors_prefix (hostFn : UTS46Oracle → String → Boo
       · exact phasePath_errors_prefix enc _ errs [] _
     · exact phasePath_errors_prefix enc _ errs [] _
 
-private theorem phaseRelativeSlash_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (b url : URLRecord)
+private theorem phaseRelativeSlash_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (b url : URLRecord)
     (errs : List ValidationError) (cs : List Char) :
-    ∃ tail, (phaseRelativeSlash hostFn uts enc b url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseRelativeSlash hostFn enc b url errs cs).errors = errs ++ tail := by
   unfold phaseRelativeSlash
   split
   · split
-    · exact phaseIgnoreSlashesAuthority_errors_prefix hostFn uts enc url errs _
-    · exact phaseAuthority_errors_prefix hostFn uts enc url errs _
+    · exact phaseIgnoreSlashesAuthority_errors_prefix hostFn enc url errs _
+    · exact phaseAuthority_errors_prefix hostFn enc url errs _
   · split
-    · rcases phaseIgnoreSlashesAuthority_errors_prefix hostFn uts enc url (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
+    · rcases phaseIgnoreSlashesAuthority_errors_prefix hostFn enc url (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
       exact ⟨.invalidReverseSolidus :: t, by simpa [List.append_assoc] using ht⟩
     · exact phasePath_errors_prefix enc _ errs [] _
   · exact phasePath_errors_prefix enc _ errs [] _
 
-private theorem phaseRelative_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (b url : URLRecord)
+private theorem phaseRelative_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (b url : URLRecord)
     (errs : List ValidationError) (cs : List Char) :
-    ∃ tail, (phaseRelative hostFn uts enc b url errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseRelative hostFn enc b url errs cs).errors = errs ++ tail := by
   unfold phaseRelative
   dsimp only
   split
-  · exact phaseRelativeSlash_errors_prefix hostFn uts enc b _ errs _
+  · exact phaseRelativeSlash_errors_prefix hostFn enc b _ errs _
   · split
-    · rcases phaseRelativeSlash_errors_prefix hostFn uts enc b _ (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
+    · rcases phaseRelativeSlash_errors_prefix hostFn enc b _ (errs ++ [.invalidReverseSolidus]) _ with ⟨t, ht⟩
       exact ⟨.invalidReverseSolidus :: t, by simpa [List.append_assoc] using ht⟩
     · exact phasePath_errors_prefix enc _ errs [] _
   · exact phaseQuery_errors_prefix enc _ errs _
@@ -2494,10 +2488,10 @@ private theorem phaseRelative_errors_prefix (hostFn : UTS46Oracle → String →
   · exact ⟨[], by simp⟩
   · exact phasePath_errors_prefix enc _ errs [] _
 
-private theorem phaseNoScheme_errors_prefix (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (base : Option URLRecord)
+private theorem phaseNoScheme_errors_prefix (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (base : Option URLRecord)
     (errs : List ValidationError) (cs : List Char) :
-    ∃ tail, (phaseNoScheme hostFn uts enc base errs cs).errors = errs ++ tail := by
+    ∃ tail, (phaseNoScheme hostFn enc base errs cs).errors = errs ++ tail := by
   unfold phaseNoScheme
   split
   · exact ⟨[.missingSchemeNonRelativeURL], rfl⟩
@@ -2506,8 +2500,8 @@ private theorem phaseNoScheme_errors_prefix (hostFn : UTS46Oracle → String →
       · exact phaseFragment_errors_prefix' _ errs _
       · exact ⟨[.missingSchemeNonRelativeURL], rfl⟩
     · split
-      · exact phaseRelative_errors_prefix hostFn uts enc _ _ errs cs
-      · exact phaseFile_errors_prefix hostFn uts enc _ _ errs cs
+      · exact phaseRelative_errors_prefix hostFn enc _ _ errs cs
+      · exact phaseFile_errors_prefix hostFn enc _ _ errs cs
 
 /-! ### `ValidURLUnits` ↔ `validateURLUnitsList` -/
 
@@ -3946,15 +3940,15 @@ private theorem phasePort_nonSpecial_sound (enc : QueryEncoder) (url : URLRecord
 
 /-! ### `phaseHostPort`, `phaseAuthority`, `phaseIgnoreSlashesAuthority` (Special & Non-Special) -/
 
-private theorem phaseHostPort_special_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseHostPort_special_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
-    (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseHostPort hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } []
+    (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
+    phaseHostPort hostParser_patched enc { scheme := scheme } []
       ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []))
       ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
   have hsp_u : ({ scheme := scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
-  have hhost := hostGrammar_sound uts sr.host
+  have hhost := hostGrammar_sound sr.host
   have hne : (renderHost sr.host).toList.isEmpty = false := by
     cases hl : (renderHost sr.host).toList with
     | nil => exact False.elim ((validHost_props sr.host).1 (string_ext_list (by simpa using hl)))
@@ -4022,13 +4016,13 @@ private theorem splitHostPort_ok_join (cs : List Char) :
             | none => exact congrArg (c :: ·) ih'
             | some p => exact congrArg (c :: ·) ih'
 
-private theorem phaseHostPort_special_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseHostPort_special_sound (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
     (hostPort afterAuth : List Char)
     (ha : afterAuth = [] ∨ ∃ d rest, afterAuth = d :: rest ∧ isAuthDelim true d = true)
     {u : URLRecord}
-    (hp : phaseHostPort hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
-    ∃ (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseHostPort hostParser_patched enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
+    ∃ (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       hostPort ++ afterAuth =
         ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
           ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) ∧
@@ -4046,18 +4040,18 @@ private theorem phaseHostPort_special_sound (uts : UTS46) (enc : QueryEncoder)
           · simp [hemp] at hp
           · have hemp_f : hChars.isEmpty = false := Bool.eq_false_iff.mpr hemp
             simp only [hemp_f, Bool.false_eq_true, ↓reduceIte, hsp_u, Bool.not_true] at hp
-            cases hres : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).1 with
+            cases hres : (hostParser_patched (String.ofList hChars) false).1 with
             | none => simp [hres] at hp
             | some h =>
-                have herr_h : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).2 = [] := by
+                have herr_h : (hostParser_patched (String.ofList hChars) false).2 = [] := by
                   rw [hres] at hp
                   exact eq_nil_of_append_eq_nil_prefix
-                    (phasePort_errors_prefix enc _ ([] ++ (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).2) pChars afterAuth)
+                    (phasePort_errors_prefix enc _ ([] ++ (hostParser_patched (String.ofList hChars) false).2) pChars afterAuth)
                     (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
-                have hparse_h : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false = ⟨some h, []⟩ := by
-                  cases hr : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false with
+                have hparse_h : hostParser_patched (String.ofList hChars) false = ⟨some h, []⟩ := by
+                  cases hr : hostParser_patched (String.ofList hChars) false with
                   | mk v e => simp only [hr] at hres herr_h; rw [hres, herr_h]
-                rcases hostGrammar_complete uts hparse_h with ⟨hv, hrend, rfl⟩
+                rcases hostGrammar_complete hparse_h with ⟨hv, hrend, rfl⟩
                 rw [hres, herr_h, List.nil_append] at hp
                 dsimp only at hp
                 rcases phasePort_special_sound enc
@@ -4077,18 +4071,18 @@ private theorem phaseHostPort_special_sound (uts : UTS46) (enc : QueryEncoder)
           · simp [hemp] at hp
           · have hemp_f : hChars.isEmpty = false := Bool.eq_false_iff.mpr hemp
             simp only [hemp_f, Bool.false_eq_true, ↓reduceIte, Bool.not_true] at hp
-            cases hres : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).1 with
+            cases hres : (hostParser_patched (String.ofList hChars) false).1 with
             | none => simp [hres] at hp
             | some h =>
-                have herr_h : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).2 = [] := by
+                have herr_h : (hostParser_patched (String.ofList hChars) false).2 = [] := by
                   rw [hres] at hp
                   exact eq_nil_of_append_eq_nil_prefix
-                    (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false).2) afterAuth)
+                    (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched (String.ofList hChars) false).2) afterAuth)
                     (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
-                have hparse_h : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false = ⟨some h, []⟩ := by
-                  cases hr : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) false with
+                have hparse_h : hostParser_patched (String.ofList hChars) false = ⟨some h, []⟩ := by
+                  cases hr : hostParser_patched (String.ofList hChars) false with
                   | mk v e => simp only [hr] at hres herr_h; rw [hres, herr_h]
-                rcases hostGrammar_complete uts hparse_h with ⟨hv, hrend, rfl⟩
+                rcases hostGrammar_complete hparse_h with ⟨hv, hrend, rfl⟩
                 rw [hres, herr_h, List.nil_append] at hp
                 dsimp only at hp
                 rcases phasePathStart_special_sound enc
@@ -4102,10 +4096,10 @@ private theorem phaseHostPort_special_sound (uts : UTS46) (enc : QueryEncoder)
                 · simp [hjoin, hrend, haa]
                 · cases path? <;> simpa [evalSchemeRelativeSpecial] using hu
 
-private theorem phaseHostPort_nonSpecial_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseHostPort_nonSpecial_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false)
     (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseHostPort hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } []
+    phaseHostPort hostParser_patched enc { scheme := scheme } []
       (match sr.auth with
        | .empty => []
        | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD []))
@@ -4114,8 +4108,8 @@ private theorem phaseHostPort_nonSpecial_complete (uts : UTS46) (enc : QueryEnco
   have hns_u : ({ scheme := scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hns]
   cases hau : sr.auth with
   | empty =>
-      have hemp_host : hostParser_patched uts.toUTS46Oracle "" true = ⟨some .empty, []⟩ :=
-        (opaqueHostParser_valid_iff uts "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)
+      have hemp_host : hostParser_patched "" true = ⟨some .empty, []⟩ :=
+        (opaqueHostParser_valid_iff "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)
       unfold phaseHostPort
       simp only [splitHostPort_nil, hns_u, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
         Bool.not_false, String.ofList_nil, hemp_host, List.nil_append]
@@ -4129,7 +4123,7 @@ private theorem phaseHostPort_nonSpecial_complete (uts : UTS46) (enc : QueryEnco
             phasePathStart_nonSpecial_complete enc { scheme := scheme, host := some .empty }
               hns_u rfl rfl (some pa) q? f?
   | hostPort oh p? =>
-      have hhost := opaqueHostGrammar_sound uts oh
+      have hhost := opaqueHostGrammar_sound oh
       have hne : (renderOpaqueHost oh).toList.isEmpty = false := by
         cases hl : (renderOpaqueHost oh).toList with
         | nil => exact False.elim ((validOpaqueHost_props oh).1 (string_ext_list (by simpa using hl)))
@@ -4166,12 +4160,12 @@ private theorem phaseHostPort_nonSpecial_complete (uts : UTS46) (enc : QueryEnco
                   { scheme := scheme, host := some (evalOpaqueHostGrammar oh), port := none }
                   hns_u rfl rfl rfl p (some pa) q? f?
 
-private theorem phaseHostPort_nonSpecial_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseHostPort_nonSpecial_sound (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false)
     (hostPort afterAuth : List Char)
     (ha : afterAuth = [] ∨ ∃ d rest, afterAuth = d :: rest ∧ isAuthDelim false d = true)
     {u : URLRecord}
-    (hp : phaseHostPort hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
+    (hp : phaseHostPort hostParser_patched enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
     ∃ (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       hostPort ++ afterAuth =
         ((match sr.auth with
@@ -4192,18 +4186,18 @@ private theorem phaseHostPort_nonSpecial_sound (uts : UTS46) (enc : QueryEncoder
           · simp [hemp] at hp
           · have hemp_f : hChars.isEmpty = false := Bool.eq_false_iff.mpr hemp
             simp only [hemp_f, Bool.false_eq_true, ↓reduceIte, hns_u, Bool.not_false] at hp
-            cases hres : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).1 with
+            cases hres : (hostParser_patched (String.ofList hChars) true).1 with
             | none => simp [hres] at hp
             | some h =>
-                have herr_h : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).2 = [] := by
+                have herr_h : (hostParser_patched (String.ofList hChars) true).2 = [] := by
                   rw [hres] at hp
                   exact eq_nil_of_append_eq_nil_prefix
-                    (phasePort_errors_prefix enc _ ([] ++ (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).2) pChars afterAuth)
+                    (phasePort_errors_prefix enc _ ([] ++ (hostParser_patched (String.ofList hChars) true).2) pChars afterAuth)
                     (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
-                have hparse_h : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true = ⟨some h, []⟩ := by
-                  cases hr : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true with
+                have hparse_h : hostParser_patched (String.ofList hChars) true = ⟨some h, []⟩ := by
+                  cases hr : hostParser_patched (String.ofList hChars) true with
                   | mk v e => simp only [hr] at hres herr_h; rw [hres, herr_h]
-                rcases opaqueHostGrammar_complete uts hparse_h with ⟨heq0, _⟩ | ⟨oh, hrend, rfl⟩
+                rcases opaqueHostGrammar_complete hparse_h with ⟨heq0, _⟩ | ⟨oh, hrend, rfl⟩
                 · exfalso
                   have hnil : hChars = [] := by simpa using congrArg String.toList heq0
                   subst hnil; simp at hemp
@@ -4219,19 +4213,19 @@ private theorem phaseHostPort_nonSpecial_sound (uts : UTS46) (enc : QueryEncoder
                   · cases path? <;> simpa [evalSchemeRelative] using hu
       | none =>
           simp only [hsh, hns_u, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Bool.not_false] at hp
-          cases hres : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).1 with
+          cases hres : (hostParser_patched (String.ofList hChars) true).1 with
           | none => simp [hres] at hp
           | some h =>
-              have herr_h : (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).2 = [] := by
+              have herr_h : (hostParser_patched (String.ofList hChars) true).2 = [] := by
                 rw [hres] at hp
                 exact eq_nil_of_append_eq_nil_prefix
-                  (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true).2) afterAuth)
+                  (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched (String.ofList hChars) true).2) afterAuth)
                   (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
-              have hparse_h : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true = ⟨some h, []⟩ := by
-                cases hr : hostParser_patched uts.toUTS46Oracle (String.ofList hChars) true with
+              have hparse_h : hostParser_patched (String.ofList hChars) true = ⟨some h, []⟩ := by
+                cases hr : hostParser_patched (String.ofList hChars) true with
                 | mk v e => simp only [hr] at hres herr_h; rw [hres, herr_h]
               have hjoin : hostPort = hChars := by rw [hsh] at hsplit; exact hsplit
-              rcases opaqueHostGrammar_complete uts hparse_h with ⟨heq0, rfl⟩ | ⟨oh, hrend, rfl⟩
+              rcases opaqueHostGrammar_complete hparse_h with ⟨heq0, rfl⟩ | ⟨oh, hrend, rfl⟩
               · have hnil : hChars = [] := by simpa using congrArg String.toList heq0
                 subst hnil
                 rw [hres, herr_h, List.nil_append] at hp
@@ -4251,10 +4245,10 @@ private theorem phaseHostPort_nonSpecial_sound (uts : UTS46) (enc : QueryEncoder
                 · simp [hjoin, ← hr, haa]
                 · cases path? <;> simpa [evalSchemeRelative] using hu
 
-private theorem phaseAuthority_special_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseAuthority_special_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
-    (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } []
+    (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
+    phaseAuthority hostParser_patched enc { scheme := scheme } []
       ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
         ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
@@ -4314,7 +4308,7 @@ private theorem phaseAuthority_special_complete (uts : UTS46) (enc : QueryEncode
         ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
-    have hcall := phaseHostPort_special_complete uts enc scheme hsp sr q? f?
+    have hcall := phaseHostPort_special_complete enc scheme hsp sr q? f?
     rw [hemp] at hcall
     exact hcall
   · have hsome : splitFirstChar (isAuthDelim true)
@@ -4328,14 +4322,14 @@ private theorem phaseAuthority_special_complete (uts : UTS46) (enc : QueryEncode
         ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
-    have hcall := phaseHostPort_special_complete uts enc scheme hsp sr q? f?
+    have hcall := phaseHostPort_special_complete enc scheme hsp sr q? f?
     rw [heq] at hcall
     exact hcall
 
-private theorem phaseAuthority_special_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseAuthority_special_sound (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true) (cs : List Char) {u : URLRecord}
-    (hp : phaseAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
-    ∃ (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseAuthority hostParser_patched enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
+    ∃ (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: '/' :: cs = sr.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f? := by
   have hsp_u : ({ scheme := scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
@@ -4368,7 +4362,7 @@ private theorem phaseAuthority_special_sound (uts : UTS46) (enc : QueryEncoder)
           · simp [hemp] at hp
           · simp only [hemp, Bool.false_eq_true, ↓reduceIte] at hp
             have herr := eq_nil_of_append_eq_nil_prefix
-              (phaseHostPort_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ _ hostPort _)
+              (phaseHostPort_errors_prefix hostParser_patched enc _ _ hostPort _)
               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
             have hne := splitOnChar_ne_nil '@' pre
             cases hlen : (splitOnChar '@' pre).length with
@@ -4376,7 +4370,7 @@ private theorem phaseAuthority_special_sound (uts : UTS46) (enc : QueryEncoder)
             | succ n => simp [hlen] at herr
       | none =>
           simp only [hlast] at hp
-          rcases phaseHostPort_special_sound uts enc scheme hsp authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
+          rcases phaseHostPort_special_sound enc scheme hsp authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
           refine ⟨sr, q?, f?, ?_, hu⟩
           have hpo_tl : ((sr.port?.map (fun p => ":" ++ p.raw)).getD "").toList =
               ((sr.port?.map (fun p => ':' :: p.raw.toList)).getD []) := by cases sr.port? <;> simp
@@ -4387,10 +4381,10 @@ private theorem phaseAuthority_special_sound (uts : UTS46) (enc : QueryEncoder)
             List.append_assoc, hpo_tl, hpa_tl]
           cases tail? <;> rw [hjoin] <;> simpa [List.append_assoc] using congrArg ('/' :: '/' :: ·) hc
 
-private theorem phaseAuthority_nonSpecial_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseAuthority_nonSpecial_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false)
     (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } []
+    phaseAuthority hostParser_patched enc { scheme := scheme } []
       ((match sr.auth with
         | .empty => []
         | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
@@ -4468,7 +4462,7 @@ private theorem phaseAuthority_nonSpecial_complete (uts : UTS46) (enc : QueryEnc
              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
-    have hcall := phaseHostPort_nonSpecial_complete uts enc scheme hns sr q? f?
+    have hcall := phaseHostPort_nonSpecial_complete enc scheme hns sr q? f?
     rw [hemp] at hcall
     exact hcall
   · have hsome : splitFirstChar (isAuthDelim false)
@@ -4492,13 +4486,13 @@ private theorem phaseAuthority_nonSpecial_complete (uts : UTS46) (enc : QueryEnc
              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
-    have hcall := phaseHostPort_nonSpecial_complete uts enc scheme hns sr q? f?
+    have hcall := phaseHostPort_nonSpecial_complete enc scheme hns sr q? f?
     rw [heq] at hcall
     exact hcall
 
-private theorem phaseAuthority_nonSpecial_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseAuthority_nonSpecial_sound (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false) (cs : List Char) {u : URLRecord}
-    (hp : phaseAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
+    (hp : phaseAuthority hostParser_patched enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
     ∃ (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: '/' :: cs = sr.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc (evalSchemeRelative scheme sr) q? f? := by
@@ -4532,7 +4526,7 @@ private theorem phaseAuthority_nonSpecial_sound (uts : UTS46) (enc : QueryEncode
           · simp [hemp] at hp
           · simp only [hemp, Bool.false_eq_true, ↓reduceIte] at hp
             have herr := eq_nil_of_append_eq_nil_prefix
-              (phaseHostPort_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ _ hostPort _)
+              (phaseHostPort_errors_prefix hostParser_patched enc _ _ hostPort _)
               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
             have hne := splitOnChar_ne_nil '@' pre
             cases hlen : (splitOnChar '@' pre).length with
@@ -4540,7 +4534,7 @@ private theorem phaseAuthority_nonSpecial_sound (uts : UTS46) (enc : QueryEncode
             | succ n => simp [hlen] at herr
       | none =>
           simp only [hlast] at hp
-          rcases phaseHostPort_nonSpecial_sound uts enc scheme hns authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
+          rcases phaseHostPort_nonSpecial_sound enc scheme hns authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
           refine ⟨sr, q?, f?, ?_, hu⟩
           have hpa_tl : ((sr.path?.map (·.render)).getD "").toList =
               ((sr.path?.map (·.render.toList)).getD []) := by cases sr.path? <;> simp
@@ -4564,10 +4558,10 @@ private theorem phaseAuthority_nonSpecial_sound (uts : UTS46) (enc : QueryEncode
           rw [hsr_r]
           cases tail? <;> rw [hjoin] <;> simpa [List.append_assoc] using congrArg ('/' :: '/' :: ·) hc
 
-private theorem phaseIgnoreSlashesAuthority_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseIgnoreSlashesAuthority_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
-    (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseIgnoreSlashesAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } []
+    (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
+    phaseIgnoreSlashesAuthority hostParser_patched enc { scheme := scheme } []
       ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
         ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
@@ -4585,31 +4579,31 @@ private theorem phaseIgnoreSlashesAuthority_complete (uts : UTS46) (enc : QueryE
   rw [stripLeadingIgnoreSlashes_of_heads _ hhead.1 hhead.2]
   dsimp only
   rw [List.nil_append]
-  exact phaseAuthority_special_complete uts enc scheme hsp sr q? f?
+  exact phaseAuthority_special_complete enc scheme hsp sr q? f?
 
-private theorem phaseIgnoreSlashesAuthority_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseIgnoreSlashesAuthority_sound (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true) (cs : List Char) {u : URLRecord}
-    (hp : phaseIgnoreSlashesAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
-    ∃ (sr : ValidSchemeRelativeSpecial uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseIgnoreSlashesAuthority hostParser_patched enc { scheme := scheme } [] cs = ⟨some u, []⟩) :
+    ∃ (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: '/' :: cs = sr.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f? := by
   unfold phaseIgnoreSlashesAuthority at hp
   dsimp only at hp
   have herr_sl : (stripLeadingIgnoreSlashes cs).2 = [] :=
     eq_nil_of_append_eq_nil_prefix
-      (phaseAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc { scheme := scheme }
+      (phaseAuthority_errors_prefix hostParser_patched enc { scheme := scheme }
         ([] ++ (stripLeadingIgnoreSlashes cs).2) (stripLeadingIgnoreSlashes cs).1)
       (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
   have hst := ((stripLeadingIgnoreSlashes_eq_nil_iff cs).mp herr_sl).2.2
   rw [hst] at hp
   simp only [List.nil_append] at hp
-  exact phaseAuthority_special_sound uts enc scheme hsp cs hp
+  exact phaseAuthority_special_sound enc scheme hsp cs hp
 
 /-! ### `phaseFileHost`, `phaseFileSlash`, & `phaseFile` -/
 
-private theorem phaseFileHost_complete (uts : UTS46) (enc : QueryEncoder)
-    (sr : ValidSchemeRelativeFile uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseFileHost hostParser_patched uts.toUTS46Oracle enc { scheme := asciiFile, host := some .empty } []
+private theorem phaseFileHost_complete (enc : QueryEncoder)
+    (sr : ValidSchemeRelativeFile) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
+    phaseFileHost hostParser_patched enc { scheme := asciiFile, host := some .empty } []
       ((sr.render.toList.drop 2) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeFile sr) q? f?), []⟩ := by
   have hsp_u : ({ scheme := asciiFile, host := some .empty } : URLRecord).isSpecial = true := by decide
@@ -4698,7 +4692,7 @@ private theorem phaseFileHost_complete (uts : UTS46) (enc : QueryEncoder)
         | cons _ _ => rfl
       have hnowd : isWindowsDriveLetter (renderHost h) = false :=
         Bool.eq_false_iff.mpr hprop.2.1
-      have hhost := hostGrammar_sound uts h
+      have hhost := hostGrammar_sound h
       have hsp_pair : ∃ tail?,
           splitFirstChar isFileHostDelim
             ((renderHost h).toList ++ ((p?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
@@ -4744,10 +4738,10 @@ private theorem splitFirstChar_join (p : Char → Bool) (cs fhChars : List Char)
   | some q =>
       exact ((splitFirstChar_eq_some_iff p cs fhChars q.1 q.2).mp h).1
 
-private theorem phaseFileHost_sound (uts : UTS46) (enc : QueryEncoder) (cs : List Char)
+private theorem phaseFileHost_sound (enc : QueryEncoder) (cs : List Char)
     {u : URLRecord}
-    (hp : phaseFileHost hostParser_patched uts.toUTS46Oracle enc { scheme := asciiFile, host := some .empty } [] cs = ⟨some u, []⟩) :
-    ∃ (sr : ValidSchemeRelativeFile uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseFileHost hostParser_patched enc { scheme := asciiFile, host := some .empty } [] cs = ⟨some u, []⟩) :
+    ∃ (sr : ValidSchemeRelativeFile) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: '/' :: cs = sr.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc (evalSchemeRelativeFile sr) q? f? := by
   have hsp_u : ({ scheme := asciiFile, host := some .empty } : URLRecord).isSpecial = true := by decide
@@ -4800,18 +4794,18 @@ private theorem phaseFileHost_sound (uts : UTS46) (enc : QueryEncoder) (cs : Lis
               · simpa [evalSchemeRelativeFile] using hu
         · have hemp_f : fhChars.isEmpty = false := Bool.eq_false_iff.mpr hemp
           simp only [hemp_f, Bool.false_eq_true, ↓reduceIte] at hp
-          cases hres : (hostParser_patched uts.toUTS46Oracle (String.ofList fhChars) false).1 with
+          cases hres : (hostParser_patched (String.ofList fhChars) false).1 with
           | none => simp [hres] at hp
           | some h =>
-              have herr_h : (hostParser_patched uts.toUTS46Oracle (String.ofList fhChars) false).2 = [] := by
+              have herr_h : (hostParser_patched (String.ofList fhChars) false).2 = [] := by
                 rw [hres] at hp
                 exact eq_nil_of_append_eq_nil_prefix
-                  (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched uts.toUTS46Oracle (String.ofList fhChars) false).2) _)
+                  (phasePathStart_errors_prefix enc _ ([] ++ (hostParser_patched (String.ofList fhChars) false).2) _)
                   (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
-              have hparse_h : hostParser_patched uts.toUTS46Oracle (String.ofList fhChars) false = ⟨some h, []⟩ := by
-                cases hr : hostParser_patched uts.toUTS46Oracle (String.ofList fhChars) false with
+              have hparse_h : hostParser_patched (String.ofList fhChars) false = ⟨some h, []⟩ := by
+                cases hr : hostParser_patched (String.ofList fhChars) false with
                 | mk v e => simp only [hr] at hres herr_h; rw [hres, herr_h]
-              rcases hostGrammar_complete uts hparse_h with ⟨hv, hrend, rfl⟩
+              rcases hostGrammar_complete hparse_h with ⟨hv, hrend, rfl⟩
               rw [hres, herr_h, List.nil_append] at hp
               dsimp only at hp
               rcases phasePathStart_special_sound enc
@@ -4831,17 +4825,17 @@ private theorem phaseFileHost_sound (uts : UTS46) (enc : QueryEncoder) (cs : Lis
                 generalize evalHostGrammar hv = gh at hu ⊢
                 cases gh <;> cases path? <;> exact hu
 
-private theorem phaseFileSlash_schemeRelative_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseFileSlash_schemeRelative_complete (enc : QueryEncoder)
     (base : Option URLRecord)
-    (sr : ValidSchemeRelativeFile uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseFileSlash hostParser_patched uts.toUTS46Oracle enc base { scheme := asciiFile, host := some .empty } []
+    (sr : ValidSchemeRelativeFile) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
+    phaseFileSlash hostParser_patched enc base { scheme := asciiFile, host := some .empty } []
       (sr.render.toList.drop 1 ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeFile sr) q? f?), []⟩ := by
   have hdrop : sr.render.toList.drop 1 = '/' :: (sr.render.toList.drop 2) := by
     simp [ValidSchemeRelativeFile.render, String.toList_append]
   rw [hdrop, List.cons_append]
   unfold phaseFileSlash
-  exact phaseFileHost_complete uts enc sr q? f?
+  exact phaseFileHost_complete enc sr q? f?
 
 private theorem fileSlashBase_query_fragment (b : URLRecord) (cond : Bool) :
     let uBase : URLRecord := { ({ scheme := asciiFile, host := some .empty } : URLRecord) with host := b.host }
@@ -4864,10 +4858,10 @@ private theorem fileSlashBase_query_fragment (b : URLRecord) (cond : Bool) :
         | cons p0 _ => by_cases h : isNormalizedWindowsDriveLetter p0.val = true <;> simp [h, uBase]
   · exact ⟨rfl, rfl⟩
 
-private theorem phaseFileSlash_pathAbsolute_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseFileSlash_pathAbsolute_complete (enc : QueryEncoder)
     (b : URLRecord) (hfile : b.scheme.val = "file")
     (pa : ValidPathAbsoluteNonAuthority) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
-    phaseFileSlash hostParser_patched uts.toUTS46Oracle enc (some b) { scheme := asciiFile, host := some .empty } []
+    phaseFileSlash hostParser_patched enc (some b) { scheme := asciiFile, host := some .empty } []
       (pa.render.toList.drop 1 ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalPathAbsoluteNonAuth b pa) q? f?), []⟩ := by
   rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, hns⟩
@@ -4954,12 +4948,12 @@ private theorem phaseFileSlash_pathAbsolute_complete (uts : UTS46) (enc : QueryE
               simpa [evalPathAbsoluteNonAuth, hfile, hwd_eq, ← hrest_inter, hbp, hp0] using
                 phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segs pa.path.nonEmpty q? f?
 
-private theorem phaseFileSlash_sound (uts : UTS46) (enc : QueryEncoder) (base : Option URLRecord)
+private theorem phaseFileSlash_sound (enc : QueryEncoder) (base : Option URLRecord)
     (cs : List Char)
     (hcan : cs.head? = some '/' ∨ ∃ b, base = some b ∧ b.scheme.val = "file")
     {u : URLRecord}
-    (hp : phaseFileSlash hostParser_patched uts.toUTS46Oracle enc base { scheme := asciiFile, host := some .empty } [] cs = ⟨some u, []⟩) :
-    (∃ (sr : ValidSchemeRelativeFile uts.toUTS46Oracle) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseFileSlash hostParser_patched enc base { scheme := asciiFile, host := some .empty } [] cs = ⟨some u, []⟩) :
+    (∃ (sr : ValidSchemeRelativeFile) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: cs = sr.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc (evalSchemeRelativeFile sr) q? f?) ∨
     (∃ (b : URLRecord) (pa : ValidPathAbsoluteNonAuthority) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
@@ -5025,12 +5019,12 @@ private theorem phaseFileSlash_sound (uts : UTS46) (enc : QueryEncoder) (base : 
       subst hcs
       by_cases hc1 : c = '/'
       · subst hc1
-        exact Or.inl (phaseFileHost_sound uts enc rest hp)
+        exact Or.inl (phaseFileHost_sound enc rest hp)
       · by_cases hc2 : c = '\\'
         · subst hc2
           exfalso
           have herr := eq_nil_of_append_eq_nil_prefix
-            (phaseFileHost_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.invalidReverseSolidus] rest)
+            (phaseFileHost_errors_prefix hostParser_patched enc _ [.invalidReverseSolidus] rest)
             (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
           cases herr
         · rcases hcan with hc1' | ⟨b, hb, hbfile⟩
@@ -5134,13 +5128,13 @@ private theorem evalPathRelative_empty_segs (enc : QueryEncoder) (b : URLRecord)
   | some q =>
       simp only [evalPathRelative, hs, hu, List.isEmpty_nil, Option.isSome_some, ↓reduceIte]
 
-private theorem phaseFile_rel_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseFile_rel_complete (enc : QueryEncoder)
     (b : URLRecord) (hb_inv : URLInvariant b) (hbfile : b.scheme = "file")
-    (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
+    (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hmatch : (∃ sr, body = .schemeRelativeFile b rfl hbfile sr) ∨
               (∃ pa, body = .pathAbsoluteNonAuth pa) ∨
               (∃ pr, body = .pathRelativeSchemeLess pr)) :
-    phaseFile hostParser_patched uts.toUTS46Oracle enc (some b) {} [] (body.render.toList ++ qfRenderList q? f?) =
+    phaseFile hostParser_patched enc (some b) {} [] (body.render.toList ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (match body with
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
@@ -5160,13 +5154,13 @@ private theorem phaseFile_rel_complete (uts : UTS46) (enc : QueryEncoder)
     dsimp only [ValidRelativeBody.render]
     rw [hdrop, List.cons_append]
     unfold phaseFile
-    exact phaseFileSlash_schemeRelative_complete uts enc (some b) sr q? f?
+    exact phaseFileSlash_schemeRelative_complete enc (some b) sr q? f?
   · rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, _⟩
     have hdrop : pa.render.toList.drop 1 = rest := by rw [hpa]; rfl
     dsimp only [ValidRelativeBody.render]
     rw [hpa, List.cons_append]
     unfold phaseFile
-    simpa [hdrop] using phaseFileSlash_pathAbsolute_complete uts enc b hbfile pa q? f?
+    simpa [hdrop] using phaseFileSlash_pathAbsolute_complete enc b hbfile pa q? f?
   · have hns_slash : pr.render.toList.head? ≠ some '/' := (validPathRelative_chars pr.path).1
     have hns_bs : pr.render.toList.head? ≠ some '\\' := by
       cases hrl : pr.render.toList with
@@ -5225,7 +5219,7 @@ private theorem phaseFile_rel_complete (uts : UTS46) (enc : QueryEncoder)
           have hne3 : c0 ≠ '?' := hc0_p.2.2.1
           have hne4 : c0 ≠ '#' := hc0_p.2.2.2.1
           have hmatch_pf :
-              phaseFile hostParser_patched uts.toUTS46Oracle enc (some b) {} [] (c0 :: (rest0 ++ qfRenderList q? f?)) =
+              phaseFile hostParser_patched enc (some b) {} [] (c0 :: (rest0 ++ qfRenderList q? f?)) =
                 phasePath enc
                   (shortenPathModel { ({ scheme := asciiFile, host := b.host, path := b.path, query := b.query } : URLRecord) with
                       query := none }) [] [] (c0 :: (rest0 ++ qfRenderList q? f?)) := by
@@ -5256,11 +5250,11 @@ private theorem phaseFile_rel_complete (uts : UTS46) (enc : QueryEncoder)
               (shortenPath_query_none _ rfl) (shortenPath_fragment_none _ rfl)
               pr.path.segs pr.path.nonEmpty q? f?
 
-private theorem phaseFile_rel_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseFile_rel_sound (enc : QueryEncoder)
     (b : URLRecord) (hb_inv : URLInvariant b) (hbfile : b.scheme.val = "file")
     (cs : List Char) (hnosch : scanSchemePrefixList cs = none) {u : URLRecord}
-    (hp : phaseFile hostParser_patched uts.toUTS46Oracle enc (some b) {} [] cs = ⟨some u, []⟩) :
-    ∃ (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseFile hostParser_patched enc (some b) {} [] cs = ⟨some u, []⟩) :
+    ∃ (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       cs = body.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
         (match body with
@@ -5295,8 +5289,8 @@ private theorem phaseFile_rel_sound (uts : UTS46) (enc : QueryEncoder)
       subst hcs
       by_cases hc1 : c = '/'
       · subst hc1
-        have hp' : phaseFileSlash hostParser_patched uts.toUTS46Oracle enc (some b) { scheme := asciiFile, host := some .empty } [] rest = ⟨some u, []⟩ := hp
-        rcases phaseFileSlash_sound uts enc (some b) rest (Or.inr ⟨b, rfl, hbfile⟩) hp' with
+        have hp' : phaseFileSlash hostParser_patched enc (some b) { scheme := asciiFile, host := some .empty } [] rest = ⟨some u, []⟩ := hp
+        rcases phaseFileSlash_sound enc (some b) rest (Or.inr ⟨b, rfl, hbfile⟩) hp' with
           ⟨sr, q?, f?, hrs, hu⟩ | ⟨b', pa, q?, f?, hb', _, _, hpa, hu⟩
         · exact ⟨.schemeRelativeFile b rfl hbfile sr, q?, f?, hrs, hu⟩
         · cases hb'
@@ -5305,7 +5299,7 @@ private theorem phaseFile_rel_sound (uts : UTS46) (enc : QueryEncoder)
         · subst hc2
           exfalso
           have herr := eq_nil_of_append_eq_nil_prefix
-            (phaseFileSlash_errors_prefix hostParser_patched uts.toUTS46Oracle enc (some b) _ [.invalidReverseSolidus] rest)
+            (phaseFileSlash_errors_prefix hostParser_patched enc (some b) _ [.invalidReverseSolidus] rest)
             (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
           cases herr
         · simp only [hbfile, beq_self_eq_true, ↓reduceIte] at hp
@@ -5403,13 +5397,13 @@ private theorem phaseFile_rel_sound (uts : UTS46) (enc : QueryEncoder)
 
 /-! ### `phaseRelativeSlash`, `phaseRelative`, & `phaseNoScheme` -/
 
-private theorem phaseRelativeSlash_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseRelativeSlash_complete (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file")
-    (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
+    (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hslash : (∃ hsp, ∃ sr, body = .schemeRelativeSpecial b rfl hsp sr) ∨
               (∃ hnsp, ∃ sr, body = .schemeRelative b rfl hnsp sr) ∨
               (∃ pa, body = .pathAbsoluteNonAuth pa)) :
-    phaseRelativeSlash hostParser_patched uts.toUTS46Oracle enc b { scheme := b.scheme } [] (body.render.toList.drop 1 ++ qfRenderList q? f?) =
+    phaseRelativeSlash hostParser_patched enc b { scheme := b.scheme } [] (body.render.toList.drop 1 ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (match body with
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
@@ -5437,7 +5431,7 @@ private theorem phaseRelativeSlash_complete (uts : UTS46) (enc : QueryEncoder)
     rw [hdrop, List.cons_append]
     simp only [hsp_u, ↓reduceIte]
     rw [hdrop2, List.append_assoc]
-    exact phaseIgnoreSlashesAuthority_complete uts enc b.scheme hsp.1 sr q? f?
+    exact phaseIgnoreSlashesAuthority_complete enc b.scheme hsp.1 sr q? f?
   · have hns_u : ({ scheme := b.scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hnsp]
     have hdrop : sr.render.toList.drop 1 = '/' :: (sr.render.toList.drop 2) := by
       simp [ValidSchemeRelative.render, String.toList_append]
@@ -5462,7 +5456,7 @@ private theorem phaseRelativeSlash_complete (uts : UTS46) (enc : QueryEncoder)
     rw [hdrop, List.cons_append]
     simp only [hns_u, Bool.false_eq_true, ↓reduceIte]
     rw [hdrop2, List.append_assoc]
-    exact phaseAuthority_nonSpecial_complete uts enc b.scheme hnsp sr q? f?
+    exact phaseAuthority_nonSpecial_complete enc b.scheme hnsp sr q? f?
   · rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, hns⟩
     have hdrop : pa.render.toList.drop 1 = rest := by rw [hpa]; rfl
     have hns_bs : rest.head? ≠ some '\\' := by
@@ -5507,10 +5501,10 @@ private theorem phaseRelativeSlash_complete (uts : UTS46) (enc : QueryEncoder)
       simpa [evalPathAbsoluteNonAuth, beq_false_of_ne hnf] using
         phasePath_complete enc _ rfl rfl pa.path.segs pa.path.nonEmpty q? f?
 
-private theorem phaseRelativeSlash_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file") (cs : List Char) {u : URLRecord}
-    (hp : phaseRelativeSlash hostParser_patched uts.toUTS46Oracle enc b { scheme := b.scheme } [] cs = ⟨some u, []⟩) :
-    ∃ (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseRelativeSlash hostParser_patched enc b { scheme := b.scheme } [] cs = ⟨some u, []⟩) :
+    ∃ (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       '/' :: cs = body.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
         (match body with
@@ -5554,12 +5548,12 @@ private theorem phaseRelativeSlash_sound (uts : UTS46) (enc : QueryEncoder)
         by_cases hsp : isSpecialScheme b.scheme = true
         · have hsp_u : ({ scheme := b.scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
           simp only [hsp_u, ↓reduceIte] at hp
-          rcases phaseIgnoreSlashesAuthority_sound uts enc b.scheme hsp rest hp with ⟨sr, q?, f?, hsr, hu⟩
+          rcases phaseIgnoreSlashesAuthority_sound enc b.scheme hsp rest hp with ⟨sr, q?, f?, hsr, hu⟩
           exact ⟨.schemeRelativeSpecial b rfl ⟨hsp, hnf⟩ sr, q?, f?, hsr, hu⟩
         · have hspf : isSpecialScheme b.scheme = false := Bool.eq_false_iff.mpr hsp
           have hns_u : ({ scheme := b.scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hspf]
           simp only [hns_u, Bool.false_eq_true, ↓reduceIte] at hp
-          rcases phaseAuthority_nonSpecial_sound uts enc b.scheme hspf rest hp with ⟨sr, q?, f?, hsr, hu⟩
+          rcases phaseAuthority_nonSpecial_sound enc b.scheme hspf rest hp with ⟨sr, q?, f?, hsr, hu⟩
           exact ⟨.schemeRelative b rfl hspf sr, q?, f?, hsr, hu⟩
       · by_cases hc2 : c = '\\'
         · subst hc2
@@ -5568,7 +5562,7 @@ private theorem phaseRelativeSlash_sound (uts : UTS46) (enc : QueryEncoder)
             have hsp_u : ({ scheme := b.scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
             simp only [hsp_u, ↓reduceIte] at hp
             have herr := eq_nil_of_append_eq_nil_prefix
-              (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.invalidReverseSolidus] rest)
+              (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.invalidReverseSolidus] rest)
               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
             cases herr
           · have hspf : isSpecialScheme b.scheme = false := Bool.eq_false_iff.mpr hsp
@@ -5586,11 +5580,11 @@ private theorem phaseRelativeSlash_sound (uts : UTS46) (enc : QueryEncoder)
           rcases path_branch (by simp [hc1]) hp' with ⟨pa, q?, f?, hpa, hu⟩
           exact ⟨.pathAbsoluteNonAuth pa, q?, f?, hpa, hu⟩
 
-private theorem phaseRelative_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseRelative_complete (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file")
-    (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
+    (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hnot_file : ¬ ∃ hfile sr, body = .schemeRelativeFile b rfl hfile sr) :
-    phaseRelative hostParser_patched uts.toUTS46Oracle enc b {} [] (body.render.toList ++ qfRenderList q? f?) =
+    phaseRelative hostParser_patched enc b {} [] (body.render.toList ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (match body with
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
@@ -5610,7 +5604,7 @@ private theorem phaseRelative_complete (uts : UTS46) (enc : QueryEncoder)
       unfold phaseRelative
       simp only [ValidRelativeBody.render]
       rw [hdrop, List.cons_append]
-      exact phaseRelativeSlash_complete uts enc b hnf (.schemeRelativeSpecial b rfl hsp sr) q? f?
+      exact phaseRelativeSlash_complete enc b hnf (.schemeRelativeSpecial b rfl hsp sr) q? f?
         (Or.inl ⟨hsp, sr, rfl⟩)
   | schemeRelative b1 hb1 hnsp sr =>
       cases hb1
@@ -5619,16 +5613,16 @@ private theorem phaseRelative_complete (uts : UTS46) (enc : QueryEncoder)
       unfold phaseRelative
       simp only [ValidRelativeBody.render]
       rw [hdrop, List.cons_append]
-      exact phaseRelativeSlash_complete uts enc b hnf (.schemeRelative b rfl hnsp sr) q? f?
+      exact phaseRelativeSlash_complete enc b hnf (.schemeRelative b rfl hnsp sr) q? f?
         (Or.inr (Or.inl ⟨hnsp, sr, rfl⟩))
   | pathAbsoluteNonAuth pa =>
       rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, _⟩
-      have hdrop : (ValidRelativeBody.pathAbsoluteNonAuth pa : ValidRelativeBody uts.toUTS46Oracle (some b)).render.toList.drop 1 = rest := by
+      have hdrop : (ValidRelativeBody.pathAbsoluteNonAuth pa : ValidRelativeBody (some b)).render.toList.drop 1 = rest := by
         simp [ValidRelativeBody.render, hpa]
       unfold phaseRelative
       simp only [ValidRelativeBody.render]
       rw [hpa, List.cons_append]
-      have hcall := phaseRelativeSlash_complete uts enc b hnf (.pathAbsoluteNonAuth pa) q? f?
+      have hcall := phaseRelativeSlash_complete enc b hnf (.pathAbsoluteNonAuth pa) q? f?
         (Or.inr (Or.inr ⟨pa, rfl⟩))
       rw [hdrop] at hcall
       exact hcall
@@ -5677,7 +5671,7 @@ private theorem phaseRelative_complete (uts : UTS46) (enc : QueryEncoder)
             have hne3 : c0 ≠ '?' := hc0_p.2.2.1
             have hne4 : c0 ≠ '#' := hc0_p.2.2.2.1
             have hmatch_pr :
-                phaseRelative hostParser_patched uts.toUTS46Oracle enc b {} [] (c0 :: (rest0 ++ qfRenderList q? f?)) =
+                phaseRelative hostParser_patched enc b {} [] (c0 :: (rest0 ++ qfRenderList q? f?)) =
                   phasePath enc
                     (shortenPathModel
                       { scheme := b.scheme, username := b.username, password := b.password,
@@ -5704,11 +5698,11 @@ private theorem phaseRelative_complete (uts : UTS46) (enc : QueryEncoder)
               (shortenPath_query_none _ rfl) (shortenPath_fragment_none _ rfl)
               pr.path.segs pr.path.nonEmpty q? f?
 
-private theorem phaseRelative_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseRelative_sound (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file")
     (cs : List Char) (hnosch : scanSchemePrefixList cs = none) {u : URLRecord}
-    (hp : phaseRelative hostParser_patched uts.toUTS46Oracle enc b {} [] cs = ⟨some u, []⟩) :
-    ∃ (body : ValidRelativeBody uts.toUTS46Oracle (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
+    (hp : phaseRelative hostParser_patched enc b {} [] cs = ⟨some u, []⟩) :
+    ∃ (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       cs = body.render.toList ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
         (match body with
@@ -5735,7 +5729,7 @@ private theorem phaseRelative_sound (uts : UTS46) (enc : QueryEncoder)
       subst hcs
       by_cases hc1 : c = '/'
       · subst hc1
-        exact phaseRelativeSlash_sound uts enc b hnf rest hp
+        exact phaseRelativeSlash_sound enc b hnf rest hp
       · by_cases hc2 : c = '\\'
         · subst hc2
           by_cases hsp : isSpecialScheme b.scheme = true
@@ -5743,7 +5737,7 @@ private theorem phaseRelative_sound (uts : UTS46) (enc : QueryEncoder)
             have hsp_u : ({ scheme := b.scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
             simp only [hsp_u, ↓reduceIte] at hp
             have herr := eq_nil_of_append_eq_nil_prefix
-              (phaseRelativeSlash_errors_prefix hostParser_patched uts.toUTS46Oracle enc b _ [.invalidReverseSolidus] rest)
+              (phaseRelativeSlash_errors_prefix hostParser_patched enc b _ [.invalidReverseSolidus] rest)
               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
             cases herr
           · exfalso
@@ -5843,10 +5837,10 @@ private theorem phaseRelative_sound (uts : UTS46) (enc : QueryEncoder)
               · simpa [ValidRelativeBody.render, pr, pr0, ValidPathRelativeSchemeLess.render, ValidPathRelative.render, ValidPathRelative.renderList, String.toList_ofList] using hcs_eq
               · rw [hev]; exact hu
 
-private theorem phaseNoScheme_complete (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseNoScheme_complete (enc : QueryEncoder)
     {base : Option URLRecord} (hbase : ∀ b, base = some b → URLInvariant b)
-    (rel : ValidRelativeURLWithFragment true uts.toUTS46Oracle base) :
-    phaseNoScheme hostParser_patched uts.toUTS46Oracle enc base [] rel.render.toList =
+    (rel : ValidRelativeURLWithFragment true base) :
+    phaseNoScheme hostParser_patched enc base [] rel.render.toList =
       ⟨some (evalURLGrammar (.relative rel) enc), []⟩ := by
   unfold phaseNoScheme
   cases rel with
@@ -5884,7 +5878,7 @@ private theorem phaseNoScheme_complete (uts : UTS46) (enc : QueryEncoder)
           | pathAbsoluteNonAuth pa => exact Or.inr (Or.inl ⟨pa, rfl⟩)
           | pathRelativeSchemeLess pr => exact Or.inr (Or.inr ⟨pr, rfl⟩)
         have hrend : (ValidRelativeURLWithFragment.nonOpaque hrel body q? f? :
-            ValidRelativeURLWithFragment true uts.toUTS46Oracle (some b)).render.toList =
+            ValidRelativeURLWithFragment true (some b)).render.toList =
             body.render.toList ++ qfRenderList q? f? := by
           cases q? <;> cases f? <;>
             simp [ValidRelativeURLWithFragment.render, qfRenderList, String.toList_append,
@@ -5895,7 +5889,7 @@ private theorem phaseNoScheme_complete (uts : UTS46) (enc : QueryEncoder)
         | schemeRelativeSpecial _ hb2 hsp _ => cases hb2; exact False.elim (hsp.2 hbfile)
         | schemeRelativeFile b2 hb2 hf2 sr =>
             cases hb2
-            exact phaseFile_rel_complete uts enc b hb_inv hbfile (.schemeRelativeFile b rfl hf2 sr) q? f? (Or.inl ⟨sr, rfl⟩)
+            exact phaseFile_rel_complete enc b hb_inv hbfile (.schemeRelativeFile b rfl hf2 sr) q? f? (Or.inl ⟨sr, rfl⟩)
         | schemeRelative _ hb2 hnsp _ =>
             cases hb2
             exfalso
@@ -5903,15 +5897,15 @@ private theorem phaseNoScheme_complete (uts : UTS46) (enc : QueryEncoder)
             have hb_sch : b.scheme = asciiFile := Infra.ASCIIString.ext hbfile
             rw [hb_sch, hspf] at hnsp; cases hnsp
         | pathAbsoluteNonAuth pa =>
-            exact phaseFile_rel_complete uts enc b hb_inv hbfile (.pathAbsoluteNonAuth pa) q? f? (Or.inr (Or.inl ⟨pa, rfl⟩))
+            exact phaseFile_rel_complete enc b hb_inv hbfile (.pathAbsoluteNonAuth pa) q? f? (Or.inr (Or.inl ⟨pa, rfl⟩))
         | pathRelativeSchemeLess pr =>
-            exact phaseFile_rel_complete uts enc b hb_inv hbfile (.pathRelativeSchemeLess pr) q? f? (Or.inr (Or.inr ⟨pr, rfl⟩))
+            exact phaseFile_rel_complete enc b hb_inv hbfile (.pathRelativeSchemeLess pr) q? f? (Or.inr (Or.inr ⟨pr, rfl⟩))
       · have hbf : (b.scheme.val != "file") = true := by simp [hbfile]
         simp only [hbf, ↓reduceIte]
         have hnot_file : ¬ ∃ hfile sr, body = .schemeRelativeFile b rfl hfile sr := by
           rintro ⟨hf, _, _⟩; exact hbfile hf
         have hrend : (ValidRelativeURLWithFragment.nonOpaque hrel body q? f? :
-            ValidRelativeURLWithFragment true uts.toUTS46Oracle (some b)).render.toList =
+            ValidRelativeURLWithFragment true (some b)).render.toList =
             body.render.toList ++ qfRenderList q? f? := by
           cases q? <;> cases f? <;>
             simp [ValidRelativeURLWithFragment.render, qfRenderList, String.toList_append,
@@ -5921,21 +5915,21 @@ private theorem phaseNoScheme_complete (uts : UTS46) (enc : QueryEncoder)
         cases body with
         | schemeRelativeSpecial b2 hb2 hsp sr =>
             cases hb2
-            exact phaseRelative_complete uts enc b hbfile (.schemeRelativeSpecial b rfl hsp sr) q? f? hnot_file
+            exact phaseRelative_complete enc b hbfile (.schemeRelativeSpecial b rfl hsp sr) q? f? hnot_file
         | schemeRelativeFile b2 hb2 hf2 sr => cases hb2; exact False.elim (hbfile hf2)
         | schemeRelative b2 hb2 hnsp sr =>
             cases hb2
-            exact phaseRelative_complete uts enc b hbfile (.schemeRelative b rfl hnsp sr) q? f? hnot_file
+            exact phaseRelative_complete enc b hbfile (.schemeRelative b rfl hnsp sr) q? f? hnot_file
         | pathAbsoluteNonAuth pa =>
-            exact phaseRelative_complete uts enc b hbfile (.pathAbsoluteNonAuth pa) q? f? hnot_file
+            exact phaseRelative_complete enc b hbfile (.pathAbsoluteNonAuth pa) q? f? hnot_file
         | pathRelativeSchemeLess pr =>
-            exact phaseRelative_complete uts enc b hbfile (.pathRelativeSchemeLess pr) q? f? hnot_file
+            exact phaseRelative_complete enc b hbfile (.pathRelativeSchemeLess pr) q? f? hnot_file
 
-private theorem phaseNoScheme_sound (uts : UTS46) (enc : QueryEncoder)
+private theorem phaseNoScheme_sound (enc : QueryEncoder)
     (base : Option URLRecord) (hbase : ∀ b, base = some b → URLInvariant b)
     (cs : List Char) (hnosch : scanSchemePrefixList cs = none) {u : URLRecord}
-    (hp : phaseNoScheme hostParser_patched uts.toUTS46Oracle enc base [] cs = ⟨some u, []⟩) :
-    ∃ rel : ValidRelativeURLWithFragment true uts.toUTS46Oracle base,
+    (hp : phaseNoScheme hostParser_patched enc base [] cs = ⟨some u, []⟩) :
+    ∃ rel : ValidRelativeURLWithFragment true base,
       rel.render.toList = cs ∧ evalURLGrammar (.relative rel) enc = u := by
   unfold phaseNoScheme at hp
   cases hbase_eq : base with
@@ -5975,7 +5969,7 @@ private theorem phaseNoScheme_sound (uts : UTS46) (enc : QueryEncoder)
         by_cases hbfile : b.scheme.val = "file"
         · have hbf : (b.scheme.val != "file") = false := by simp [hbfile]
           simp only [hbf, Bool.false_eq_true, ↓reduceIte] at hp
-          rcases phaseFile_rel_sound uts enc b (hbase b hbase_eq) hbfile cs hnosch hp with
+          rcases phaseFile_rel_sound enc b (hbase b hbase_eq) hbfile cs hnosch hp with
             ⟨body, q?, f?, hcs_eq, hu⟩
           refine ⟨.nonOpaque hrel_inv body q? f?, ?_, ?_⟩
           · have h1 : (ValidRelativeURLWithFragment.nonOpaque hrel_inv body q? f?).render.toList =
@@ -5988,7 +5982,7 @@ private theorem phaseNoScheme_sound (uts : UTS46) (enc : QueryEncoder)
             cases body <;> exact hu.symm
         · have hbf : (b.scheme.val != "file") = true := by simp [hbfile]
           simp only [hbf, ↓reduceIte] at hp
-          rcases phaseRelative_sound uts enc b hbfile cs hnosch hp with ⟨body, q?, f?, hcs_eq, hu⟩
+          rcases phaseRelative_sound enc b hbfile cs hnosch hp with ⟨body, q?, f?, hcs_eq, hu⟩
           refine ⟨.nonOpaque hrel_inv body q? f?, ?_, ?_⟩
           · have h1 : (ValidRelativeURLWithFragment.nonOpaque hrel_inv body q? f?).render.toList =
                 body.render.toList ++ qfRenderList q? f? := by
@@ -6003,10 +5997,10 @@ private theorem phaseNoScheme_sound (uts : UTS46) (enc : QueryEncoder)
 
 /-- Completeness of `phasedParser_patched` with respect to `ValidURLDerivation` and `evalURLGrammar`
     for any `base` satisfying `URLInvariant`. -/
-theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
+theorem phasedParser_patched_complete (enc : QueryEncoder)
     {base : Option URLRecord} (hbase : ∀ b, base = some b → URLInvariant b)
-    (d : ValidURLDerivation uts.toUTS46Oracle base) :
-    phasedParser_patched uts.toUTS46Oracle enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
+    (d : ValidURLDerivation base) :
+    phasedParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
   have hpre := preprocessInputList_eq_self_of_valid d
   unfold phasedParser_patched phasedParserWith
   rw [hpre]
@@ -6014,7 +6008,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
   cases d with
   | absolute abs f? =>
       have hsc := validAbsoluteURL_scanSchemePrefix_some abs f?
-      change scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation uts.toUTS46Oracle none)).toList =
+      change scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation none)).toList =
         some ((absScheme abs).lower, _) at hsc
       simp only [renderURLGrammar] at hsc
       cases abs with
@@ -6030,7 +6024,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
               ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits]
             cases q? <;> cases f? <;> cases body.port? <;> cases body.path? <;> simp [List.append_assoc]
           have hsc' : scanSchemePrefixList
-              (renderURLGrammar (.absolute (.special s hsp body q?) f? : ValidURLDerivation uts.toUTS46Oracle base)).toList =
+              (renderURLGrammar (.absolute (.special s hsp body q?) f? : ValidURLDerivation base)).toList =
               some (s.lower, '/' :: '/' :: ((renderHost body.host).toList ++
                 (body.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
                 ((body.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?))) := by
@@ -6050,7 +6044,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
           have hnf : (s.lowerASCII.val == "file") = false := beq_false_of_ne hkind.1
           have hsp_u : ({ scheme := s.lowerASCII } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hkind.2]
           simp only [hsl, hnf, Bool.false_eq_true, ↓reduceIte, hsp_u]
-          have heval_eq : evalURLGrammar (.absolute (.special s hsp body q?) f? : ValidURLDerivation uts.toUTS46Oracle base) enc =
+          have heval_eq : evalURLGrammar (.absolute (.special s hsp body q?) f? : ValidURLDerivation base) enc =
               attachQueryFragment enc (evalSchemeRelativeSpecial s.lowerASCII body) q? f? := by
             simp only [evalURLGrammar, evalAbsoluteURL]
             exact attachQueryFragment_split enc _ (by
@@ -6060,11 +6054,11 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
               | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?
           rw [heval_eq]
           cases base with
-          | none => exact phaseIgnoreSlashesAuthority_complete uts enc s.lowerASCII hkind.2 body q? f?
+          | none => exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
           | some b =>
               by_cases hb : b.scheme == s.lowerASCII <;> simp only [hb]
-              · exact phaseIgnoreSlashesAuthority_complete uts enc s.lowerASCII hkind.2 body q? f?
-              · exact phaseIgnoreSlashesAuthority_complete uts enc s.lowerASCII hkind.2 body q? f?
+              · exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
+              · exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
       | file s hf body q? =>
           have hkind : s.lower = "file" := by
             unfold ValidURLScheme.kind at hf
@@ -6094,7 +6088,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
           simp only [hfile_asc, asciiFile_val, beq_self_eq_true, ↓reduceIte, htake2]
           have hdrop : body.render.toList = '/' :: (body.render.toList.drop 1) := by
             simp [ValidSchemeRelativeFile.render, String.toList_append]
-          have heval_eq : evalURLGrammar (.absolute (.file s hf body q?) f? : ValidURLDerivation uts.toUTS46Oracle base) enc =
+          have heval_eq : evalURLGrammar (.absolute (.file s hf body q?) f? : ValidURLDerivation base) enc =
               attachQueryFragment enc (evalSchemeRelativeFile body) q? f? := by
             simp only [evalURLGrammar, evalAbsoluteURL]
             refine attachQueryFragment_split enc _ ?_ q? f?
@@ -6110,7 +6104,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
                 | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2
           rw [heval_eq, hdrop, List.cons_append]
           unfold phaseFile
-          exact phaseFileSlash_schemeRelative_complete uts enc base body q? f?
+          exact phaseFileSlash_schemeRelative_complete enc base body q? f?
       | nonSpecial s hnsp body q? =>
           have hsl : toASCIIStringOrEmpty s.lower = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
           have hkind : isSpecialScheme s.lowerASCII = false := by
@@ -6129,7 +6123,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
               rw [hfa] at hkind; cases hkind)
           have hns_u : ({ scheme := s.lowerASCII } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hkind]
           have hsc' := validURLScheme_chars_split s (body.render.toList ++ qfRenderList q? f?)
-          have hrend : (ValidAbsoluteURL.nonSpecial s hnsp body q? : ValidAbsoluteURL uts.toUTS46Oracle).render ++
+          have hrend : (ValidAbsoluteURL.nonSpecial s hnsp body q? : ValidAbsoluteURL).render ++
               (f?.map (fun f => "#" ++ f.render) |>.getD "") =
               String.ofList (s.raw.toList ++ ':' :: (body.render.toList ++ qfRenderList q? f?)) := by
             apply String.ext
@@ -6137,7 +6131,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
               show (":" : String).toList = [':'] from rfl,
               ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits]
             cases q? <;> cases f? <;> simp
-          have hsc_e : scanSchemePrefixList ((ValidAbsoluteURL.nonSpecial s hnsp body q? : ValidAbsoluteURL uts.toUTS46Oracle).render ++
+          have hsc_e : scanSchemePrefixList ((ValidAbsoluteURL.nonSpecial s hnsp body q? : ValidAbsoluteURL).render ++
               (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList =
               some (s.lower, body.render.toList ++ qfRenderList q? f?) := by
             rw [hrend, String.toList_ofList]; exact hsc'
@@ -6162,7 +6156,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
                     cases p? <;> cases hpa? : sr.path? <;>
                       simp [ValidSchemeRelative.render, ValidOpaqueHostAndPort.render, hau, hpa?, String.toList_append, List.append_assoc]
               have heval_eq : evalURLGrammar
-                  (.absolute (.nonSpecial s hnsp (.schemeRelative sr) q?) f? : ValidURLDerivation uts.toUTS46Oracle base) enc =
+                  (.absolute (.nonSpecial s hnsp (.schemeRelative sr) q?) f? : ValidURLDerivation base) enc =
                   attachQueryFragment enc (evalSchemeRelative s.lowerASCII sr) q? f? := by
                 simp only [evalURLGrammar, evalAbsoluteURL]
                 exact attachQueryFragment_split enc _ (by
@@ -6174,12 +6168,12 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
               rw [heval_eq]
               simp only [ValidNonSpecialBody.render]
               rw [hdrop, List.cons_append, List.cons_append, hdrop2, List.append_assoc]
-              exact phaseAuthority_nonSpecial_complete uts enc s.lowerASCII hkind sr q? f?
+              exact phaseAuthority_nonSpecial_complete enc s.lowerASCII hkind sr q? f?
           | pathAbsoluteNonAuth pa =>
               rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, hns_slash⟩
               have hne1 : rest.head? ≠ some '/' := hns_slash
               have heval_eq : evalURLGrammar
-                  (.absolute (.nonSpecial s hnsp (.pathAbsoluteNonAuth pa) q?) f? : ValidURLDerivation uts.toUTS46Oracle base) enc =
+                  (.absolute (.nonSpecial s hnsp (.pathAbsoluteNonAuth pa) q?) f? : ValidURLDerivation base) enc =
                   attachQueryFragment enc (evalSegmentsAux { scheme := s.lowerASCII } pa.path.segs) q? f? := by
                 simp only [evalURLGrammar, evalAbsoluteURL]
                 exact attachQueryFragment_split enc _
@@ -6214,7 +6208,7 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
                     · cases hql : qfRenderList q? f? with | nil => rw [hql] at hfh; cases hfh | cons c _ => rw [hql] at hfh; simp at hfh; subst hfh; simp
                 | cons c _ => simp_all
               have heval_eq : evalURLGrammar
-                  (.absolute (.nonSpecial s hnsp (.opaquePath op) q?) f? : ValidURLDerivation uts.toUTS46Oracle base) enc =
+                  (.absolute (.nonSpecial s hnsp (.opaquePath op) q?) f? : ValidURLDerivation base) enc =
                   attachQueryFragment enc
                     { scheme := s.lowerASCII, path := .opaque ⟨encodeOpaquePathChars (q?.isSome || f?.isSome) op.render.toList, encodeOpaquePathChars_isASCII _ _⟩ } q? f? := by
                 simp only [evalURLGrammar, evalAbsoluteURL]
@@ -6230,15 +6224,15 @@ theorem phasedParser_patched_complete (uts : UTS46) (enc : QueryEncoder)
       simpa [renderURLGrammar] using
         (by
           rw [show scanSchemePrefixList rel.render.toList = none from hnosch]
-          exact phaseNoScheme_complete uts enc hbase rel)
+          exact phaseNoScheme_complete enc hbase rel)
 
 /-- Soundness and component alignment of `phasedParser_patched` with respect to
     `ValidURLDerivation` and `evalURLGrammar` for any `base` satisfying `URLInvariant`. -/
-theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
+theorem phasedParser_patched_sound (enc : QueryEncoder)
     (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
-    {u : URLRecord} (hp : phasedParser_patched uts.toUTS46Oracle enc input base = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+    {u : URLRecord} (hp : phasedParser_patched enc input base = ⟨some u, []⟩) :
+    ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
   unfold phasedParser_patched phasedParserWith at hp
   cases hpre : preprocessInputList input.toList with
   | mk cs preErrs =>
@@ -6249,7 +6243,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
         | none =>
             rw [hsc] at hp
             exact eq_nil_of_append_eq_nil_prefix
-              (phaseNoScheme_errors_prefix hostParser_patched uts.toUTS46Oracle enc base preErrs cs)
+              (phaseNoScheme_errors_prefix hostParser_patched enc base preErrs cs)
               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
         | some sc =>
             rcases sc with ⟨schemeStr, afterColon⟩
@@ -6261,12 +6255,12 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
               have hpref : ∃ tail, preErrs ++ tail = [] := by
                 by_cases ht2 : afterColon.take 2 == ['/', '/']
                 · simp only [ht2, ↓reduceIte] at hp
-                  rcases phaseFile_errors_prefix hostParser_patched uts.toUTS46Oracle enc base { scheme := schemeASCII } preErrs afterColon with ⟨t, ht⟩
+                  rcases phaseFile_errors_prefix hostParser_patched enc base { scheme := schemeASCII } preErrs afterColon with ⟨t, ht⟩
                   have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp
                   rw [ht] at he
                   exact ⟨t, he⟩
                 · simp only [ht2, Bool.false_eq_true, ↓reduceIte] at hp
-                  rcases phaseFile_errors_prefix hostParser_patched uts.toUTS46Oracle enc base { scheme := schemeASCII }
+                  rcases phaseFile_errors_prefix hostParser_patched enc base { scheme := schemeASCII }
                     (preErrs ++ [.specialSchemeMissingFollowingSolidus]) afterColon with ⟨t, ht⟩
                   have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp
                   rw [ht, List.append_assoc] at he
@@ -6281,9 +6275,9 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                   | none =>
                       rw [hbase_eq] at hp; dsimp only at hp
                       split at hp
-                      · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ preErrs _ with ⟨t, ht⟩
+                      · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ preErrs _ with ⟨t, ht⟩
                         have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht] at he; exact ⟨t, he⟩
-                      · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _
+                      · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _
                           (preErrs ++ [.specialSchemeMissingFollowingSolidus]) _ with ⟨t, ht⟩
                         have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht, List.append_assoc] at he
                         exact ⟨.specialSchemeMissingFollowingSolidus :: t, he⟩
@@ -6292,17 +6286,17 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                       by_cases hb : b.scheme == schemeASCII
                       · simp only [schemeASCII, hb, ↓reduceIte] at hp
                         split at hp
-                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ preErrs _ with ⟨t, ht⟩
+                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ preErrs _ with ⟨t, ht⟩
                           have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht] at he; exact ⟨t, he⟩
-                        · rcases phaseRelative_errors_prefix hostParser_patched uts.toUTS46Oracle enc b _
+                        · rcases phaseRelative_errors_prefix hostParser_patched enc b _
                             (preErrs ++ [.specialSchemeMissingFollowingSolidus]) afterColon with ⟨t, ht⟩
                           have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht, List.append_assoc] at he
                           exact ⟨.specialSchemeMissingFollowingSolidus :: t, he⟩
                       · simp only [schemeASCII, hb, Bool.false_eq_true, ↓reduceIte] at hp
                         split at hp
-                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ preErrs _ with ⟨t, ht⟩
+                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ preErrs _ with ⟨t, ht⟩
                           have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht] at he; exact ⟨t, he⟩
-                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _
+                        · rcases phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _
                             (preErrs ++ [.specialSchemeMissingFollowingSolidus]) _ with ⟨t, ht⟩
                           have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht, List.append_assoc] at he
                           exact ⟨.specialSchemeMissingFollowingSolidus :: t, he⟩
@@ -6311,7 +6305,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
               · have hspf : ({ scheme := schemeASCII } : URLRecord).isSpecial = false := Bool.eq_false_iff.mpr hsp
                 simp only [schemeASCII, hspf, Bool.false_eq_true, ↓reduceIte] at hp
                 split at hp
-                · rcases phaseAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ preErrs _ with ⟨t, ht⟩
+                · rcases phaseAuthority_errors_prefix hostParser_patched enc _ preErrs _ with ⟨t, ht⟩
                   have he := congrArg Bikeshed2Lean.ParseOutcome.errors hp; rw [ht] at he
                   exact (List.append_eq_nil_iff.mp he).1
                 · rcases phasePath_errors_prefix enc _ preErrs [] _ with ⟨t, ht⟩
@@ -6330,7 +6324,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
       cases hsc : scanSchemePrefixList input.toList with
       | none =>
           rw [hsc] at hp
-          rcases phaseNoScheme_sound uts enc base hbase input.toList hsc hp with ⟨rel, hrl, hev⟩
+          rcases phaseNoScheme_sound enc base hbase input.toList hsc hp with ⟨rel, hrl, hev⟩
           exact ⟨.relative rel, string_ext_list (by simpa [renderURLGrammar] using hrl), hev⟩
       | some sc =>
           rcases sc with ⟨schemeStr, afterColon⟩
@@ -6349,11 +6343,11 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
             · simp only [ht2, ↓reduceIte] at hp
               have ht2' : afterColon.take 2 = ['/', '/'] := eq_of_beq ht2
               rcases list_take2_eq_cons_cons ht2' with ⟨rest, rfl⟩
-              have hps : phaseFileSlash hostParser_patched uts.toUTS46Oracle enc base { scheme := asciiFile, host := some .empty } [] ('/' :: rest) = ⟨some u, []⟩ := by
+              have hps : phaseFileSlash hostParser_patched enc base { scheme := asciiFile, host := some .empty } [] ('/' :: rest) = ⟨some u, []⟩ := by
                 unfold phaseFile at hp
                 rw [hs_ascii] at hp
                 exact hp
-              rcases phaseFileSlash_sound uts enc base ('/' :: rest) (Or.inl rfl) hps with
+              rcases phaseFileSlash_sound enc base ('/' :: rest) (Or.inl rfl) hps with
                 ⟨sr, q?, f?, hsr, hu⟩ | ⟨_, _, _, _, _, _, hbad, _⟩
               · refine ⟨.absolute (.file s hkind sr q?) f?, ?_, ?_⟩
                 · apply string_ext_list
@@ -6381,7 +6375,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
               have ht2f : (afterColon.take 2 == ['/', '/']) = false := Bool.eq_false_iff.mpr ht2
               simp only [ht2f, Bool.false_eq_true, ↓reduceIte] at hp
               have herr := eq_nil_of_append_eq_nil_prefix
-                (phaseFile_errors_prefix hostParser_patched uts.toUTS46Oracle enc base _ [.specialSchemeMissingFollowingSolidus] afterColon)
+                (phaseFile_errors_prefix hostParser_patched enc base _ [.specialSchemeMissingFollowingSolidus] afterColon)
                 (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
               cases herr
           · have hnf : s.lower ≠ "file" := fun h => hfile (beq_iff_eq.mpr h)
@@ -6395,11 +6389,11 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                 simp [hsp']
               simp only [hsp_u, ↓reduceIte] at hp
               have extract_slashes : ∀ (base' : Option URLRecord) (rest_case : List Char),
-                  (phaseIgnoreSlashesAuthority hostParser_patched uts.toUTS46Oracle enc { scheme := s.lowerASCII } [] rest_case = ⟨some u, []⟩) →
+                  (phaseIgnoreSlashesAuthority hostParser_patched enc { scheme := s.lowerASCII } [] rest_case = ⟨some u, []⟩) →
                   '/' :: '/' :: rest_case = afterColon →
-                  ∃ d : ValidURLDerivation uts.toUTS46Oracle base', renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+                  ∃ d : ValidURLDerivation base', renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
                 intro base' rest_case hp_auth hac
-                rcases phaseIgnoreSlashesAuthority_sound uts enc s.lowerASCII hsp rest_case hp_auth with
+                rcases phaseIgnoreSlashesAuthority_sound enc s.lowerASCII hsp rest_case hp_auth with
                   ⟨sr, q?, f?, hsr, hu⟩
                 refine ⟨.absolute (.special s hkind sr q?) f?, ?_, ?_⟩
                 · apply string_ext_list
@@ -6423,7 +6417,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                       exfalso
                       rw [hac] at hp
                       have herr := eq_nil_of_append_eq_nil_prefix
-                        (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] [])
+                        (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] [])
                         (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                       cases herr
                   | cons c1 r1 =>
@@ -6432,7 +6426,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                           exfalso
                           rw [hac] at hp
                           have herr := eq_nil_of_append_eq_nil_prefix
-                            (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] [c1])
+                            (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] [c1])
                             (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                           cases herr
                       | cons c2 r2 =>
@@ -6446,7 +6440,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                             split at hp
                             · next _ h => exact hnot ⟨(List.cons.inj h).1, (List.cons.inj (List.cons.inj h).2).1⟩
                             · have herr := eq_nil_of_append_eq_nil_prefix
-                                (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
+                                (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
                                 (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                               cases herr
               | some b =>
@@ -6458,7 +6452,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                         exfalso
                         rw [hac] at hp
                         have herr := eq_nil_of_append_eq_nil_prefix
-                          (phaseRelative_errors_prefix hostParser_patched uts.toUTS46Oracle enc b _ [.specialSchemeMissingFollowingSolidus] [])
+                          (phaseRelative_errors_prefix hostParser_patched enc b _ [.specialSchemeMissingFollowingSolidus] [])
                           (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                         cases herr
                     | cons c1 r1 =>
@@ -6467,7 +6461,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                             exfalso
                             rw [hac] at hp
                             have herr := eq_nil_of_append_eq_nil_prefix
-                              (phaseRelative_errors_prefix hostParser_patched uts.toUTS46Oracle enc b _ [.specialSchemeMissingFollowingSolidus] [c1])
+                              (phaseRelative_errors_prefix hostParser_patched enc b _ [.specialSchemeMissingFollowingSolidus] [c1])
                               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                             cases herr
                         | cons c2 r2 =>
@@ -6480,7 +6474,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                               split at hp
                               · next _ h => exact hss ⟨(List.cons.inj h).1, (List.cons.inj (List.cons.inj h).2).1⟩
                               · have herr := eq_nil_of_append_eq_nil_prefix
-                                  (phaseRelative_errors_prefix hostParser_patched uts.toUTS46Oracle enc b _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
+                                  (phaseRelative_errors_prefix hostParser_patched enc b _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
                                   (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                                 cases herr
                   · simp only [hbeq, Bool.false_eq_true, ↓reduceIte] at hp
@@ -6489,7 +6483,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                         exfalso
                         rw [hac] at hp
                         have herr := eq_nil_of_append_eq_nil_prefix
-                          (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] [])
+                          (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] [])
                           (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                         cases herr
                     | cons c1 r1 =>
@@ -6498,7 +6492,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                             exfalso
                             rw [hac] at hp
                             have herr := eq_nil_of_append_eq_nil_prefix
-                              (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] [c1])
+                              (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] [c1])
                               (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                             cases herr
                         | cons c2 r2 =>
@@ -6511,7 +6505,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                               split at hp
                               · next _ h => exact hss ⟨(List.cons.inj h).1, (List.cons.inj (List.cons.inj h).2).1⟩
                               · have herr := eq_nil_of_append_eq_nil_prefix
-                                  (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched uts.toUTS46Oracle enc _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
+                                  (phaseIgnoreSlashesAuthority_errors_prefix hostParser_patched enc _ [.specialSchemeMissingFollowingSolidus] (c1 :: c2 :: r2))
                                   (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
                                 cases herr
             · have hspf : isSpecialScheme s.lowerASCII = false := Bool.eq_false_iff.mpr hsp
@@ -6555,7 +6549,7 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
                     by_cases hr1 : ∃ r2, r1 = '/' :: r2
                     · rcases hr1 with ⟨r2, rfl⟩
                       rw [hac] at hp
-                      rcases phaseAuthority_nonSpecial_sound uts enc s.lowerASCII hspf r2 hp with ⟨sr, q?, f?, hsr, hu⟩
+                      rcases phaseAuthority_nonSpecial_sound enc s.lowerASCII hspf r2 hp with ⟨sr, q?, f?, hsr, hu⟩
                       refine ⟨.absolute (.nonSpecial s hkind (.schemeRelative sr) q?) f?, ?_, ?_⟩
                       · apply string_ext_list
                         have htail : afterColon = sr.render.toList ++ qfRenderList q? f? := hac.trans hsr
@@ -6647,48 +6641,48 @@ theorem phasedParser_patched_sound (uts : UTS46) (enc : QueryEncoder)
     handle empty `file:` paths, while `URLInvariant.credentials_guard` and
     `URLInvariant.port_guard` ensure empty credentials and `port = none` for `file:` bases. -/
 theorem basicURLParser_patched_sound
-    (uts : UTS46) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
-    {u : URLRecord} (hp : basicURLParser_patched uts.toUTS46Oracle enc input base = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
-  rw [basicURLParser_patched_eq_phasedParser uts.toUTS46Oracle enc input base] at hp
-  exact phasedParser_patched_sound uts enc input base hbase hp
+    {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
+    ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+  rw [basicURLParser_patched_eq_phasedParser enc input base] at hp
+  exact phasedParser_patched_sound enc input base hbase hp
 
 /-- **Completeness & Component Alignment**: Rendering any `ValidURLDerivation` and parsing it
     with `basicURLParser_patched` against any `base` satisfying `URLInvariant` succeeds with
     zero validation errors and produces the exact evaluated `URLRecord`. -/
 theorem basicURLParser_patched_complete
-    (uts : UTS46) (enc : QueryEncoder) {base : Option URLRecord}
+    (enc : QueryEncoder) {base : Option URLRecord}
     (hbase : ∀ b, base = some b → URLInvariant b)
-    (d : ValidURLDerivation uts.toUTS46Oracle base) :
-    basicURLParser_patched uts.toUTS46Oracle enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
-  rw [basicURLParser_patched_eq_phasedParser uts.toUTS46Oracle enc (renderURLGrammar d) base]
-  exact phasedParser_patched_complete uts enc hbase d
+    (d : ValidURLDerivation base) :
+    basicURLParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
+  rw [basicURLParser_patched_eq_phasedParser enc (renderURLGrammar d) base]
+  exact phasedParser_patched_complete enc hbase d
 
 /-- **Exact Zero-Error Acceptance (`#url-writing`)**: `basicURLParser_patched` accepts
     `input` with zero validation errors iff `input` is in the language of `ValidURLDerivation`. -/
 theorem basicURLParser_patched_zero_errors_iff
-    (uts : UTS46) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b) :
-    (∃ u, basicURLParser_patched uts.toUTS46Oracle enc input base = ⟨some u, []⟩) ↔
-      ∃ d : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d = input := by
+    (∃ u, basicURLParser_patched enc input base = ⟨some u, []⟩) ↔
+      ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
   constructor
   · rintro ⟨u, hp⟩
-    rcases basicURLParser_patched_sound uts enc input base hbase hp with ⟨d, hd, _⟩
+    rcases basicURLParser_patched_sound enc input base hbase hp with ⟨d, hd, _⟩
     exact ⟨d, hd⟩
   · rintro ⟨d, rfl⟩
-    exact ⟨evalURLGrammar d enc, basicURLParser_patched_complete uts enc hbase d⟩
+    exact ⟨evalURLGrammar d enc, basicURLParser_patched_complete enc hbase d⟩
 
 /-- **Unique Derivation**: Every zero-error parse of `basicURLParser_patched` determines a
-    unique `ValidURLDerivation uts.toUTS46Oracle base` rendering to `input` and evaluating to `u`. -/
+    unique `ValidURLDerivation base` rendering to `input` and evaluating to `u`. -/
 theorem basicURLParser_patched_unique_derivation
-    (uts : UTS46) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
-    {u : URLRecord} (hp : basicURLParser_patched uts.toUTS46Oracle enc input base = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation uts.toUTS46Oracle base,
+    {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
+    ∃ d : ValidURLDerivation base,
       (renderURLGrammar d = input ∧ evalURLGrammar d enc = u) ∧
-      ∀ d' : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d' = input → d' = d := by
-  rcases basicURLParser_patched_sound uts enc input base hbase hp with ⟨d, hrend, heval⟩
+      ∀ d' : ValidURLDerivation base, renderURLGrammar d' = input → d' = d := by
+  rcases basicURLParser_patched_sound enc input base hbase hp with ⟨d, hrend, heval⟩
   refine ⟨d, ⟨hrend, heval⟩, fun d' hrend' => ?_⟩
   exact ValidURLDerivation.unambiguous (hrend'.trans hrend.symm)
 
@@ -6697,96 +6691,96 @@ theorem basicURLParser_patched_unique_derivation
     against any `base` satisfying `URLInvariant` witnesses a `ValidURLDerivation` rendering verbatim to
     `input` and evaluating to the exact `URLRecord`. -/
 theorem basicURLParserFull_sound
-    (uts : UTS46) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
     {u : URLRecord}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp))
-    (hp : URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+    (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation uts.toUTS46Oracle base,
+    ∃ d : ValidURLDerivation base,
       renderURLGrammar d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u := by
-  have hno := basicURLParserFull_no_override hostParser_patched uts.toUTS46Oracle
-    (urlMachineInvWitness hostParser_patched uts.toUTS46Oracle) encoding input base
+  have hno := basicURLParserFull_no_override hostParser_patched
+    (urlMachineInvWitness hostParser_patched) encoding input base
     (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp) h_base_inv
-  change URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+  change URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
-      basicURLParser_patched uts.toUTS46Oracle (Encoding.getOutputEncoding encoding).toQueryEncoder input base at hno
+      basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder input base at hno
   rw [hp] at hno
-  exact basicURLParser_patched_sound uts (Encoding.getOutputEncoding encoding).toQueryEncoder input base hbase hno.symm
+  exact basicURLParser_patched_sound (Encoding.getOutputEncoding encoding).toQueryEncoder input base hbase hno.symm
 
 /-- **Completeness & Component Alignment (`basicURLParserFull` with `url = none`, `stateOverride = none`)**. -/
 theorem basicURLParserFull_complete
-    (uts : UTS46) (encoding : Encoding.Encoding) {base : Option URLRecord}
+    (encoding : Encoding.Encoding) {base : Option URLRecord}
     (hbase : ∀ b, base = some b → URLInvariant b)
-    (d : ValidURLDerivation uts.toUTS46Oracle base)
+    (d : ValidURLDerivation base)
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
-    URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle (renderURLGrammar d) base encoding none none
+    URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       ⟨some (evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder), []⟩ := by
-  have hno := basicURLParserFull_no_override hostParser_patched uts.toUTS46Oracle
-    (urlMachineInvWitness hostParser_patched uts.toUTS46Oracle) encoding (renderURLGrammar d) base
+  have hno := basicURLParserFull_no_override hostParser_patched
+    (urlMachineInvWitness hostParser_patched) encoding (renderURLGrammar d) base
     (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp) h_base_inv
-  change URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle (renderURLGrammar d) base encoding none none
+  change URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
-      basicURLParser_patched uts.toUTS46Oracle (Encoding.getOutputEncoding encoding).toQueryEncoder (renderURLGrammar d) base at hno
-  rw [basicURLParser_patched_complete uts (Encoding.getOutputEncoding encoding).toQueryEncoder hbase d] at hno
+      basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder (renderURLGrammar d) base at hno
+  rw [basicURLParser_patched_complete (Encoding.getOutputEncoding encoding).toQueryEncoder hbase d] at hno
   exact hno
 
 /-- **Exact Zero-Error Acceptance (`basicURLParserFull` ↔ `#url-writing`)**. -/
 theorem basicURLParserFull_zero_errors_iff
-    (uts : UTS46) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
-    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
-      ∃ d : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d = input := by
+      ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
   constructor
   · rintro ⟨u, hp⟩
-    rcases basicURLParserFull_sound uts encoding input base hbase h_base_inv hp with ⟨d, hd, _⟩
+    rcases basicURLParserFull_sound encoding input base hbase h_base_inv hp with ⟨d, hd, _⟩
     exact ⟨d, hd⟩
   · rintro ⟨d, rfl⟩
     exact ⟨evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder,
-      basicURLParserFull_complete uts encoding hbase d h_base_inv⟩
+      basicURLParserFull_complete encoding hbase d h_base_inv⟩
 
 /-- **Unique Derivation (`basicURLParserFull`)**. -/
 theorem basicURLParserFull_unique_derivation
-    (uts : UTS46) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
     {u : URLRecord}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp))
-    (hp : URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+    (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation uts.toUTS46Oracle base,
+    ∃ d : ValidURLDerivation base,
       (renderURLGrammar d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u) ∧
-      ∀ d' : ValidURLDerivation uts.toUTS46Oracle base, renderURLGrammar d' = input → d' = d := by
-  rcases basicURLParserFull_sound uts encoding input base hbase h_base_inv hp with ⟨d, hrend, heval⟩
+      ∀ d' : ValidURLDerivation base, renderURLGrammar d' = input → d' = d := by
+  rcases basicURLParserFull_sound encoding input base hbase h_base_inv hp with ⟨d, hrend, heval⟩
   refine ⟨d, ⟨hrend, heval⟩, fun d' hrend' => ?_⟩
   exact ValidURLDerivation.unambiguous (hrend'.trans hrend.symm)
 
 /-- **Exact Zero-Error Acceptance directly against Bikeshed-compiled `ValidURLString` (`basicURLParser_patched`)**. -/
 theorem basicURLParser_patched_zero_errors_iff_validURLString
-    (uts : UTS46) (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b) :
-    (∃ u, basicURLParser_patched uts.toUTS46Oracle enc input base = ⟨some u, []⟩) ↔
-      ValidURLString uts.toUTS46Oracle base input := by
+    (∃ u, basicURLParser_patched enc input base = ⟨some u, []⟩) ↔
+      ValidURLString base input := by
   rw [validURLString_iff]
-  exact basicURLParser_patched_zero_errors_iff uts enc input base hbase
+  exact basicURLParser_patched_zero_errors_iff enc input base hbase
 
 /-- **Exact Zero-Error Acceptance directly against Bikeshed-compiled `ValidURLString` (`basicURLParserFull`)**. -/
 theorem basicURLParserFull_zero_errors_iff_validURLString
-    (uts : UTS46) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
-    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
-      ValidURLString uts.toUTS46Oracle base input := by
+      ValidURLString base input := by
   rw [validURLString_iff]
-  exact basicURLParserFull_zero_errors_iff uts encoding input base hbase h_base_inv
+  exact basicURLParserFull_zero_errors_iff encoding input base hbase h_base_inv
 
 end
 

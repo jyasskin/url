@@ -1,13 +1,28 @@
+import UTS46
 import URL
 
 /-!
-Axiom audit for the compiled WHATWG URL Standard (`URL.Prelude` + `URL.Generated`
-+ `URL.Spec` + `URL.Solution`).
+Axiom audit for the standalone `UTS46` (Unicode 18.0.0) library and the compiled
+WHATWG URL Standard (`URL.Prelude` + `URL.Generated` + `URL.Spec` + `URL.Solution`).
 Every public definition and curated theorem must depend only on standard Lean 4 axioms
 (`propext`, `Classical.choice`, `Quot.sound`, or a subset thereof).
 -/
 
--- Compiled spec definitions (`URL.Generated` & `URL.Spec`)
+-- Standalone UTS #46 definitions and public theorems (`UTS46.Spec` & `UTS46.Solution`)
+#print axioms UTS46.processing
+#print axioms UTS46.toASCII
+#print axioms UTS46.toASCII_isASCII
+#print axioms UTS46.strict_nonempty
+#print axioms UTS46.strict_std3_chars
+#print axioms UTS46.strict_no_nonComposing_input
+#print axioms UTS46.strict_ascii_eq_lower
+#print axioms UTS46.strict_implies_relaxed
+#print axioms UTS46.strict_idempotent
+#print axioms UTS46.strict_ipv4
+#print axioms UTS46.leading_bom_ignored
+
+-- Compiled spec definitions (`URL.Prelude`, `URL.Generated` & `URL.Spec`)
+#print axioms URL.domainParserToASCII
 #print axioms URL.percentDecodeBytes
 #print axioms URL.percentEncodeAfterEncoding
 #print axioms URL.utf8PercentEncodeSpec
@@ -72,8 +87,7 @@ Every public definition and curated theorem must depend only on standard Lean 4 
 #print axioms URL.urlPathSerializer_isASCII
 #print axioms URL.urlSerializer_isASCII
 
--- UTS #46 satisfiability & spec counterexamples (`URL.Solution`)
-#print axioms URL.uts46_satisfiable
+-- Key spec counterexamples (`URL.Solution`)
 #print axioms URL.no_valid_host_bom_ipv4
 #print axioms URL.hostParser_bom_ipv4_records_error
 #print axioms URL.opaque_empty_host_counterexample

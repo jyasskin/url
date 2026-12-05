@@ -31,12 +31,12 @@ public section
 
 /-- Complete state-invariant witness bundle for `basicURLParserFullWith` parameterized by any `hostFn`. -/
 def urlMachineInvWitness
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) : basicURLParserFullWith_InvBundle hostFn uts :=
-  URL.Proofs.urlMachineInvWitness hostFn uts
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host) :
+    basicURLParserFullWith_InvBundle hostFn :=
+  URL.Proofs.urlMachineInvWitness hostFn
 
 /-- Unparameterized WHATWG `basic URL parser` backed by `basicURLParserFullWith` and `urlMachineInvWitness`. -/
-def basicURLParserFull (uts : UTS46Oracle) (input : String)
+def basicURLParserFull (input : String)
     (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8)
     (url : Option URLRecord := none) (stateOverride : Option URLParserState := none)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -51,56 +51,56 @@ def basicURLParserFull (uts : UTS46Oracle) (input : String)
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
     URLStepResult :=
-  URL.Proofs.basicURLParserFull uts input base encoding url stateOverride
+  URL.Proofs.basicURLParserFull input base encoding url stateOverride
     h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
-def setHref (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String) :
+def setHref (u0 : URLRecord) (newValue : String) :
     Except (List ValidationError) (URLRecord × List ValidationError) :=
-  URL.Proofs.setHref uts u0 newValue
+  URL.Proofs.setHref u0 newValue
 
-def setProtocol (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setProtocol (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setProtocol uts u0 newValue hinv
+  URL.Proofs.setProtocol u0 newValue hinv
 
-def setHost (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHost (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setHost uts u0 newValue hinv
+  URL.Proofs.setHost u0 newValue hinv
 
-def setHostname (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHostname (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setHostname uts u0 newValue hinv
+  URL.Proofs.setHostname u0 newValue hinv
 
-def setPort (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setPort (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setPort uts u0 newValue hinv
+  URL.Proofs.setPort u0 newValue hinv
 
-def setPathname (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setPathname (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setPathname uts u0 newValue hinv
+  URL.Proofs.setPathname u0 newValue hinv
 
-def setSearch (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setSearch (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setSearch uts u0 newValue hinv
+  URL.Proofs.setSearch u0 newValue hinv
 
-def setHash (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHash (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  URL.Proofs.setHash uts u0 newValue hinv
+  URL.Proofs.setHash u0 newValue hinv
 
 /-- Dispatch a WPT/WebIDL URL attribute setter to the compiled `url.bs` setter definitions. -/
-def applyURLSetter (uts : UTS46Oracle) (setter newValue : String) (u0 : URLRecord)
+def applyURLSetter (setter newValue : String) (u0 : URLRecord)
     (hinv : URLRecord.Invariant u0) :
     Except (List ValidationError) (URLRecord × List ValidationError) :=
   match setter with
-  | "href" => setHref uts u0 newValue
-  | "protocol" => .ok (setProtocol uts u0 newValue hinv)
+  | "href" => setHref u0 newValue
+  | "protocol" => .ok (setProtocol u0 newValue hinv)
   | "username" => .ok (setUsernameAttr u0 newValue, [])
   | "password" => .ok (setPasswordAttr u0 newValue, [])
-  | "host" => .ok (setHost uts u0 newValue hinv)
-  | "hostname" => .ok (setHostname uts u0 newValue hinv)
-  | "port" => .ok (setPort uts u0 newValue hinv)
-  | "pathname" => .ok (setPathname uts u0 newValue hinv)
-  | "search" => .ok (setSearch uts u0 newValue hinv)
-  | "hash" => .ok (setHash uts u0 newValue hinv)
+  | "host" => .ok (setHost u0 newValue hinv)
+  | "hostname" => .ok (setHostname u0 newValue hinv)
+  | "port" => .ok (setPort u0 newValue hinv)
+  | "pathname" => .ok (setPathname u0 newValue hinv)
+  | "search" => .ok (setSearch u0 newValue hinv)
+  | "hash" => .ok (setHash u0 newValue hinv)
   | _ => .error []
 
 /-! ## Utility, Percent-Encoding & State-Machine Postcondition Theorems -/
@@ -135,8 +135,8 @@ theorem base_invariant_of_non_opaque {base : Option URLRecord}
 
 /-- Every execution of `basicURLParserFullWith` preserves `URLRecord.Invariant` on its resulting URL. -/
 theorem basicURLParserFullWith_post_invariant
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle hostFn uts)
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
+    (w : basicURLParserFullWith_InvBundle hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
     (url : Option URLRecord) (stateOverride : Option URLParserState)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -150,14 +150,14 @@ theorem basicURLParserFullWith_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))) :
-    URLRecord.Invariant (basicURLParserFullWith hostFn uts w input base encoding url stateOverride
+    URLRecord.Invariant (basicURLParserFullWith hostFn w input base encoding url stateOverride
       h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url :=
-  URL.Proofs.basicURLParserFullWith_post_invariant hostFn uts w input base encoding url stateOverride
+  URL.Proofs.basicURLParserFullWith_post_invariant hostFn w input base encoding url stateOverride
     h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
 /-- Every execution of `basicURLParserFull` preserves `URLRecord.Invariant` on its resulting URL. -/
 theorem basicURLParserFull_post_invariant
-    (uts : UTS46Oracle) (input : String) (base : Option URLRecord := none)
+    (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
     (stateOverride : Option URLParserState := none)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -171,9 +171,9 @@ theorem basicURLParserFull_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
-    URLRecord.Invariant (basicURLParserFull uts input base encoding url stateOverride
+    URLRecord.Invariant (basicURLParserFull input base encoding url stateOverride
       h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url :=
-  URL.Proofs.basicURLParserFull_post_invariant uts input base encoding url stateOverride
+  URL.Proofs.basicURLParserFull_post_invariant input base encoding url stateOverride
     h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
 /-! ## Host Grammar ↔ Host Parser Equivalence & Invariants (`#host-writing`, `#host-parsing`) -/
@@ -204,19 +204,19 @@ theorem ipv6Parser_zero_errors_iff_validIPv6AddressString (s : String) :
     exact ⟨d.eval, URL.Proofs.ipv6Grammar_sound d⟩
 
 /-- Exact zero-error acceptance for `hostParser` (non-opaque) against Bikeshed-compiled `ValidHostString`. -/
-theorem hostParser_zero_errors_iff_validHostString (uts : UTS46) (inp : String) :
-    (∃ h, hostParser uts.toUTS46Oracle inp false = ⟨some h, []⟩) ↔
-      ValidHostString uts.toUTS46Oracle inp :=
-  URL.Proofs.hostParser_patched_zero_errors_iff_validHostString uts inp
+theorem hostParser_zero_errors_iff_validHostString (inp : String) :
+    (∃ h, hostParser inp false = ⟨some h, []⟩) ↔
+      ValidHostString inp :=
+  URL.Proofs.hostParser_patched_zero_errors_iff_validHostString inp
 
 /-- Exact zero-error acceptance for `hostParser` (opaque) against Bikeshed-compiled `ValidOpaqueHostString`. -/
-theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (uts : UTS46) (inp : String) :
-    (∃ h, hostParser uts.toUTS46Oracle inp true = ⟨some h, []⟩) ↔
+theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (inp : String) :
+    (∃ h, hostParser inp true = ⟨some h, []⟩) ↔
       inp = "" ∨ ValidOpaqueHostString inp :=
-  URL.Proofs.opaqueHostParser_zero_errors_iff_validOpaqueHostString uts inp
+  URL.Proofs.opaqueHostParser_zero_errors_iff_validOpaqueHostString inp
 
 /-- `hostParser` satisfies the `#host-representation` invariant contract `HostFnValid`. -/
-theorem hostParser_valid : HostFnValid (fun uts inp isOpaque => hostParser uts inp isOpaque) :=
+theorem hostParser_valid : HostFnValid (fun inp isOpaque => hostParser inp isOpaque) :=
   URL.Proofs.hostParser_patched_valid
 
 /-! ## URL Parser Invariant Preservation & Grammar Equivalence (`#url-writing`, `#url-parsing`) -/
@@ -224,28 +224,28 @@ theorem hostParser_valid : HostFnValid (fun uts inp isOpaque => hostParser uts i
 /-- Every non-failure execution of `basicURLParserFull` (with or without validation errors)
     preserves `BaseURLInvariant` (and hence `URLInvariant`). -/
 theorem basicURLParserFull_preserves_invariants
-    (uts : UTS46Oracle) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb).1 hsp))
-    (h : URLStepResult.toParseOutcome (basicURLParserFull uts input base encoding none none
+    (h : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, errs⟩) :
     BaseURLInvariant u :=
-  URL.Proofs.basicURLParserFull_preserves_invariants uts encoding input base hbase h_base_inv h
+  URL.Proofs.basicURLParserFull_preserves_invariants encoding input base hbase h_base_inv h
 
 /-- **Main Equivalence Theorem (`#url-writing` ↔ `#concept-basic-url-parser`)**:
     `basicURLParserFull` accepts `input` with zero validation errors iff `input` satisfies
-    the Bikeshed-compiled writing grammar `ValidURLString uts.toUTS46Oracle base input`. -/
+    the Bikeshed-compiled writing grammar `ValidURLString base input`. -/
 theorem basicURLParserFull_zero_errors_iff_validURLString
-    (uts : UTS46) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
+    (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLInvariant b)
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
-    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull uts.toUTS46Oracle input base encoding none none
+    (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
-      ValidURLString uts.toUTS46Oracle base input :=
-  URL.Proofs.basicURLParserFull_zero_errors_iff_validURLString uts encoding input base hbase h_base_inv
+      ValidURLString base input :=
+  URL.Proofs.basicURLParserFull_zero_errors_iff_validURLString encoding input base hbase h_base_inv
 
 /-! ## Serializer ASCII Preservation Theorems (`#host-serializing`, `#url-serializing`) -/
 
@@ -269,41 +269,38 @@ theorem urlSerializer_isASCII (u : URLRecord) (excludeScheme excludeFragment : B
     Infra.isASCIIString (urlSerializer u excludeScheme excludeFragment).val = true :=
   URL.Proofs.urlSerializer_isASCII u excludeScheme excludeFragment
 
-/-! ## UTS #46 Satisfiability & Key Spec Counterexamples -/
+/-! ## Key Spec Counterexamples -/
 
-theorem uts46_satisfiable : Nonempty UTS46 :=
-  URL.Proofs.uts46_satisfiable
-
-theorem no_valid_host_bom_ipv4 (uts : UTS46) :
-    ¬ ValidHostString uts.toUTS46Oracle "\uFEFF1.2.3.4" := by
+theorem no_valid_host_bom_ipv4 :
+    ¬ ValidHostString "\uFEFF1.2.3.4" := by
   rw [URL.Proofs.validHostString_iff]
-  exact URL.Proofs.no_valid_host_bom_ipv4 uts
+  exact URL.Proofs.no_valid_host_bom_ipv4
 
-theorem hostParser_bom_ipv4_records_error (uts : UTS46) :
-    hostParser uts.toUTS46Oracle "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
-    ¬ ValidHostString uts.toUTS46Oracle "\uFEFF1.2.3.4" :=
-  ⟨(URL.Proofs.hostParser_bom_ipv4_records_error uts).2.1, no_valid_host_bom_ipv4 uts⟩
+theorem hostParser_bom_ipv4_records_error :
+    hostParser "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
+    ¬ ValidHostString "\uFEFF1.2.3.4" :=
+  ⟨URL.Proofs.hostParser_bom_ipv4_records_error.2.1, no_valid_host_bom_ipv4⟩
 
-theorem opaque_empty_host_counterexample (uts : UTS46) :
-    hostParser uts.toUTS46Oracle "" true = ⟨some .empty, []⟩ ∧
+theorem opaque_empty_host_counterexample :
+    hostParser "" true = ⟨some .empty, []⟩ ∧
     ¬ ValidOpaqueHostString "" := by
-  rcases URL.Proofs.opaque_empty_host_counterexample uts with ⟨_, hpat, hno⟩
+  rcases URL.Proofs.opaque_empty_host_counterexample with ⟨_, hpat, hno⟩
   refine ⟨hpat, ?_⟩
   rw [URL.Proofs.validOpaqueHostString_iff]
   exact hno
 
-theorem urlInvariant_file_empty_path_counterexample (uts : UTS46) (encoding : Encoding.Encoding) :
+theorem urlInvariant_file_empty_path_counterexample (encoding : Encoding.Encoding) :
     let badFileBase : URLRecord := { scheme := ⟨"file", rfl⟩, host := some .empty, path := .list [] }
     URLInvariant badFileBase ∧
     ¬ BaseURLInvariant badFileBase ∧
     badFileBase.path = .list [] ∧
     (URLStepResult.toParseOutcome
-      (basicURLParserFull uts.toUTS46Oracle "file:/a" none encoding)).value.map (·.path) =
+      (basicURLParserFull "file:/a" none encoding)).value.map (·.path) =
       some (.list [⟨"a", rfl⟩]) := by
-  rcases URL.Proofs.urlInvariant_file_empty_path_counterexample uts (Encoding.getOutputEncoding encoding).toQueryEncoder with
+  rcases URL.Proofs.urlInvariant_file_empty_path_counterexample (Encoding.getOutputEncoding encoding).toQueryEncoder with
     ⟨h1, h2, h3, h4⟩
-  have hno := URL.Proofs.basicURLParserFull_no_override URL.Proofs.hostParser_patched uts.toUTS46Oracle
-    (URL.Proofs.urlMachineInvWitness URL.Proofs.hostParser_patched uts.toUTS46Oracle)
+  have hno := URL.Proofs.basicURLParserFull_no_override URL.Proofs.hostParser_patched
+    (URL.Proofs.urlMachineInvWitness URL.Proofs.hostParser_patched)
     encoding "file:/a" none (fun _ hb => by cases hb) trivial
   refine ⟨h1, h2, h3, ?_⟩
   simpa [basicURLParserFull, URL.Proofs.basicURLParserFull, URL.Proofs.basicURLParser_patched, hno] using h4

@@ -1003,7 +1003,7 @@ steps. They return failure or a <a for=/>domain</a>.
 </div>
 
 <div algorithm>
-<p>The <dfn lean-manual="uts.toASCII" lean-effect="option" lean-ret="if beStrict then Domain else Infra.ASCIIString" lean-context-params="(uts : UTS46Oracle)">domain parser ToASCII</dfn> algorithm, given a <a for=/>scalar value string</a>
+<p>The <dfn lean-manual="URL.domainParserToASCII" lean-effect="option" lean-ret="if beStrict then Domain else Infra.ASCIIString">domain parser ToASCII</dfn> algorithm, given a <a for=/>scalar value string</a>
 <var>domain</var> and a boolean <var>beStrict</var>, returns the result of running
 <a abstract-op lt=ToASCII>Unicode ToASCII</a> with <i>domain_name</i> set to <var>domain</var>,
 <i>CheckHyphens</i> set to <var>beStrict</var>, <i>CheckBidi</i> set to true, <i>CheckJoiners</i>
@@ -1174,7 +1174,7 @@ false), and then runs these steps. They return failure or a <a for=/>host</a>.
 </ol>
 </div>
 
-<p class=theorem>Assuming the UTS #46 properties of <a>domain parser ToASCII</a>, for any
+<p class=theorem>For any
 <a for=/>scalar value string</a>, running the <a>host parser</a> with <i>isOpaque</i> set to
 false succeeds with no <a>validation errors</a> if and only if the input is a
 <a>valid host string</a> (and every such input has a unique derivation). Running it with
@@ -2384,7 +2384,7 @@ different document encoding. Using the <a>UTF-8</a> encoding everywhere solves t
 
 <hr>
 
-<div algorithm="basic URL parser" lean-name="basicURLParserFull" lean-state-type="URLParserState" lean-injectable="#concept-host-parser:hostFn:UTS46Oracle → String → Bool → ParseOutcome ValidationError Host:basicURLParserFullWith">
+<div algorithm="basic URL parser" lean-name="basicURLParserFull" lean-state-type="URLParserState" lean-injectable="#concept-host-parser:hostFn:String → Bool → ParseOutcome ValidationError Host:basicURLParserFullWith">
 <p>The <dfn export id=concept-basic-url-parser lt="basic URL parser">basic URL parser</dfn> takes a
 <a>scalar value string</a> <var>input</var>, with an optional null or <a>base URL</a>
 <var>base</var> (default null), an optional <a for=/>encoding</a> <var>encoding</var> (default
@@ -3313,7 +3313,7 @@ credentials/port guards, valid path) together with a non-empty <a for=url>path</
 its <a for=url>scheme</a> is "<code>file</code>", every non-failure result (with or without
 <a>validation errors</a>) satisfies those same invariants.
 
-<p class=theorem>Assuming the UTS #46 properties of <a>domain parser ToASCII</a>, when the
+<p class=theorem>When the
 <a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no state override, for any
 <a for=/>encoding</a>, <a for=/>scalar value string</a>, and <a>base URL</a> (null or
 satisfying the <a for=/>URL</a> representation invariants), it succeeds with no

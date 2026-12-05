@@ -68,8 +68,8 @@ abbrev natToDecList : Nat → List Char := Bikeshed2Lean.natToDecList
 abbrev stripLeadingChar : Char → String → String := Bikeshed2Lean.stripLeadingChar
 abbrev LoopStep := Bikeshed2Lean.LoopStep
 abbrev forEachLoop {α σ ρ : Type} := @Bikeshed2Lean.forEachLoop α σ ρ
-abbrev hostParser_patched (uts : UTS46Oracle) (input : String) (isOpaque : Bool) : ParseOutcome Host :=
-  hostParser uts input isOpaque
+abbrev hostParser_patched (input : String) (isOpaque : Bool) : ParseOutcome Host :=
+  hostParser input isOpaque
 
 /-! ## Transparent Aliases to Compiled `Encoding` Definitions -/
 
@@ -371,6 +371,317 @@ theorem strictlySplit_eq_splitOnChar (input : String) (sep : Char) :
   by_cases hlt : (input.toList.takeWhile (fun c => c != sep)).length < input.toList.length
   · simp [hlt]
   · simp [hlt]
+
+/-! ## Pure-Lean UTS #46 Bridge Lemmas for `domainParserToASCII` -/
+
+theorem splitOnChar_dot_eq_splitDot (cs : List Char) :
+    splitOnChar '.' cs = UTS46.splitDot cs := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+      unfold splitOnChar UTS46.splitDot
+      rw [ih]
+      rfl
+
+private theorem isForbiddenDomainCP_false_of_std3 (c : Char)
+    (h : UTS46.isSTD3HostChar c = true) :
+    isForbiddenDomainCP c = false := by
+  unfold UTS46.isSTD3HostChar Infra.isASCIIDigit Infra.isASCIILowerAlpha at h
+  simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true,
+    beq_iff_eq, decide_eq_true_eq] at h
+  unfold isForbiddenDomainCP isForbiddenHostCP Infra.isC0Control
+  simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_false_iff, Bool.and_eq_false_iff,
+    beq_eq_false_iff_ne, decide_eq_false_iff_not]
+  rcases h with ((rfl | rfl) | ⟨h1, h2⟩) | ⟨h1, h2⟩
+  · decide
+  · decide
+  · repeat constructor
+    all_goals first
+      | omega
+      | (right; omega)
+      | (intro heq; subst heq; simp at h1 h2)
+  · repeat constructor
+    all_goals first
+      | omega
+      | (right; omega)
+      | (intro heq; subst heq; simp at h1 h2)
+
+private theorem isNonComposing_of_urlHostDelimiter (c : Char)
+    (h : isURLHostDelimiter c = true) :
+    UTS46.isNonComposingNonSTD3ASCII c = true := by
+  unfold isURLHostDelimiter Infra.isC0Control at h
+  simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true,
+    beq_iff_eq, decide_eq_true_eq] at h
+  unfold UTS46.isNonComposingNonSTD3ASCII UTS46.isSTD3HostChar
+    Infra.isASCIIDigit Infra.isASCIILowerAlpha Infra.isASCIIUpperAlpha
+  simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, Bool.not_eq_true',
+    Bool.or_eq_false_iff, Bool.and_eq_false_iff, bne_iff_ne, beq_eq_false_iff_ne,
+    decide_eq_true_eq, decide_eq_false_iff_not]
+  rcases h with (((((((((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | ⟨_, hc0⟩) | rfl
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+  · refine ⟨⟨⟨⟨⟨by omega, ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+    · intro heq; subst heq; simp at hc0
+    · intro heq; subst heq; simp at hc0
+    · left; omega
+    · left; omega
+    · left; omega
+    · intro heq; subst heq; simp at hc0
+    · intro heq; subst heq; simp at hc0
+    · intro heq; subst heq; simp at hc0
+  · decide
+
+private theorem parseRadixFold_ge_mul (radix acc : Nat) (cs : List Char) :
+    acc * radix ^ cs.length ≤ cs.foldl (fun a c => a * radix + Bikeshed2Lean.hexDigitVal c) acc := by
+  induction cs generalizing acc with
+  | nil => simp
+  | cons c cs ih =>
+      simp only [List.foldl_cons, List.length_cons]
+      have h1 := ih (acc * radix + Bikeshed2Lean.hexDigitVal c)
+      have h2 : acc * radix ^ (cs.length + 1) = (acc * radix) * radix ^ cs.length := by
+        rw [Nat.pow_succ, Nat.mul_comm (radix ^ cs.length) radix, ← Nat.mul_assoc]
+      have h3 : (acc * radix) * radix ^ cs.length ≤
+          (acc * radix + Bikeshed2Lean.hexDigitVal c) * radix ^ cs.length :=
+        Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+      omega
+
+private theorem splitOnChar_dot_ne_nil (cs : List Char) : splitOnChar '.' cs ≠ [] := by
+  cases cs with
+  | nil => simp [splitOnChar]
+  | cons x xs =>
+      unfold splitOnChar
+      split
+      · simp
+      · cases splitOnChar '.' xs <;> simp
+
+private theorem splitOnChar_dot_intercalate (cs : List Char) :
+    List.intercalate ['.'] (splitOnChar '.' cs) = cs := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+      unfold splitOnChar
+      by_cases hdot : c = '.'
+      · subst hdot
+        simp only [beq_self_eq_true, ↓reduceIte]
+        cases hsp : splitOnChar '.' cs with
+        | nil => exact absurd hsp (splitOnChar_dot_ne_nil cs)
+        | cons p ps =>
+            rw [hsp] at ih
+            simpa [List.intercalate, List.intersperse] using ih
+      · have hbeq : (c == '.') = false := by simp [hdot]
+        simp only [hbeq, Bool.false_eq_true, ↓reduceIte]
+        cases hsp : splitOnChar '.' cs with
+        | nil => exact absurd hsp (splitOnChar_dot_ne_nil cs)
+        | cons p ps =>
+            rw [hsp] at ih
+            cases ps with
+            | nil => simpa [List.intercalate, List.intersperse] using ih
+            | cons q qs => simpa [List.intercalate, List.intersperse] using ih
+
+private theorem isValidIPv4PartList_len_le_3 (cs : List Char)
+    (h : isValidIPv4PartList cs = true) :
+    1 ≤ cs.length ∧ cs.length ≤ 3 ∧ ∀ c ∈ cs, Infra.isASCIIDigit c = true := by
+  unfold isValidIPv4PartList at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true,
+    List.isEmpty_eq_false_iff, List.all_eq_true, beq_iff_eq, bne_iff_ne, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨hne, hdig⟩, hlead⟩, hle255⟩
+  have hpos : 1 ≤ cs.length := by
+    cases cs with
+    | nil => exact absurd rfl hne
+    | cons _ _ => simp
+  refine ⟨hpos, ?_, hdig⟩
+  by_cases h3 : cs.length ≤ 3
+  · exact h3
+  · exfalso
+    cases cs with
+    | nil => exact absurd rfl hne
+    | cons d0 tl =>
+        have htl_len : tl.length ≥ 3 := by simp at h3; omega
+        have hd0_ne : d0 ≠ '0' := by
+          rcases hlead with h1 | h2
+          · simp only [List.length_cons] at h1; omega
+          · simpa using h2
+        have hd0_dig := hdig d0 List.mem_cons_self
+        unfold Infra.isASCIIDigit at hd0_dig
+        simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hd0_dig
+        have hd0_ge : 0x31 ≤ d0.toNat := by
+          have hne30 : d0.toNat ≠ 0x30 := by
+            intro heq
+            apply hd0_ne
+            apply Char.ext
+            cases hval : d0.val with
+            | ofBitVec bv =>
+                have hbv : bv = ('0' : Char).val.toBitVec := by
+                  apply BitVec.eq_of_toNat_eq
+                  simpa [Char.toNat, UInt32.toNat, hval] using heq
+                rw [hbv]
+          omega
+        have hval : Bikeshed2Lean.hexDigitVal d0 ≥ 1 := by
+          unfold Bikeshed2Lean.hexDigitVal
+          simp only [show 0x30 ≤ d0.toNat ∧ d0.toNat ≤ 0x39 by omega, decide_true,
+            Bool.and_self, ↓reduceIte]
+          omega
+        unfold Bikeshed2Lean.parseRadixNat at hle255
+        simp only [List.foldl_cons] at hle255
+        have hge := parseRadixFold_ge_mul 10 (0 * 10 + Bikeshed2Lean.hexDigitVal d0) tl
+        have hpow : 1000 ≤ 10 ^ tl.length := by
+          have : 10 ^ 3 ≤ 10 ^ tl.length := Nat.pow_le_pow_right (by omega) htl_len
+          omega
+        have hmul : 1000 ≤ (0 * 10 + Bikeshed2Lean.hexDigitVal d0) * 10 ^ tl.length := by
+          have h1 : 1 * 1000 ≤ (0 * 10 + Bikeshed2Lean.hexDigitVal d0) * 10 ^ tl.length :=
+            Nat.mul_le_mul (by omega) hpow
+          omega
+        omega
+
+theorem domainParserToASCII_strict_valid (s : String) (r : Domain)
+    (h : domainParserToASCII s true = some r) :
+    ∀ c ∈ r.val.val.toList, isForbiddenDomainCP c = false := by
+  unfold domainParserToASCII at h
+  split at h
+  · cases h
+  · rename_i out hout
+    simp only [Option.some.injEq] at h
+    subst h
+    intro c hc
+    exact isForbiddenDomainCP_false_of_std3 c (UTS46.strict_std3_chars s out hout c hc)
+
+theorem domainParserToASCII_strict_ascii_eq_lower (s : String) (r : Domain)
+    (hasc : Infra.isASCIIString s = true) (h : domainParserToASCII s true = some r) :
+    r.val.val = Infra.asciiLowercase s := by
+  unfold domainParserToASCII at h
+  split at h
+  · cases h
+  · rename_i out hout
+    simp only [Option.some.injEq] at h
+    subst h
+    exact UTS46.strict_ascii_eq_lower s out hasc hout
+
+theorem domainParserToASCII_strict_implies_relaxed (s : String) (r : Domain)
+    (h : domainParserToASCII s true = some r) :
+    domainParserToASCII s false = some r.val := by
+  unfold domainParserToASCII at h ⊢
+  split at h
+  · cases h
+  · rename_i out hout
+    simp only [Option.some.injEq] at h
+    subst h
+    have hrel := UTS46.strict_implies_relaxed s out hout
+    split
+    · rename_i hnone; rw [hrel] at hnone; cases hnone
+    · rename_i out' hout'
+      rw [hrel] at hout'
+      simp only [Option.some.injEq] at hout'
+      subst hout'
+      rfl
+
+theorem domainParserToASCII_strict_ipv4 (s : String)
+    (h : isValidIPv4String s = true) :
+    ∃ r : Domain, domainParserToASCII s true = some r ∧ r.val.val = s := by
+  unfold isValidIPv4String at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
+  rcases h with ⟨hlen4, hall⟩
+  have hsp_eq := splitOnChar_dot_eq_splitDot s.toList
+  have hlabels : ∀ lbl ∈ UTS46.splitDot s.toList,
+      1 ≤ lbl.length ∧ lbl.length ≤ 63 ∧
+      ∀ c ∈ lbl, Infra.isASCIIDigit c = true ∨ Infra.isASCIILowerAlpha c = true := by
+    intro lbl hlbl
+    rw [← hsp_eq] at hlbl
+    have ⟨h1, h3, hd⟩ := isValidIPv4PartList_len_le_3 lbl (hall lbl hlbl)
+    exact ⟨h1, by omega, fun c hc => Or.inl (hd c hc)⟩
+  have hlen_bounds : 1 ≤ s.toList.length ∧ s.toList.length ≤ 253 := by
+    have hjoin := splitOnChar_dot_intercalate s.toList
+    cases hps : splitOnChar '.' s.toList with
+    | nil => simp [hps] at hlen4
+    | cons p0 r0 => cases r0 with
+      | nil => simp [hps] at hlen4
+      | cons p1 r1 => cases r1 with
+        | nil => simp [hps] at hlen4
+        | cons p2 r2 => cases r2 with
+          | nil => simp [hps] at hlen4
+          | cons p3 r3 => cases r3 with
+            | cons _ _ => simp [hps] at hlen4
+            | nil =>
+                have hp0 := isValidIPv4PartList_len_le_3 p0 (hall p0 (by simp [hps]))
+                have hp1 := isValidIPv4PartList_len_le_3 p1 (hall p1 (by simp [hps]))
+                have hp2 := isValidIPv4PartList_len_le_3 p2 (hall p2 (by simp [hps]))
+                have hp3 := isValidIPv4PartList_len_le_3 p3 (hall p3 (by simp [hps]))
+                rw [hps] at hjoin
+                have hcs : s.toList = p0 ++ '.' :: (p1 ++ '.' :: (p2 ++ '.' :: p3)) := by
+                  simpa [List.intercalate, List.intersperse] using hjoin.symm
+                rw [hcs]
+                simp only [List.length_append, List.length_cons]
+                omega
+  have hne : s ≠ "" := by
+    intro hemp; subst hemp; simp at hlen_bounds
+  have hto := UTS46.strict_ipv4 s hne hlen_bounds.2 hlabels
+  refine ⟨⟨⟨s, UTS46.toASCII_isASCII s true s hto⟩, UTS46.strict_nonempty s s hto⟩, ?_, rfl⟩
+  unfold domainParserToASCII
+  split
+  · rename_i hnone; rw [hto] at hnone; cases hnone
+  · rename_i out hout
+    rw [hto] at hout
+    simp only [Option.some.injEq] at hout
+    subst hout
+    rfl
+
+theorem domainParserToASCII_strict_no_delimiters (s : String) (r : Domain)
+    (h : domainParserToASCII s true = some r) :
+    ∀ c ∈ s.toList, isURLHostDelimiter c = false := by
+  unfold domainParserToASCII at h
+  split at h
+  · cases h
+  · rename_i out hout
+    intro c hc
+    cases hd : isURLHostDelimiter c
+    · rfl
+    · have hnc := isNonComposing_of_urlHostDelimiter c hd
+      have hfalse := UTS46.strict_no_nonComposing_input s out hout c hc
+      rw [hnc] at hfalse
+      cases hfalse
+
+theorem domainParserToASCII_leading_bom_ignored (s : String) (b : Bool) :
+    domainParserToASCII ("\uFEFF" ++ s) b = domainParserToASCII s b := by
+  have hbom := UTS46.leading_bom_ignored s b
+  cases b
+  · unfold domainParserToASCII
+    split
+    · rename_i h1
+      split
+      · rfl
+      · rename_i out h2; rw [hbom] at h1; rw [h2] at h1; cases h1
+    · rename_i out1 h1
+      split
+      · rename_i h2; rw [hbom] at h1; rw [h2] at h1; cases h1
+      · rename_i out2 h2
+        rw [hbom] at h1; rw [h2] at h1
+        simp only [Option.some.injEq] at h1
+        subst h1
+        rfl
+  · unfold domainParserToASCII
+    split
+    · rename_i h1
+      split
+      · rfl
+      · rename_i out h2; rw [hbom] at h1; rw [h2] at h1; cases h1
+    · rename_i out1 h1
+      split
+      · rename_i h2; rw [hbom] at h1; rw [h2] at h1; cases h1
+      · rename_i out2 h2
+        rw [hbom] at h1; rw [h2] at h1
+        simp only [Option.some.injEq] at h1
+        subst h1
+        rfl
 
 end
 

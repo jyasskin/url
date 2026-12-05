@@ -5,7 +5,7 @@ public import URL.Spec
 /-!
 # State-Indexed Invariant Preservation Proofs (`InvWitness`) for `basicURLParserFullWith`
 
-Proves `urlMachineInvWitness : basicURLParserFullWith_InvBundle hostFn uts` over the
+Proves `urlMachineInvWitness : basicURLParserFullWith_InvBundle hostFn` over the
 Bikeshed-compiled state-machine handlers in `URL.Generated` without duplicating any
 specification algorithm logic, and defines the unparameterized `basicURLParserFull`,
 `basicURLParserFull_post_invariant`, and URL attribute setters (`setHref`..`setHash`).
@@ -652,8 +652,8 @@ private theorem preserve_authority (base : Option URLRecord) (stateOverride : Op
     · intro _; run_stepm; exact ⟨hurl, hbase, hopq⟩
 
 private theorem preserve_host_or_hostname
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) (base : Option URLRecord) (stateOverride : Option URLParserState)
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
+    (base : Option URLRecord) (stateOverride : Option URLParserState)
     (st : URLParserState) (hst : st = .host ∨ st = .hostname)
     (env : URLParserEnv) (inp : List Char) (ptr : Int) (errs : List ValidationError)
     (hurl : URLRecord.Invariant env.url)
@@ -661,7 +661,7 @@ private theorem preserve_host_or_hostname
     (hopq : env.url.opaquePath = false)
     (hinv : basicURLParserFullWith_inv base .host env) :
     StepOutcomeInv base stateOverride
-      ((basicURLParserFullWith_step_host hostFn uts base stateOverride env hinv).run.run
+      ((basicURLParserFullWith_step_host hostFn base stateOverride env hinv).run.run
         ⟨st, env, inp, ptr, errs⟩) := by
   unfold basicURLParserFullWith_step_host
   rw [Bikeshed2Lean.StepM.run_bind, Bikeshed2Lean.StepM.run_currentChar]
@@ -681,7 +681,7 @@ private theorem preserve_host_or_hostname
         · intro _; run_stepm; exact hurl
         · intro _
           run_stepm
-          cases (hostFn uts env.buffer (URLRecord.isNotSpecial env.url)).value with
+          cases (hostFn env.buffer (URLRecord.isNotSpecial env.url)).value with
           | none => run_stepm; exact hurl
           | some h =>
               run_stepm
@@ -699,7 +699,7 @@ private theorem preserve_host_or_hostname
           · intro _; run_stepm; exact hurl
           · intro _
             run_stepm
-            cases (hostFn uts env.buffer (URLRecord.isNotSpecial env.url)).value with
+            cases (hostFn env.buffer (URLRecord.isNotSpecial env.url)).value with
             | none => run_stepm; exact hurl
             | some h =>
                 run_stepm
@@ -858,12 +858,12 @@ private theorem preserve_fileSlash (base : Option URLRecord) (stateOverride : Op
       exact ⟨hurl, hbase, hopq, by simp [hbuf]⟩
 
 private theorem preserve_fileHost
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) (base : Option URLRecord) (stateOverride : Option URLParserState)
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
+    (base : Option URLRecord) (stateOverride : Option URLParserState)
     (env : URLParserEnv) (inp : List Char) (ptr : Int) (errs : List ValidationError)
     (hs : URLMachineStrongInv base stateOverride .fileHost env) :
     StepOutcomeInv base stateOverride
-      ((basicURLParserFullWith_step_fileHost hostFn uts base stateOverride env
+      ((basicURLParserFullWith_step_fileHost hostFn base stateOverride env
         (strongInv_weaken base stateOverride .fileHost env hs)).run.run
         ⟨.fileHost, env, inp, ptr, errs⟩) := by
   rcases hs with ⟨hurl, hbase, hopq⟩
@@ -887,7 +887,7 @@ private theorem preserve_fileHost
         · intro _; run_stepm; exact ⟨urlInvariant_of_same_scheme_path hurl rfl rfl, hbase, hbuf, hopq⟩
       · intro _
         run_stepm
-        cases (hostFn uts env.buffer (URLRecord.isNotSpecial env.url)).value with
+        cases (hostFn env.buffer (URLRecord.isNotSpecial env.url)).value with
         | none => run_stepm; exact hurl
         | some h =>
             run_stepm
@@ -1112,11 +1112,11 @@ private theorem preserve_fragment (base : Option URLRecord) (stateOverride : Opt
 /-! ## Whole-Machine Preservation & `InvBundle` Construction -/
 
 private theorem dispatch_step_outcome_inv
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) (base : Option URLRecord) (stateOverride : Option URLParserState)
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
+    (base : Option URLRecord) (stateOverride : Option URLParserState)
     (s : SMState) (hs : URLMachineStrongInv base stateOverride s.state s.env) :
     StepOutcomeInv base stateOverride
-      ((basicURLParserFullWith_dispatch hostFn uts base stateOverride s.state s.env
+      ((basicURLParserFullWith_dispatch hostFn base stateOverride s.state s.env
         (strongInv_weaken base stateOverride s.state s.env hs)).run.run s) := by
   rcases s with ⟨st, env, inp, ptr, errs⟩
   dsimp only at hs ⊢
@@ -1135,15 +1135,15 @@ private theorem dispatch_step_outcome_inv
       exact preserve_specialAuthorityIgnoreSlashes base stateOverride env inp ptr errs hs
   | authority => exact preserve_authority base stateOverride env inp ptr errs hs
   | host =>
-      exact preserve_host_or_hostname hostFn uts base stateOverride .host (Or.inl rfl)
+      exact preserve_host_or_hostname hostFn base stateOverride .host (Or.inl rfl)
         env inp ptr errs hs.1 hs.2.1 hs.2.2 (strongInv_weaken base stateOverride .host env hs)
   | hostname =>
-      exact preserve_host_or_hostname hostFn uts base stateOverride .hostname (Or.inr rfl)
+      exact preserve_host_or_hostname hostFn base stateOverride .hostname (Or.inr rfl)
         env inp ptr errs hs.1 hs.2.1 hs.2.2 (strongInv_weaken base stateOverride .hostname env hs)
   | port => exact preserve_port base stateOverride env inp ptr errs hs
   | file => exact preserve_file base stateOverride env inp ptr errs hs
   | fileSlash => exact preserve_fileSlash base stateOverride env inp ptr errs hs
-  | fileHost => exact preserve_fileHost hostFn uts base stateOverride env inp ptr errs hs
+  | fileHost => exact preserve_fileHost hostFn base stateOverride env inp ptr errs hs
   | pathStart => exact preserve_pathStart base stateOverride env inp ptr errs hs
   | path => exact preserve_path base stateOverride env inp ptr errs hs
   | opaquePath => exact preserve_opaquePath base stateOverride env inp ptr errs hs
@@ -1152,33 +1152,33 @@ private theorem dispatch_step_outcome_inv
 
 /-- Complete state-invariant witness bundle for `basicURLParserFullWith` parameterized by any `hostFn`. -/
 def urlMachineInvWitness
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) : basicURLParserFullWith_InvBundle hostFn uts :=
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host) :
+    basicURLParserFullWith_InvBundle hostFn :=
   fun base stateOverride url =>
     { StrongInv := URLMachineStrongInv base stateOverride
       init := strongInv_init base url stateOverride
       weaken := strongInv_weaken base stateOverride
       post := fun _ _ hs => hs.1
       preserve_ok := fun s hs s' hrun => by
-        have hout := dispatch_step_outcome_inv hostFn uts base stateOverride s hs
+        have hout := dispatch_step_outcome_inv hostFn base stateOverride s hs
         rw [hrun] at hout
         exact hout
       preserve_done := fun s hs s' hrun => by
-        have hout := dispatch_step_outcome_inv hostFn uts base stateOverride s hs
+        have hout := dispatch_step_outcome_inv hostFn base stateOverride s hs
         rw [hrun] at hout
         exact hout
       preserve_fail := fun s hs s' hrun => by
-        have hout := dispatch_step_outcome_inv hostFn uts base stateOverride s hs
+        have hout := dispatch_step_outcome_inv hostFn base stateOverride s hs
         rw [hrun] at hout
         exact hout }
 
 /-! ## Unparameterized Driver, Postcondition Theorem, and URL Attribute Setters -/
 
-abbrev defaultHostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host :=
-  fun uts input isOpaque => hostParser uts input isOpaque
+abbrev defaultHostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host :=
+  fun input isOpaque => hostParser input isOpaque
 
 /-- Unparameterized WHATWG `basic URL parser` backed by `basicURLParserFullWith` and `urlMachineInvWitness`. -/
-def basicURLParserFull (uts : UTS46Oracle) (input : String)
+def basicURLParserFull (input : String)
     (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8)
     (url : Option URLRecord := none) (stateOverride : Option URLParserState := none)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -1193,13 +1193,13 @@ def basicURLParserFull (uts : UTS46Oracle) (input : String)
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
     Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv :=
-  basicURLParserFullWith defaultHostFn uts (urlMachineInvWitness defaultHostFn uts)
+  basicURLParserFullWith defaultHostFn (urlMachineInvWitness defaultHostFn)
     input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
 /-- Every execution of `basicURLParserFullWith` preserves `URLRecord.Invariant` on its resulting URL. -/
 theorem basicURLParserFullWith_post_invariant
-    (hostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle hostFn uts)
+    (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
+    (w : basicURLParserFullWith_InvBundle hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
     (url : Option URLRecord) (stateOverride : Option URLParserState)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -1213,16 +1213,16 @@ theorem basicURLParserFullWith_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))) :
-    URLRecord.Invariant (basicURLParserFullWith hostFn uts w input base encoding url stateOverride
+    URLRecord.Invariant (basicURLParserFullWith hostFn w input base encoding url stateOverride
       h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url := by
   unfold basicURLParserFullWith
   exact Bikeshed2Lean.runStateMachineInv_post URLParserState.rank
-    (basicURLParserFullWith_progress hostFn uts base stateOverride)
+    (basicURLParserFullWith_progress hostFn base stateOverride)
     (w base stateOverride url) _ _
 
 /-- Every execution of `basicURLParserFull` preserves `URLRecord.Invariant` on its resulting URL. -/
 theorem basicURLParserFull_post_invariant
-    (uts : UTS46Oracle) (input : String) (base : Option URLRecord := none)
+    (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
     (stateOverride : Option URLParserState := none)
     (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
@@ -1236,42 +1236,42 @@ theorem basicURLParserFull_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
-    URLRecord.Invariant (basicURLParserFull uts input base encoding url stateOverride
+    URLRecord.Invariant (basicURLParserFull input base encoding url stateOverride
       h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url :=
-  basicURLParserFullWith_post_invariant defaultHostFn uts (urlMachineInvWitness defaultHostFn uts)
+  basicURLParserFullWith_post_invariant defaultHostFn (urlMachineInvWitness defaultHostFn)
     input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
-def setHref (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String) :
+def setHref (u0 : URLRecord) (newValue : String) :
     Except (List ValidationError) (URLRecord × List ValidationError) :=
-  setHrefWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue
+  setHrefWith (urlMachineInvWitness defaultHostFn) u0 newValue
 
-def setProtocol (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setProtocol (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setProtocolWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setProtocolWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setHost (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHost (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHostWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setHostWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setHostname (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHostname (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHostnameWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setHostnameWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setPort (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setPort (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setPortWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setPortWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setPathname (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setPathname (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setPathnameWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setPathnameWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setSearch (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setSearch (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setSearchWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setSearchWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
-def setHash (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
+def setHash (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHashWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
+  setHashWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
 
 end
 

@@ -3,21 +3,23 @@ module
 public import Bikeshed2Lean
 public import Infra
 public import Encoding
+public import UTS46
 
 /-!
 # Prelude External-Spec & Non-Uniform Host Types for WHATWG URL
 
 Contains ONLY:
 1. Non-empty ASCII host wrappers (`Domain`, `OpaqueHost`) and the non-uniform `Host` sum type.
-2. External-spec interfaces not compiled from `url.bs`, `infra.bs`, or `encoding.bs`:
-   - UTS #46 (`https://www.unicode.org/reports/tr46/`): `UTS46Oracle`
+2. External-spec bridges not compiled from `url.bs`, `infra.bs`, or `encoding.bs`:
+   - UTS #46 (`https://www.unicode.org/reports/tr46/`): `domainParserToASCII` backed by the
+     standalone pure-Lean `UTS46` library (Unicode 18.0.0)
    - Document query encoding callback (`QueryEncoder`).
 
 Zero WHATWG Infra primitives, WHATWG Encoding algorithms/types, `URLPath` sum types/helpers,
 or URL algorithms belong here: Infra definitions are imported from `Infra`, Encoding definitions
-are imported from `Encoding`, and `URLPath`, `URLRecord`, `URLRecord.Invariant`, sets, lookup
-tables, enums, writing grammars, parsers, and API setters are compiled from `url.bs` into
-`URL.Generated`.
+are imported from `Encoding`, UTS #46 is imported from `UTS46`, and `URLPath`, `URLRecord`,
+`URLRecord.Invariant`, sets, lookup tables, enums, writing grammars, parsers, and API setters
+are compiled from `url.bs` into `URL.Generated`.
 -/
 
 namespace URL
@@ -82,19 +84,26 @@ instance : Coe OpaqueHost Host := ⟨Host.opaque⟩
 instance : Coe UInt32 Host := ⟨Host.ipv4⟩
 instance : Coe (List UInt16) Host := ⟨Host.ipv6⟩
 
-/-! ## External Spec Interfaces (`QueryEncoder` & UTS #46 `UTS46Oracle`) -/
+/-! ## External Spec Bridges (`QueryEncoder` & Pure-Lean UTS #46 `domainParserToASCII`) -/
 
 /-- Pure computational interface for document query encoding (`percent-encode after encoding`),
     returning a proof-carrying `Infra.ASCIIString`. -/
 structure QueryEncoder where
   encodeQuery : Bool → String → Infra.ASCIIString
 
-/-- Pure computational interface for UTS #46 `Unicode ToASCII`:
+/-- WHATWG URL `domain parser ToASCII` backed directly by the standalone pure-Lean
+    Unicode 18.0.0 `UTS46.toASCII` specification:
     strict mode (`VerifyDnsLength = true`) yields a non-empty `Domain`;
     relaxed mode yields an `Infra.ASCIIString`. -/
-structure UTS46Oracle where
-  toASCII : (domain : String) → (beStrict : Bool) →
-    Option (if beStrict then Domain else Infra.ASCIIString)
+def domainParserToASCII (domain : String) (beStrict : Bool) :
+    Option (if beStrict then Domain else Infra.ASCIIString) :=
+  match h : UTS46.toASCII domain beStrict with
+  | none => none
+  | some s =>
+      let ascii : Infra.ASCIIString := ⟨s, UTS46.toASCII_isASCII domain beStrict s h⟩
+      match beStrict, h with
+      | true, h => some ⟨ascii, UTS46.strict_nonempty domain s h⟩
+      | false, _ => some ascii
 
 end
 

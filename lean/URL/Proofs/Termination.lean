@@ -163,15 +163,15 @@ def stepAuthorityClean (cs : List Char) (s : URLMachineState) : StepOutcome :=
       else
         .next { s with buffer := [], state := .host, ptr := s.ptr - s.buffer.length }
 
-def stepHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (cs : List Char) (s : URLMachineState) : StepOutcome :=
+def stepHostClean (hostFn : String → Bool → ParseOutcome Host)
+    (cs : List Char) (s : URLMachineState) : StepOutcome :=
   match cs[s.ptr]? with
   | some ':' =>
       if !s.insideBrackets then
         if s.buffer.isEmpty then
           .fail (s.errors ++ [.hostMissing])
         else
-          let hRes := hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)
+          let hRes := hostFn (String.ofList s.buffer) (!s.url.isSpecial)
           let errs1 := s.errors ++ hRes.errors
           match hRes.value with
           | none => .fail errs1
@@ -184,7 +184,7 @@ def stepHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
         if s.url.isSpecial && s.buffer.isEmpty then
           .fail (s.errors ++ [.hostMissing])
         else
-          let hRes := hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)
+          let hRes := hostFn (String.ofList s.buffer) (!s.url.isSpecial)
           let errs1 := s.errors ++ hRes.errors
           match hRes.value with
           | none => .fail errs1
@@ -200,7 +200,7 @@ def stepHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
       if s.url.isSpecial && s.buffer.isEmpty then
         .fail (s.errors ++ [.hostMissing])
       else
-        let hRes := hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)
+        let hRes := hostFn (String.ofList s.buffer) (!s.url.isSpecial)
         let errs1 := s.errors ++ hRes.errors
         match hRes.value with
         | none => .fail errs1
@@ -293,8 +293,8 @@ def stepFileSlashClean (cs : List Char) (base : Option URLRecord) (s : URLMachin
         | none => s.url
       .next { s with url := u1, state := .path }
 
-def stepFileHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (cs : List Char) (s : URLMachineState) : StepOutcome :=
+def stepFileHostClean (hostFn : String → Bool → ParseOutcome Host)
+    (cs : List Char) (s : URLMachineState) : StepOutcome :=
   match cs[s.ptr]? with
   | some ch =>
       if ch == '/' || ch == '\\' || ch == '?' || ch == '#' then
@@ -303,7 +303,7 @@ def stepFileHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome
         else if s.buffer.isEmpty then
           .next { s with url := { s.url with host := some .empty }, state := .pathStart }
         else
-          let hRes := hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)
+          let hRes := hostFn (String.ofList s.buffer) (!s.url.isSpecial)
           let errs1 := s.errors ++ hRes.errors
           match hRes.value with
           | none => .fail errs1
@@ -318,7 +318,7 @@ def stepFileHostClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome
       else if s.buffer.isEmpty then
         .next { s with url := { s.url with host := some .empty }, state := .pathStart }
       else
-        let hRes := hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)
+        let hRes := hostFn (String.ofList s.buffer) (!s.url.isSpecial)
         let errs1 := s.errors ++ hRes.errors
         match hRes.value with
         | none => .fail errs1
@@ -440,8 +440,8 @@ def stepSpecialAuthorityIgnoreSlashesClean (cs : List Char) (s : URLMachineState
   | none =>
       .next { s with state := .authority }
 
-def urlStepClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+def urlStepClean (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) : StepOutcome :=
   match s.state with
   | .schemeStart => stepSchemeStartClean cs s
@@ -454,11 +454,11 @@ def urlStepClean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host
   | .specialAuthoritySlashes => stepSpecialAuthoritySlashesClean cs s
   | .specialAuthorityIgnoreSlashes => stepSpecialAuthorityIgnoreSlashesClean cs s
   | .authority => stepAuthorityClean cs s
-  | .host | .hostname => stepHostClean hostFn uts cs s
+  | .host | .hostname => stepHostClean hostFn cs s
   | .port => stepPortClean cs s
   | .file => stepFileClean cs base s
   | .fileSlash => stepFileSlashClean cs base s
-  | .fileHost => stepFileHostClean hostFn uts cs s
+  | .fileHost => stepFileHostClean hostFn cs s
   | .pathStart => stepPathStartClean cs s
   | .path => stepPathClean cs s
   | .opaquePath => stepOpaquePathClean cs s
@@ -1452,13 +1452,13 @@ private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
           simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
           close_next_enc enc0
 
-private theorem stepHost_matches_clean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
+private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcome Host)
+    (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
     (hinv : basicURLParserFullWith_inv base .host (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_host hostFn uts base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
-      (stepHostClean hostFn uts cs s) := by
+      ((basicURLParserFullWith_step_host hostFn base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      (stepHostClean hostFn cs s) := by
   unfold basicURLParserFullWith_step_host stepHostClean
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1470,7 +1470,7 @@ private theorem stepHost_matches_clean (hostFn : UTS46Oracle → String → Bool
       · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
         simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
         (try simp_stepm)
-        cases hv : (hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)).value with
+        cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
         | none =>
             simp only [URLRecord.isNotSpecial, hv]
             (try simp_stepm); simp [stepRunMatchesClean]
@@ -1488,7 +1488,7 @@ private theorem stepHost_matches_clean (hostFn : UTS46Oracle → String → Bool
           cases hbuf : s.buffer.isEmpty
           · simp only [Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
             (try simp_stepm)
-            cases hv : (hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)).value with
+            cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
                 simp only [URLRecord.isNotSpecial, hv]
                 (try simp_stepm); simp [stepRunMatchesClean]
@@ -1511,7 +1511,7 @@ private theorem stepHost_matches_clean (hostFn : UTS46Oracle → String → Bool
           · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
             simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
             (try simp_stepm)
-            cases hv : (hostFn uts (String.ofList s.buffer) (!s.url.isSpecial)).value with
+            cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
                 simp only [URLRecord.isNotSpecial, hv]
                 (try simp_stepm); simp [stepRunMatchesClean]
@@ -1867,7 +1867,7 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
                 simp only [hf1, hf2, Bool.or_self, hbff, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
                 close_next_enc enc0
 
-local macro "solve_filehost_flush" hostFn:ident "," uts:ident "," enc0:ident "," s:ident : tactic => `(tactic| (
+local macro "solve_filehost_flush" hostFn:ident "," enc0:ident "," s:ident : tactic => `(tactic| (
   (try simp_stepm)
   by_cases hwin : isWindowsDriveLetter (String.ofList ($s).buffer) = true
   · simp only [hwin, ↓reduceDIte, ↓reduceIte]; close_next_enc $enc0
@@ -1878,7 +1878,7 @@ local macro "solve_filehost_flush" hostFn:ident "," uts:ident "," enc0:ident ","
       close_next_enc $enc0
     · have hbuff : ($s).buffer.isEmpty = false := Bool.eq_false_iff.mpr hbuf
       simp only [hbuff, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
-      cases hv : (($hostFn) ($uts) (String.ofList ($s).buffer) (!($s).url.isSpecial)).value with
+      cases hv : (($hostFn) (String.ofList ($s).buffer) (!($s).url.isSpecial)).value with
       | none =>
           simp only [URLRecord.isNotSpecial, hv]
           (try simp_stepm); simp [stepRunMatchesClean]
@@ -1901,25 +1901,25 @@ local macro "solve_filehost_flush" hostFn:ident "," uts:ident "," enc0:ident ","
           | empty => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
 ))
 
-private theorem stepFileHost_matches_clean (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
+private theorem stepFileHost_matches_clean (hostFn : String → Bool → ParseOutcome Host)
+    (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
     (hinv : basicURLParserFullWith_inv base .fileHost (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_fileHost hostFn uts base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
-      (stepFileHostClean hostFn uts cs s) := by
+      ((basicURLParserFullWith_step_fileHost hostFn base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      (stepFileHostClean hostFn cs s) := by
   unfold basicURLParserFullWith_step_fileHost stepFileHostClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
-      solve_filehost_flush hostFn, uts, enc0, s
+      solve_filehost_flush hostFn, enc0, s
   | some ch =>
       have _ := getElem?_some_lt' h0
       simp_stepm
       by_cases hdelim : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = true
       · simp only [hdelim, ↓reduceDIte, ↓reduceIte]
-        solve_filehost_flush hostFn, uts, enc0, s
+        solve_filehost_flush hostFn, enc0, s
       · have hdelimf : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = false :=
           Bool.eq_false_iff.mpr hdelim
         simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
@@ -2676,15 +2676,15 @@ private theorem encodingMatches_eq_of_not_qf {enc0 actualEnc : Encoding.Encoding
   · simp [hnq, hnf] at hmem
 
 theorem dispatch_matches_clean
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hinv : machineInv base s)
     (henc : encodingMatches enc0 s actualEnc)
     (hinv_gen : basicURLParserFullWith_inv base s.state (toStepState actualEnc cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_dispatch hostFn uts base none s.state (toStepState actualEnc cs s).env hinv_gen).run.run
+      ((basicURLParserFullWith_dispatch hostFn base none s.state (toStepState actualEnc cs s).env hinv_gen).run.run
         (toStepState actualEnc cs s))
-      (urlStepClean hostFn uts enc0.toQueryEncoder cs base s) := by
+      (urlStepClean hostFn enc0.toQueryEncoder cs base s) := by
   rcases s with ⟨url, st, buf, as, ib, pts, ptr, errs⟩
   cases st
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
@@ -2721,10 +2721,10 @@ theorem dispatch_matches_clean
       stepAuthority_matches_clean actualEnc cs base ⟨url, .authority, buf, as, ib, pts, ptr, errs⟩ hptr (hinv.1 rfl) hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     simpa [basicURLParserFullWith_dispatch, urlStepClean] using
-      stepHost_matches_clean hostFn uts actualEnc cs base ⟨url, .host, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+      stepHost_matches_clean hostFn actualEnc cs base ⟨url, .host, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     simpa [basicURLParserFullWith_dispatch, basicURLParserFullWith_step_hostname, urlStepClean] using
-      stepHost_matches_clean hostFn uts actualEnc cs base ⟨url, .hostname, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+      stepHost_matches_clean hostFn actualEnc cs base ⟨url, .hostname, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     simpa [basicURLParserFullWith_dispatch, urlStepClean] using
       stepPort_matches_clean actualEnc cs base ⟨url, .port, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
@@ -2736,7 +2736,7 @@ theorem dispatch_matches_clean
       stepFileSlash_matches_clean actualEnc cs base ⟨url, .fileSlash, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     simpa [basicURLParserFullWith_dispatch, urlStepClean] using
-      stepFileHost_matches_clean hostFn uts actualEnc cs base ⟨url, .fileHost, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+      stepFileHost_matches_clean hostFn actualEnc cs base ⟨url, .fileHost, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     simpa [basicURLParserFullWith_dispatch, urlStepClean] using
       stepPathStart_matches_clean actualEnc cs base ⟨url, .pathStart, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
@@ -2758,10 +2758,10 @@ private theorem getElem?_some_lt {α : Type} {xs : List α} {i : Nat} {x : α}
   (List.getElem?_eq_some_iff.mp h).1
 
 private theorem stepHostClean_next_decreases
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (cs : List Char) (s s' : URLMachineState)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (cs : List Char) (s s' : URLMachineState)
     (hptr : s.ptr ≤ cs.length) (hrank : s.state.rank = 13)
-    (hstep : stepHostClean hostFn uts cs s = .next s') :
+    (hstep : stepHostClean hostFn cs s = .next s') :
     s'.ptr ≤ cs.length ∧
       (s'.state.rank < s.state.rank ∨
         (s'.state.rank = s.state.rank ∧ cs.length - s'.ptr < cs.length - s.ptr)) := by
@@ -2791,10 +2791,10 @@ private theorem stepHostClean_next_decreases
       dsimp only; exact ⟨hptr, by left; rw [hrank]; decide⟩
 
 theorem urlStepClean_next_decreases
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s s' : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hstep : urlStepClean hostFn uts enc cs base s = .next s') :
+    (hstep : urlStepClean hostFn enc cs base s = .next s') :
     s'.ptr ≤ cs.length ∧
       (s'.state.rank < s.state.rank ∨
         (s'.state.rank = s.state.rank ∧ cs.length - s'.ptr < cs.length - s.ptr)) := by
@@ -2919,8 +2919,8 @@ theorem urlStepClean_next_decreases
       · split at hstep <;> cases hstep; dsimp only; exact ⟨by omega, by left; simp [URLParserState.rank]⟩
       · cases hstep; dsimp only; exact ⟨by omega, by right; refine ⟨by rw [hst], by omega⟩⟩
     · split at hstep <;> cases hstep; dsimp only; exact ⟨by omega, by left; simp [URLParserState.rank]⟩
-  · simpa [hst] using stepHostClean_next_decreases hostFn uts cs s s' hptr (by rw [hst]; rfl) hstep
-  · simpa [hst] using stepHostClean_next_decreases hostFn uts cs s s' hptr (by rw [hst]; rfl) hstep
+  · simpa [hst] using stepHostClean_next_decreases hostFn cs s s' hptr (by rw [hst]; rfl) hstep
+  · simpa [hst] using stepHostClean_next_decreases hostFn cs s s' hptr (by rw [hst]; rfl) hstep
   · unfold stepPortClean at hstep
     split at hstep
     · next h0 =>
@@ -3024,57 +3024,57 @@ def preprocessInputList (cs : List Char) : List Char × List ValidationError :=
     if cs1.any isASCIITabOrNewline then errs1 ++ [.invalidURLUnit] else errs1
   (cs1.filter (fun c => !isASCIITabOrNewline c), errs2)
 
-def basicURLParserLoop (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+def basicURLParserLoop (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) : ParseOutcome URLRecord :=
-  match hstep : urlStepClean hostFn uts enc cs base s with
+  match hstep : urlStepClean hostFn enc cs base s with
   | .done u errs => { value := some u, errors := errs }
   | .fail errs => { value := none, errors := errs }
   | .next s' =>
-      have hdec := urlStepClean_next_decreases hostFn uts enc cs base s s' hptr hstep
-      basicURLParserLoop hostFn uts enc cs base s' hdec.1
+      have hdec := urlStepClean_next_decreases hostFn enc cs base s s' hptr hstep
+      basicURLParserLoop hostFn enc cs base s' hdec.1
 termination_by (s.state.rank, cs.length - s.ptr)
 decreasing_by
   rcases hdec.2 with hlt | ⟨heq, hrem⟩
   · exact Prod.Lex.left _ _ hlt
   · rw [heq]; exact Prod.Lex.right _ hrem
 
-def basicURLParserWith (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (input : String) (base : Option URLRecord) :
+def basicURLParserWith (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (input : String) (base : Option URLRecord) :
     ParseOutcome URLRecord :=
   let (cs, preErrs) := preprocessInputList input.toList
-  basicURLParserLoop hostFn uts enc cs base
+  basicURLParserLoop hostFn enc cs base
     { url := ({} : URLRecord), state := .schemeStart, buffer := [],
       atSignSeen := false, insideBrackets := false, passwordTokenSeen := false,
       ptr := 0, errors := preErrs } (Nat.zero_le _)
 
-def basicURLParser_patched (uts : UTS46Oracle) (enc : QueryEncoder)
+def basicURLParser_patched (enc : QueryEncoder)
     (input : String) (base : Option URLRecord) : ParseOutcome URLRecord :=
-  basicURLParserWith hostParser_patched uts enc input base
+  basicURLParserWith hostParser_patched enc input base
 
-theorem loop_done {hostFn : UTS46Oracle → String → Bool → ParseOutcome Host}
-    {uts : UTS46Oracle} {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
+theorem loop_done {hostFn : String → Bool → ParseOutcome Host}
+    {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
     {s : URLMachineState} {hptr : s.ptr ≤ cs.length} {u : URLRecord} {errs : List ValidationError}
-    (hstep : urlStepClean hostFn uts enc cs base s = .done u errs) :
-    basicURLParserLoop hostFn uts enc cs base s hptr = { value := some u, errors := errs } := by
+    (hstep : urlStepClean hostFn enc cs base s = .done u errs) :
+    basicURLParserLoop hostFn enc cs base s hptr = { value := some u, errors := errs } := by
   rw [basicURLParserLoop.eq_def]
   split <;> simp_all
 
-theorem loop_fail {hostFn : UTS46Oracle → String → Bool → ParseOutcome Host}
-    {uts : UTS46Oracle} {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
+theorem loop_fail {hostFn : String → Bool → ParseOutcome Host}
+    {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
     {s : URLMachineState} {hptr : s.ptr ≤ cs.length} {errs : List ValidationError}
-    (hstep : urlStepClean hostFn uts enc cs base s = .fail errs) :
-    basicURLParserLoop hostFn uts enc cs base s hptr = { value := none, errors := errs } := by
+    (hstep : urlStepClean hostFn enc cs base s = .fail errs) :
+    basicURLParserLoop hostFn enc cs base s hptr = { value := none, errors := errs } := by
   rw [basicURLParserLoop.eq_def]
   split <;> simp_all
 
-theorem loop_next {hostFn : UTS46Oracle → String → Bool → ParseOutcome Host}
-    {uts : UTS46Oracle} {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
+theorem loop_next {hostFn : String → Bool → ParseOutcome Host}
+    {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
     {s s' : URLMachineState} {hptr : s.ptr ≤ cs.length}
-    (hstep : urlStepClean hostFn uts enc cs base s = .next s')
-    (hptr' : s'.ptr ≤ cs.length := (urlStepClean_next_decreases hostFn uts enc cs base s s' hptr hstep).1) :
-    basicURLParserLoop hostFn uts enc cs base s hptr =
-      basicURLParserLoop hostFn uts enc cs base s' hptr' := by
+    (hstep : urlStepClean hostFn enc cs base s = .next s')
+    (hptr' : s'.ptr ≤ cs.length := (urlStepClean_next_decreases hostFn enc cs base s s' hptr hstep).1) :
+    basicURLParserLoop hostFn enc cs base s hptr =
+      basicURLParserLoop hostFn enc cs base s' hptr' := by
   rw [basicURLParserLoop.eq_def]
   split
   · next h => rw [hstep] at h; cases h
@@ -3082,11 +3082,11 @@ theorem loop_next {hostFn : UTS46Oracle → String → Bool → ParseOutcome Hos
   · next s'' h => rw [hstep] at h; cases h; rfl
 
 private theorem urlStepClean_machineInv
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (enc : QueryEncoder) (cs : List Char) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
     (s s' : URLMachineState) (hinv : machineInv base s)
-    (hstep : urlStepClean hostFn uts enc cs base s = .next s') :
+    (hstep : urlStepClean hostFn enc cs base s = .next s') :
     machineInv base s' := by
   unfold urlStepClean at hstep
   cases hst : s.state
@@ -3381,8 +3381,8 @@ private theorem urlStepClean_machineInv
     split at hstep <;> cases hstep <;> simp [machineInv, hst]
 
 private theorem runStateMachineInv_eq_basicURLParserLoop
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle hostFn uts)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (w : basicURLParserFullWith_InvBundle hostFn)
     (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hinv : machineInv base s)
@@ -3390,34 +3390,34 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
     (hs : (w base none none).StrongInv s.state (toStepState actualEnc cs s).env) :
     URLStepResult.toParseOutcome
       (Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
-        (basicURLParserFullWith_dispatch hostFn uts base none)
-        (basicURLParserFullWith_progress hostFn uts base none)
+        (basicURLParserFullWith_dispatch hostFn base none)
+        (basicURLParserFullWith_progress hostFn base none)
         (w base none none).StrongInv
         (w base none none).weaken
         (w base none none).preserve_ok
         (toStepState actualEnc cs s) hs) =
-      basicURLParserLoop hostFn uts enc0.toQueryEncoder cs base s hptr := by
+      basicURLParserLoop hostFn enc0.toQueryEncoder cs base s hptr := by
   have hinv_gen := (w base none none).weaken s.state (toStepState actualEnc cs s).env hs
-  have hmatch := dispatch_matches_clean hostFn uts enc0 actualEnc cs base s hptr hinv henc hinv_gen
+  have hmatch := dispatch_matches_clean hostFn enc0 actualEnc cs base s hptr hinv henc hinv_gen
   rw [Bikeshed2Lean.runStateMachineInvAux.eq_def]
   split
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn uts enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
+      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
       · exact False.elim hmatch
       · rw [loop_done hclean]; rcases hmatch with ⟨hu, herrs⟩
         simp [URLStepResult.toParseOutcome, hu, herrs]
       · exact False.elim hmatch
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn uts enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
+      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
       · exact False.elim hmatch
       · exact False.elim hmatch
       · rw [loop_fail hclean]; simp only [stepRunMatchesClean] at hmatch
         simp [URLStepResult.toParseOutcome, hmatch]
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn uts enc0.toQueryEncoder cs base s with
+      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s with
       | fail errs =>
           rw [hclean] at hmatch; exact False.elim hmatch
       | done u errs =>
@@ -3433,8 +3433,8 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
             have := congrArg Bikeshed2Lean.StateMachineState.input hst_eq
             simpa [toStepState] using this
           have hnotge : ¬(s'.pointer ≥ (s'.input.length : Int)) := by rw [hin]; omega
-          have hdec := urlStepClean_next_decreases hostFn uts enc0.toQueryEncoder cs base s m' hptr hclean
-          have hinv' := urlStepClean_machineInv hostFn uts enc0.toQueryEncoder cs base hbase s m' hinv hclean
+          have hdec := urlStepClean_next_decreases hostFn enc0.toQueryEncoder cs base s m' hptr hclean
+          have hinv' := urlStepClean_machineInv hostFn enc0.toQueryEncoder cs base hbase s m' hinv hclean
           have hs'_raw := (w base none none).preserve_ok (toStepState actualEnc cs s) hs s' hrun
           simp only [hnotge, ↓reduceDIte]
           have hstep_eq : ({ s' with pointer := s'.pointer + 1 } : URLStepState) = toStepState actualEnc' cs m' := hst_eq
@@ -3452,19 +3452,19 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
                 (h2 : (w base none none).StrongInv s2.state s2.env),
                 s1 = s2 →
                 Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
-                  (basicURLParserFullWith_dispatch hostFn uts base none)
-                  (basicURLParserFullWith_progress hostFn uts base none)
+                  (basicURLParserFullWith_dispatch hostFn base none)
+                  (basicURLParserFullWith_progress hostFn base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok
                   s1 h1 =
                 Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
-                  (basicURLParserFullWith_dispatch hostFn uts base none)
-                  (basicURLParserFullWith_progress hostFn uts base none)
+                  (basicURLParserFullWith_dispatch hostFn base none)
+                  (basicURLParserFullWith_progress hostFn base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok
                   s2 h2 := by
             rintro s1 _ h1 h2 rfl; rfl
           rw [haux { s' with pointer := s'.pointer + 1 } (toStepState actualEnc' cs m') hs'_raw hs' hstep_eq,
             loop_next hclean hdec.1]
-          exact runStateMachineInv_eq_basicURLParserLoop hostFn uts w enc0 actualEnc' cs base hbase m' hdec.1 hinv' henc' hs'
+          exact runStateMachineInv_eq_basicURLParserLoop hostFn w enc0 actualEnc' cs base hbase m' hdec.1 hinv' henc' hs'
 termination_by (s.state.rank, cs.length - s.ptr)
 decreasing_by
   rcases hdec.2 with hlt' | ⟨heq, hrem⟩
@@ -3488,14 +3488,14 @@ theorem base_invariant_of_non_opaque {base : Option URLRecord}
     `stateOverride = none`) and `basicURLParserWith` for every WHATWG `Encoding`, assuming
     special base URLs have non-opaque paths (an invariant of all parsed URLs). -/
 theorem basicURLParserFull_no_override
-    (hostFn : UTS46Oracle → String → Bool → ParseOutcome Host)
-    (uts : UTS46Oracle) (w : basicURLParserFullWith_InvBundle hostFn uts)
+    (hostFn : String → Bool → ParseOutcome Host)
+    (w : basicURLParserFullWith_InvBundle hostFn)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
     (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_non_opaque hbase) :
-    URLStepResult.toParseOutcome (basicURLParserFullWith hostFn uts w input base encoding none none
+    URLStepResult.toParseOutcome (basicURLParserFullWith hostFn w input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
-      basicURLParserWith hostFn uts (Encoding.getOutputEncoding encoding).toQueryEncoder input base := by
+      basicURLParserWith hostFn (Encoding.getOutputEncoding encoding).toQueryEncoder input base := by
   unfold basicURLParserFullWith Bikeshed2Lean.runStateMachineInv basicURLParserWith preprocessInputList trimC0SpaceList
   dsimp only
   simp only [Option.isNone_none, Option.getD_none, ↓reduceIte, List.nil_append, String.toList_ofList]
@@ -3513,7 +3513,7 @@ theorem basicURLParserFull_no_override
       passwordTokenSeen := false,
       ptr := 0,
       errors := errs0 }
-  exact runStateMachineInv_eq_basicURLParserLoop hostFn uts w
+  exact runStateMachineInv_eq_basicURLParserLoop hostFn w
     (Encoding.getOutputEncoding encoding) (Encoding.getOutputEncoding encoding)
     cs0 base hbase m0 (Nat.zero_le _)
     (by simp [m0, machineInv, URLRecord.opaquePath, URLPath.isOpaque])
