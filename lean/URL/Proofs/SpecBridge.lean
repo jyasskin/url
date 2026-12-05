@@ -1,4 +1,6 @@
-import URL.Proofs.Infra
+module
+
+public import URL.Proofs.Infra
 
 /-!
 # Spec-Bridge Equivalence Theorems (`URL.Generated` ↔ `URL.Proofs.GrammarModel`)
@@ -15,7 +17,11 @@ clean algebraic / structural model in `URL.Proofs.GrammarModel`:
    existence of an inductive derivation in `URL.Proofs.GrammarModel`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Section 1: Small Arithmetic & List Indexing Helpers -/
 
@@ -275,10 +281,10 @@ theorem utf8DecodeWithoutBOM_percentDecode_of_no_pct {s : String}
     utf8DecodeWithoutBOM (percentDecodeString s) = s := by
   simp only [utf8DecodeWithoutBOM, percentDecodeString]
   have hno' : hasPercentEncodedByteList s.toList = false := hno
-  rw [Encoding.Proofs.utf8Encode_eq_utf8EncodeList,
+  rw [Encoding.utf8Encode_eq_utf8EncodeList,
     percentDecodeBytes_utf8EncodeList_of_no_pct hno',
-    ← Encoding.Proofs.utf8Encode_eq_utf8EncodeList,
-    Encoding.Proofs.utf8DecodeWithoutBOM_utf8Encode, String.ofList_toList]
+    ← Encoding.utf8Encode_eq_utf8EncodeList,
+    Encoding.utf8DecodeWithoutBOM_utf8Encode, String.ofList_toList]
 
 private theorem string_push_append_ofList (s : String) (c : Char) (cs : List Char) :
     s.push c ++ String.ofList cs = s ++ String.ofList (c :: cs) := by
@@ -328,8 +334,8 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
   unfold percentEncodeAfterEncoding percentEncodeAfterEncodingUTF8 utf8EncodeString
   dsimp only
   rw [percentEncodeAfterEncoding.whileLoop_1]
-  simp only [Option.isSome_some, ↓reduceIte, Encoding.Proofs.getEncoder_utf8_run,
-    Encoding.Proofs.utf8Encode_eq_utf8EncodeList, List.nil_append]
+  simp only [Option.isSome_some, ↓reduceIte, Encoding.getEncoder_utf8_run,
+    Encoding.utf8Encode_eq_utf8EncodeList, List.nil_append]
   have hstep : ∀ b (o : Infra.ASCIIString), ∃ o' : Infra.ASCIIString,
       (if ((if (set == PercentEncodeSet.formUrlencoded) = true then true else false) == true && b == 32) = true then
         Bikeshed2Lean.LoopStep.next (ρ := Infra.ASCIIString)
@@ -423,18 +429,6 @@ theorem utf8PercentEncodeScalar_eq (c : Char) (set : PercentEncodeSet) (hne : se
   simp only [hbf, Bool.false_eq_true, Bool.false_and, ↓reduceIte, String.toList_singleton,
     utf8EncodeList, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     utf8PercentEncodeCharList, utf8PercentEncodeBytes]
-
-/-- `QueryEncoder` adapter for any WHATWG `Encoding`, backed by compiled `percentEncodeAfterEncoding`. -/
-def _root_.Encoding.Encoding.toQueryEncoder (encoding : Encoding.Encoding) : QueryEncoder :=
-  { encodeQuery := fun isSp q =>
-      if isSp then
-        percentEncodeAfterEncoding encoding q .specialQuery (Or.inr (Or.inl rfl))
-      else
-        percentEncodeAfterEncoding Encoding.utf8 q .query (Or.inl rfl) }
-
-/-- UTF-8 `QueryEncoder` adapter backed by compiled `utf8PercentEncodeSpec`. -/
-def utf8QueryEncoder : QueryEncoder :=
-  Encoding.utf8.toQueryEncoder
 
 theorem utf8QueryEncoder_encodeQuery_eq (isSpecial : Bool) (q : String) :
     (utf8QueryEncoder.encodeQuery isSpecial q).val =
@@ -1716,8 +1710,7 @@ theorem isShortestRadixInRange_10_255_iff (s : String) :
     decide (0 ≤ parseRadixNatList 10 s.toList) && decide (parseRadixNatList 10 s.toList ≤ 255)) = true ↔ _
   rw [hdig]
   by_cases hall : s.toList.all isASCIIDigit = true
-  · rw [parseRadixNatList_10_eq s.toList hall]
-    simp [hall]
+  · simp [hall, parseRadixNatList, decide_eq_true_eq]
   · simp [hall]
 
 theorem isShortestRadixInRange_16_65535_iff (s : String) :
@@ -2899,5 +2892,7 @@ theorem validURLString_iff (uts : UTS46Oracle) (base : Option URLRecord) (s : St
           | nonOpaque hbase _ _ _ => exact hbase.1
         exact Or.inr ⟨hsome, (relativeURLWithFragmentString_iff uts base _).mpr ⟨rel, rfl⟩⟩
 
-end URL
+end
+
+end URL.Proofs
 

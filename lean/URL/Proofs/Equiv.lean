@@ -1,4 +1,6 @@
-import URL.Proofs.Invariants
+module
+
+public import URL.Proofs.Invariants
 
 /-!
 # URL Grammar ↔ Basic URL Parser Equivalence (`url/url.bs:2074-3148`)
@@ -14,7 +16,11 @@ Proves:
    via `basicURLParserWith_eq_phasedParserWith`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Section 1: Character, URL-Unit, & Host Structural Helpers -/
 
@@ -124,7 +130,7 @@ private theorem isURLSchemeString_chars {s : String} (h : isURLSchemeString s = 
           decide
         have ha : c0.toNat ≤ 0x7F := by
           have h1 := h.1
-          simp only [isASCIIAlpha, Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
+          simp only [Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
             Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h1; omega
         have hp := hfin ⟨c0.toNat, by omega⟩ (by simpa [Char.ofNat_toNat c0] using h.1)
         rwa [Char.ofNat_toNat c0] at hp
@@ -133,7 +139,7 @@ private theorem isURLSchemeString_chars {s : String} (h : isURLSchemeString s = 
         intro x hx
         have hsc : isSchemeContChar x = true := h.2 x hx
         have ha : x.toNat ≤ 0x7F := by
-          simp only [isSchemeContChar, isASCIIAlnum, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha,
+          simp only [isSchemeContChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha,
             Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha, Infra.isASCIIDigit,
             Bikeshed2Lean.CharLike.toNat_char,
             Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hsc
@@ -465,7 +471,7 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
         rw [he] at hst
         have hlow := uts.strict_ascii_eq_lower "" dom.ascii (by decide) hst
         have hval := dom.ascii.nonEmpty
-        simp [asciiLowercase, Infra.asciiLowercase] at hlow
+        simp [Infra.asciiLowercase] at hlow
         exact hval hlow
       have hnwd : ¬ isWindowsDriveLetter dom.raw := by
         intro hwd
@@ -496,7 +502,7 @@ private theorem validHost_props {uts : UTS46} (h : ValidHostDerivation uts.toUTS
                       have hlow := uts.strict_ascii_eq_lower dom.raw dom.ascii hasc dom.strictValid
                       have hfb := uts.strict_valid dom.raw dom.ascii dom.strictValid
                       have hmem : '|' ∈ dom.ascii.val.val.toList := by
-                        rw [hlow, asciiLowercase, Infra.asciiLowercase,
+                        rw [hlow, Infra.asciiLowercase,
                           Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string, hcs]
                         simp [show Infra.asciiLowerChar '|' = '|' from by decide]
                       have := hfb '|' hmem
@@ -6782,4 +6788,6 @@ theorem basicURLParserFull_zero_errors_iff_validURLString
   rw [validURLString_iff]
   exact basicURLParserFull_zero_errors_iff uts encoding input base hbase h_base_inv
 
-end URL
+end
+
+end URL.Proofs

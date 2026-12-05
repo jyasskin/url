@@ -9,17 +9,17 @@ private def stripLeadingBOM : List Char → List Char
   | '\uFEFF' :: cs => stripLeadingBOM cs
   | cs => cs
 
-private theorem isASCII_ne_bom {c : Char} (h : isASCII c = true) : c ≠ '\uFEFF' := by
+private theorem isASCII_ne_bom {c : Char} (h : Infra.isASCIICodePoint c = true) : c ≠ '\uFEFF' := by
   intro he
   subst he
   cases h
 
-private theorem stripLeadingBOM_ascii {cs : List Char} (h : cs.all isASCII = true) :
+private theorem stripLeadingBOM_ascii {cs : List Char} (h : cs.all Infra.isASCIICodePoint = true) :
     stripLeadingBOM cs = cs := by
   cases cs with
   | nil => rfl
   | cons c rest =>
-      have hc : isASCII c = true := by
+      have hc : Infra.isASCIICodePoint c = true := by
         simp only [List.all_cons, Bool.and_eq_true] at h
         exact h.1
       by_cases hb : c = '\uFEFF'
@@ -72,15 +72,15 @@ private theorem mem_intercalate_elem {sep : Char} {segs : List (List Char)} {c :
             · exact Or.inl rfl
             · exact Or.inr ⟨seg, List.mem_cons_of_mem _ hseg, hcm⟩
 
-private theorem ipv4CharProps {c : Char} (hc : isASCIIDigit c = true ∨ c = '.') :
-    isASCII c = true ∧ isForbiddenDomainCP c = false ∧ isURLHostDelimiter c = false ∧ asciiLowerChar c = c := by
+private theorem ipv4CharProps {c : Char} (hc : Infra.isASCIIDigit c = true ∨ c = '.') :
+    Infra.isASCIICodePoint c = true ∧ isForbiddenDomainCP c = false ∧ isURLHostDelimiter c = false ∧ Infra.asciiLowerChar c = c := by
   rcases hc with hd | rfl
   · have hr : 0x30 ≤ c.toNat ∧ c.toNat ≤ 0x39 := by
-      simpa [isASCIIDigit, Infra.isASCIIDigit, Bool.and_eq_true, decide_eq_true_eq] using hd
+      simpa [Infra.isASCIIDigit, Bool.and_eq_true, decide_eq_true_eq] using hd
     have hnot : ∀ (a : Char), (a.toNat < 0x30 ∨ 0x39 < a.toNat) → (c == a) = false := fun a ha =>
       beq_false_of_ne (fun he => by rw [he] at hr; omega)
-    have ha : isASCII c = true := by
-      simp only [isASCII, Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
+    have ha : Infra.isASCIICodePoint c = true := by
+      simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
         Bool.and_eq_true, decide_eq_true_eq]; omega
     have hforb : isForbiddenDomainCP c = false := by
       simp [isForbiddenDomainCP, isForbiddenHostCP, Infra.isC0Control,
@@ -98,17 +98,17 @@ private theorem ipv4CharProps {c : Char} (hc : isASCIIDigit c = true ∨ c = '.'
         hnot ' ' (by decide), hnot '#' (by decide), hnot '/' (by decide), hnot ':' (by decide),
         hnot '?' (by decide), hnot '@' (by decide), hnot '[' (by decide), hnot '\\' (by decide),
         hnot ']' (by decide), hnot '%' (by decide), hnot '\x7F' (by decide)]
-    have hlow : asciiLowerChar c = c := by
-      simp [asciiLowerChar, Infra.asciiLowerChar, Infra.isASCIIUpperAlpha,
+    have hlow : Infra.asciiLowerChar c = c := by
+      simp [Infra.asciiLowerChar, Infra.isASCIIUpperAlpha,
         show ¬(0x41 ≤ c.toNat ∧ c.toNat ≤ 0x5A) from by omega]
     exact ⟨ha, hforb, hdel, hlow⟩
   · decide
 
 private theorem isValidIPv4String_props {s : String} (h : isValidIPv4String s = true) :
-    s ≠ "" ∧ isASCIIString s = true ∧
+    s ≠ "" ∧ Infra.isASCIIString s = true ∧
     (∀ c ∈ s.toList, isForbiddenDomainCP c = false) ∧
     (∀ c ∈ s.toList, isURLHostDelimiter c = false) ∧
-    asciiLowercase s = s := by
+    Infra.asciiLowercase s = s := by
   unfold isValidIPv4String at h
   simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
   rcases h with ⟨hlen, hall⟩
@@ -116,7 +116,7 @@ private theorem isValidIPv4String_props {s : String} (h : isValidIPv4String s = 
     intro he
     subst he
     simp [splitOnChar] at hlen
-  have hchars : ∀ c ∈ s.toList, isASCIIDigit c = true ∨ c = '.' := by
+  have hchars : ∀ c ∈ s.toList, Infra.isASCIIDigit c = true ∨ c = '.' := by
     intro c hc
     have hmem : c ∈ List.intercalate ['.'] (splitOnChar '.' s.toList) := by
       rwa [splitOnChar_intercalate '.' s.toList]
@@ -125,20 +125,20 @@ private theorem isValidIPv4String_props {s : String} (h : isValidIPv4String s = 
     · have hp := hall seg hseg
       simp only [isValidIPv4PartList, Bool.and_eq_true, List.all_eq_true] at hp
       exact Or.inl (hp.1.1.2 c hc_seg)
-  have hascii : isASCIIString s = true := by
-    simp only [isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, List.all_eq_true]
+  have hascii : Infra.isASCIIString s = true := by
+    simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, List.all_eq_true]
     intro c hc
     exact (ipv4CharProps (hchars c hc)).1
   have hforb : ∀ c ∈ s.toList, isForbiddenDomainCP c = false := fun c hc =>
     (ipv4CharProps (hchars c hc)).2.1
   have hdel : ∀ c ∈ s.toList, isURLHostDelimiter c = false := fun c hc =>
     (ipv4CharProps (hchars c hc)).2.2.1
-  have hlow : asciiLowercase s = s := by
-    unfold asciiLowercase Infra.asciiLowercase
+  have hlow : Infra.asciiLowercase s = s := by
+    unfold Infra.asciiLowercase
     apply String.ext
     simp only [Bikeshed2Lean.StringLike.ofChars_string, Bikeshed2Lean.StringLike.toChars_string,
       String.toList_ofList]
-    have hmap : ∀ cs : List Char, (∀ c ∈ cs, isASCIIDigit c = true ∨ c = '.') → cs.map asciiLowerChar = cs := by
+    have hmap : ∀ cs : List Char, (∀ c ∈ cs, Infra.isASCIIDigit c = true ∨ c = '.') → cs.map Infra.asciiLowerChar = cs := by
       intro cs hcs
       induction cs with
       | nil => rfl
@@ -158,12 +158,12 @@ private def checkedStrictAux (raw : String → Bool → Option String) (cs : Lis
     match raw s true with
     | none => none
     | some r =>
-        if hchk : (r != "" && isASCIIString r && r.toList.all (fun c => !isForbiddenDomainCP c) &&
+        if hchk : (r != "" && Infra.isASCIIString r && r.toList.all (fun c => !isForbiddenDomainCP c) &&
             cs.all (fun c => !isURLHostDelimiter c) &&
-            (!isASCIIString s || r == asciiLowercase s)) then
+            (!Infra.isASCIIString s || r == Infra.asciiLowercase s)) then
           have h1 : r != "" := by
             simp only [Bool.and_eq_true] at hchk; exact hchk.1.1.1.1
-          have h2 : isASCIIString r = true := by
+          have h2 : Infra.isASCIIString r = true := by
             simp only [Bool.and_eq_true] at hchk; exact hchk.1.1.1.2
           some ⟨⟨r, h2⟩, bne_iff_ne.mp h1⟩
         else
@@ -180,13 +180,13 @@ private def checkedToASCIIAux (raw : String → Bool → Option String) (cs : Li
       | none =>
           match raw (String.ofList cs) false with
           | none => none
-          | some r => if h : isASCIIString r = true then some ⟨r, h⟩ else none
+          | some r => if h : Infra.isASCIIString r = true then some ⟨r, h⟩ else none
 
 private theorem checkedToASCIIAux_strict_valid (raw : String → Bool → Option String)
     (cs : List Char) {r : Domain} (h : checkedToASCIIAux raw cs true = some r) :
     (∀ c ∈ r.val.val.toList, isForbiddenDomainCP c = false) ∧
     (∀ c ∈ cs, isURLHostDelimiter c = false) ∧
-    (isASCIIString (String.ofList cs) = true → r.val.val = asciiLowercase (String.ofList cs)) := by
+    (Infra.isASCIIString (String.ofList cs) = true → r.val.val = Infra.asciiLowercase (String.ofList cs)) := by
   simp only [checkedToASCIIAux, checkedStrictAux] at h
   split at h
   · next hipv4 =>
@@ -217,9 +217,9 @@ private def mkCheckedUTS46 (raw : String → Bool → Option String) : UTS46 whe
   strict_valid s r h := (checkedToASCIIAux_strict_valid raw (stripLeadingBOM s.toList) h).1
   strict_ascii_eq_lower s r hs h := by
     have hv := checkedToASCIIAux_strict_valid raw (stripLeadingBOM s.toList) h
-    have has : (s.toList).all isASCII = true := hs
+    have has : (s.toList).all Infra.isASCIICodePoint = true := hs
     have hsb : stripLeadingBOM s.toList = s.toList := stripLeadingBOM_ascii has
-    have hs' : isASCIIString (String.ofList (stripLeadingBOM s.toList)) = true := by
+    have hs' : Infra.isASCIIString (String.ofList (stripLeadingBOM s.toList)) = true := by
       simpa [hsb] using hs
     simpa [hsb] using hv.2.2 hs'
   strict_implies_relaxed s r _ h := by
@@ -228,7 +228,7 @@ private def mkCheckedUTS46 (raw : String → Bool → Option String) : UTS46 whe
     rw [h]
   strict_ipv4 s hipv4 := by
     have hp := isValidIPv4String_props hipv4
-    have has : s.toList.all isASCII = true := hp.2.1
+    have has : s.toList.all Infra.isASCIICodePoint = true := hp.2.1
     have hsb : stripLeadingBOM s.toList = s.toList := stripLeadingBOM_ascii has
     refine ⟨⟨⟨s, hp.2.1⟩, hp.1⟩, ?_, rfl⟩
     simp only [checkedToASCIIAux, checkedStrictAux, hsb, String.ofList_toList, hipv4, ↓reduceDIte]
@@ -267,8 +267,8 @@ private def tableRawToASCII (tbl : ToAsciiTable) (s : String) (beStrict : Bool) 
   match tbl[s]? with
   | some entry => if beStrict then entry.1 else entry.2
   | none =>
-      if s != "" && isASCIIString s && s.toList.all (fun c => !isForbiddenDomainCP c && !isURLHostDelimiter c) then
-        some (asciiLowercase s)
+      if s != "" && Infra.isASCIIString s && s.toList.all (fun c => !isForbiddenDomainCP c && !isURLHostDelimiter c) then
+        some (Infra.asciiLowercase s)
       else
         none
 

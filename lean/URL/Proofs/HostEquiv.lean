@@ -1,4 +1,6 @@
-import URL.Proofs.Eval
+module
+
+public import URL.Proofs.Eval
 
 /-!
 Host Grammar ↔ Host Parser Equivalence, Component Alignment, and Unambiguity.
@@ -11,7 +13,11 @@ Covers:
    (explicitly accounting for `"" ↦ Host.empty` vs `inp ≠ ""`).
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Section 1: IPv4 Grammar ↔ Parser Equivalence -/
 
@@ -298,6 +304,7 @@ theorem validPart_of_parseIPv4Number_no_err {cs : List Char} {n : Nat}
               List.all_cons, hc, List.all_nil, Bool.and_self, Bool.and_eq_true, List.length_cons,
               List.length_nil, Nat.zero_add, beq_self_eq_true, Bool.true_or, decide_eq_true_eq]
             refine ⟨⟨trivial, ?_⟩, hdec.symm⟩
+            change parseDecNatList [c] ≤ 255
             rw [hdec]; exact hle
           · simp at hparse
       | cons c2 rest2 =>
@@ -359,8 +366,8 @@ theorem ValidIPv4Derivation.isValidIPv4String (d : ValidIPv4Derivation) :
   simp [d.p1.valid, d.p2.valid, d.p3.valid, d.p4.valid]
 
 theorem ValidIPv4Derivation.isASCIIString (d : ValidIPv4Derivation) :
-    URL.isASCIIString d.render = true := by
-  simp only [URL.isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
+    Infra.isASCIIString d.render = true := by
+  simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
     ValidIPv4Derivation.render, String.toList_ofList, List.all_eq_true]
   intro c hc
   have hrl : d.renderList = d.p1.chars ++ '.' :: d.p2.chars ++ '.' :: d.p3.chars ++ '.' :: d.p4.chars := by
@@ -1199,6 +1206,7 @@ private theorem scanIPv4InIPv6Octet_complete_aux (cs : List Char) (ptr : Nat) (a
                 have hdec_eq : parseDecNatList (cs[ptr] :: (cs.drop (ptr + 1)).take (nextPtr - (ptr + 1))) = v := by
                   rw [parseDecNatList_eq_foldl_dec hseg_dig]
                   simpa using hval.symm
+                change parseDecNatList _ ≤ 255
                 omega
             have hseg_dig : (cs[ptr] :: (cs.drop (ptr + 1)).take (nextPtr - (ptr + 1))).all isASCIIDigit = true := by
               simp [hdig, hsegdig]
@@ -4092,8 +4100,7 @@ private theorem startsWith_lbracket_iff (s : String) :
 
 private theorem endsWith_rbracket_iff (s : String) :
     s.endsWith "]" = true ↔ s.toList.getLast? = some ']' := by
-  change s.toSlice.endsWith "]" = true ↔ s.toList.getLast? = some ']'
-  rw [String.Slice.endsWith_string_iff, String.copy_toSlice]
+  rw [← String.endsWith_toSlice, String.Slice.endsWith_string_iff, String.copy_toSlice]
   have hrb : ("]" : String).toList = [']'] := rfl
   rw [hrb]
   constructor
@@ -4119,7 +4126,7 @@ private def hostParserClean (uts : UTS46Oracle) (input : String) (isOpaque : Boo
     opaqueHostParser input
   else
     let errs0 : List ValidationError := if hasPercentEncodedByte input then [.domainPercentEncoded] else []
-    let domain := URL.utf8DecodeWithoutBOM (percentDecodeString input)
+    let domain := utf8DecodeWithoutBOM (percentDecodeString input)
     let pRes3 := domainParser uts domain false
     let errs1 := errs0 ++ pRes3.errors
     match pRes3.value with
@@ -4477,7 +4484,7 @@ private def checkURLUnitsErrors : List Char → List ValidationError
         else []
       e1 ++ e2 ++ checkURLUnitsErrors rest
 
-theorem opaqueHostUnitsErrors_eq_nil_iff (cs : List Char) :
+private theorem opaqueHostUnitsErrors_eq_nil_iff (cs : List Char) :
     opaqueHostUnitsErrors cs = [] ↔ checkURLUnitsErrors cs = [] := by
   induction cs with
   | nil => simp [opaqueHostUnitsErrors, hasNonURLUnitChar, hasInvalidPctUnit, checkURLUnitsErrors]
@@ -4783,7 +4790,10 @@ theorem opaqueHostParser_valid_iff (uts : UTS46) (inp : String) (h : Host) :
     · unfold hostParser_patched
       rw [hostParser_eq_clean]
       unfold hostParserClean
-      have hnsw : ("" : String).startsWith "[" = false := by decide
+      have hnsw : ("" : String).startsWith "[" = false := by
+        apply Bool.eq_false_iff.mpr
+        intro h
+        rcases (startsWith_lbracket_iff "").mp h with ⟨_, h⟩; cases h
       simp only [hnsw, Bool.false_eq_true, ↓reduceIte,
         opaqueHostParser_eq_clean, opaqueHostParserClean, utf8PercentEncodeString,
         utf8PercentEncodeList, utf8EncodeList, utf8PercentEncodeBytes, opaqueHostUnitsErrors]
@@ -4870,4 +4880,6 @@ theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (uts : UTS46) (in
     · exact ⟨.empty, (opaqueHostParser_valid_iff uts "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)⟩
     · exact ⟨evalOpaqueHostGrammar d, opaqueHostGrammar_sound uts d⟩
 
-end URL
+end
+
+end URL.Proofs

@@ -1,8 +1,6 @@
-import URL.Manual
-import URL.Generated
-import URL.Proofs.Compat
-import URL.Proofs.Infra
-import URL.UTS46
+module
+
+public import URL.Proofs.SpecBridge
 
 /-!
 # Evaluation Semantics and Step Helpers for `URL.Generated` Grammars
@@ -16,7 +14,11 @@ Provides:
    generated state-machine steps.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## ASCII & Non-Emptiness Helpers for Proof Models -/
 
@@ -38,7 +40,7 @@ def toASCIIStringOrEmpty (s : String) : Infra.ASCIIString :=
     (toASCIIStringOrEmpty s).val = s := by
   simp [toASCIIStringOrEmpty, h]
 
-/-- Total proof-model mirror of `URLRecord.shortenPath` (bridged via `URLRecord.shortenPath_eq_model`). -/
+/-- Total proof-model mirror of `URLRecord.shortenPath` (bridged via `shortenPath_eq_model`). -/
 def shortenPathModel (url : URLRecord) : URLRecord :=
   match url.path with
   | .opaque _ => url
@@ -49,7 +51,7 @@ def shortenPathModel (url : URLRecord) : URLRecord :=
       else
         { url with path := .list path.dropLast }
 
-theorem URLRecord.shortenPath_eq_model (url : URLRecord) (h : url.opaquePath = false) :
+theorem shortenPath_eq_model (url : URLRecord) (h : url.opaquePath = false) :
     url.shortenPath h = shortenPathModel url := by
   unfold URLRecord.shortenPath shortenPathModel
   rcases url with ⟨sch, u, pw, ho, po, path, q, f⟩
@@ -285,7 +287,7 @@ def applyPathSegment (url : URLRecord) (buf : List Char) (c : Option Char) :
       { url with path := appendPathSegment url.path Infra.ASCIIString.empty }
     else if !isSingleDotSegmentStr segStr then
       let normalized :=
-        if url.scheme.val == "file" && url.pathList.isEmpty && isWindowsDriveLetter segStr then
+        if url.scheme.val == "file" && (pathList url).isEmpty && isWindowsDriveLetter segStr then
           normalizeWindowsDriveLetter segStr
         else
           segStr
@@ -498,4 +500,6 @@ def evalURLGrammar {uts : UTS46Oracle} {base : Option URLRecord}
             | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome
           attachQueryFragment enc uRel q? f?
 
-end URL
+end
+
+end URL.Proofs

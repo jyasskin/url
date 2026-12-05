@@ -1,4 +1,6 @@
-import URL.Proofs.Termination
+module
+
+public import URL.Proofs.Termination
 
 /-!
 # Big-Step Phased Decomposition of `basic URL parser`
@@ -15,7 +17,11 @@ parsed `URLRecord` and the full `ValidationError` list for every input, base, `U
 `QueryEncoder`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-- Single-character URL-unit validation using the remaining tail of the current slice.
     Equivalent to `validateURLUnitAt` whenever any terminating delimiter is not an ASCII hex digit. -/
@@ -1815,6 +1821,9 @@ private theorem loop_fileSlash (hostFn : UTS46Oracle → String → Bool → Par
             rw [loop_next hstep hptr, loop_path hostFn uts enc cs (some b) s' hptr rfl]
             simp [hdrop, phaseFileSlash, hbf, s', u1, uBase, hbuf,
               show startsWithWindowsDriveLetterList [] = false from rfl]
+            cases b.path with
+            | «opaque» _ => rfl
+            | list ps => cases ps <;> rfl
           · let s' : URLMachineState := { s with state := .path }
             have hstep : urlStepClean hostFn uts enc cs (some b) s = .next s' := by
               simp [urlStepClean, hst, stepFileSlashClean, h0, hbf, s']
@@ -2711,4 +2720,6 @@ theorem preprocessInputList_eq_of_errors_nil (cs : List Char)
   rw [htrim]
   exact stripTabNLList_of_no_tabnl cs hnotab
 
-end URL
+end
+
+end URL.Proofs

@@ -1,14 +1,18 @@
-import URL.Manual
-import URL.Generated
-import URL.Proofs.Compat
-import URL.Proofs.GrammarModel
+module
+
+public import URL.Proofs.Compat
+public import URL.Proofs.GrammarModel
 
 /-!
 Core Infra, List Splitting, URLUnit, Percent-Encoding, and UTF-8 Round-Trip Lemmas,
-proved directly against `URL.Spec.Runtime` and `URL.Generated`.
+proved directly against `URL.Spec` and `URL.Generated`.
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 /-! ## Small `UInt8` / `Char` arithmetic lemmas -/
 
@@ -627,8 +631,8 @@ theorem utf8PercentEncodeChar_ascii_unencoded {set : Char → Bool} {c : Char}
     utf8PercentEncodeBytes, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     utf8PercentEncodeByte, char_ofNat_uint8_toNat hle, hnot, Bool.false_eq_true]
 
-/-- Re-exported from `Encoding.Proofs` (zero duplicated UTF-8 proofs). -/
-abbrev utf8EncodeCharList_nonempty_and_range := Encoding.Proofs.utf8EncodeCharList_nonempty_and_range
+/-- Re-exported from `Encoding` (zero duplicated UTF-8 proofs). -/
+abbrev utf8EncodeCharList_nonempty_and_range := Encoding.utf8EncodeCharList_nonempty_and_range
 
 /-! ## Percent-Decode Round-Trip Lemmas -/
 
@@ -812,4 +816,6 @@ theorem percentDecodeBytesClean_utf8EncodeList_of_no_pct {cs : List Char}
           rw [show List.flatMap utf8EncodeCharList rest = utf8EncodeList rest from rfl,
               hstep (utf8EncodeCharList c) hge, hih]
 
-end URL
+end
+
+end URL.Proofs

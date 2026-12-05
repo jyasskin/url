@@ -1,18 +1,21 @@
-import Bikeshed2Lean
-import Infra
-import URL.Manual
-import URL.Generated
+module
+
+public import URL.Spec
 
 /-!
 # State-Indexed Invariant Preservation Proofs (`InvWitness`) for `basicURLParserFullWith`
 
-Proves `URL.urlMachineInvWitness : basicURLParserFullWith_InvBundle hostFn uts` over the
+Proves `urlMachineInvWitness : basicURLParserFullWith_InvBundle hostFn uts` over the
 Bikeshed-compiled state-machine handlers in `URL.Generated` without duplicating any
-specification algorithm logic, and exports the unparameterized `basicURLParserFull`,
+specification algorithm logic, and defines the unparameterized `basicURLParserFull`,
 `basicURLParserFull_post_invariant`, and URL attribute setters (`setHref`..`setHash`).
 -/
 
-namespace URL
+namespace URL.Proofs
+
+open URL
+
+@[expose] public section
 
 private abbrev SMState := Bikeshed2Lean.StateMachineState URLParserState ValidationError URLParserEnv
 
@@ -137,7 +140,7 @@ def URLMachineStrongInv (base : Option URLRecord) (stateOverride : Option URLPar
   | .fragment =>
       True
 
-private theorem strongInv_weaken (base : Option URLRecord) (stateOverride : Option URLParserState)
+theorem strongInv_weaken (base : Option URLRecord) (stateOverride : Option URLParserState)
     (st : URLParserState) (env : URLParserEnv)
     (hs : URLMachineStrongInv base stateOverride st env) :
     basicURLParserFullWith_inv base st env := by
@@ -153,7 +156,7 @@ private theorem strongInv_weaken (base : Option URLRecord) (stateOverride : Opti
   · exact hst
   · exact hst
 
-private theorem strongInv_init (base : Option URLRecord) (url : Option URLRecord)
+theorem strongInv_init (base : Option URLRecord) (url : Option URLRecord)
     (stateOverride : Option URLParserState) (st : URLParserState) (env : URLParserEnv)
     (hinit : basicURLParserFullWith_initPre base url stateOverride st env) :
     URLMachineStrongInv base stateOverride st env := by
@@ -1171,7 +1174,7 @@ def urlMachineInvWitness
 
 /-! ## Unparameterized Driver, Postcondition Theorem, and URL Attribute Setters -/
 
-private abbrev defaultHostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host :=
+abbrev defaultHostFn : UTS46Oracle → String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host :=
   fun uts input isOpaque => hostParser uts input isOpaque
 
 /-- Unparameterized WHATWG `basic URL parser` backed by `basicURLParserFullWith` and `urlMachineInvWitness`. -/
@@ -1270,4 +1273,6 @@ def setHash (uts : UTS46Oracle) (u0 : URLRecord) (newValue : String)
     (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   setHashWith uts (urlMachineInvWitness defaultHostFn uts) u0 newValue hinv
 
-end URL
+end
+
+end URL.Proofs

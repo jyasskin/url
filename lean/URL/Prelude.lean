@@ -1,9 +1,11 @@
-import Bikeshed2Lean
-import Infra
-import Encoding
+module
+
+public import Bikeshed2Lean
+public import Infra
+public import Encoding
 
 /-!
-# Manual External-Spec & Non-Uniform Host Types for WHATWG URL
+# Prelude External-Spec & Non-Uniform Host Types for WHATWG URL
 
 Contains ONLY:
 1. Non-empty ASCII host wrappers (`Domain`, `OpaqueHost`) and the non-uniform `Host` sum type.
@@ -19,6 +21,8 @@ tables, enums, writing grammars, parsers, and API setters are compiled from `url
 -/
 
 namespace URL
+
+@[expose] public section
 
 /-! ## Non-Uniform Host Sum Type (`#host-representation`) -/
 
@@ -91,5 +95,7 @@ structure QueryEncoder where
 structure UTS46Oracle where
   toASCII : (domain : String) → (beStrict : Bool) →
     Option (if beStrict then Domain else Infra.ASCIIString)
+
+end
 
 end URL
