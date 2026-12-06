@@ -16,8 +16,8 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 3. WHATWG `Encoding` query-encoder adapters (`Encoding.Encoding.toQueryEncoder`,
    `utf8QueryEncoder`, `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
    `utf8CheckedQueryEncoder`, `encodeQueryForScheme`).
-4. Representation invariants (`HostInvariant`, `ValidSchemeHost`, `ValidPathForURL`,
-   `URLInvariant`, `BaseURLInvariant`, `HostFnValid`).
+4. Representation invariants (`BaseURLInvariant`, `HostFnValid`), complementing the
+   compiled `Host.Invariant` and `URLRecord.Invariant` in `URL.Generated`.
 5. Computational host and URL serializers (`ipv4Serializer`, `ipv6CompressedPieceIndex`,
    `ipv6Serializer`, `hostSerializer`, `urlPathSerializer`, `serializeAuthority`,
    `urlSerializer`) returning proof-carrying `Infra.ASCIIString`.
@@ -131,61 +131,18 @@ theorem encodeQueryForScheme_isASCII (enc : CheckedQueryEncoder) (scheme : Infra
     Infra.isASCIIString (encodeQueryForScheme enc scheme q).val = true :=
   (encodeQueryForScheme enc scheme q).valid
 
-/-! ## Host & URL Representation Invariants (`#host-representation`, `#url-representation`) -/
+/-! ## Extended Base-URL Invariant & Host-Parser Contract -/
 
-/-- Host representation invariant (`url.bs` `#host-representation`). -/
-def HostInvariant : Host → Prop
-  | .domain d => d.val.val ≠ "" ∧ ∀ c ∈ d.val.val.toList, isForbiddenDomainCP c = false
-  | .ipv4 _ => True
-  | .ipv6 pieces => pieces.length = 8
-  | .opaque v => v.val.val ≠ "" ∧ Infra.isASCIIString v.val.val = true ∧
-      ∀ c ∈ v.val.val.toList, isForbiddenHostCP c = false
-  | .empty => True
-
-/-- Scheme/host compatibility table (`url.bs` `#url-representation`) coupled with `HostInvariant`. -/
-def ValidSchemeHost (scheme : Infra.ASCIIString) : Option Host → Prop
-  | none => ¬ isSpecialScheme scheme
-  | some .empty => scheme.val = "file" ∨ ¬ isSpecialScheme scheme
-  | some (.domain d) => isSpecialScheme scheme ∧ HostInvariant (.domain d)
-  | some (.ipv4 a) => isSpecialScheme scheme ∧ HostInvariant (.ipv4 a)
-  | some (.ipv6 ps) => HostInvariant (.ipv6 ps)
-  | some (.opaque v) => ¬ isSpecialScheme scheme ∧ HostInvariant (.opaque v)
-
-/-- Path representation invariant (`url.bs` `#url-representation`). -/
-def ValidPathForURL (u : URLRecord) : Prop :=
-  match u.path with
-  | .opaque op =>
-      ¬ u.isSpecial ∧ Infra.isASCIIString op.val = true ∧
-        u.host = none ∧ u.username.val = "" ∧ u.password.val = "" ∧ u.port = none
-  | .list segs => ∀ s ∈ segs, Infra.isASCIIString s.val = true
-
-/-- Minimal URL representation invariant from `#url-representation`.
-    Note that `#url-representation` permits `scheme = "file"` with `path = .list []`. -/
-structure URLInvariant (u : URLRecord) : Prop where
-  scheme_valid : isURLSchemeString u.scheme.val = true ∧ u.scheme.val = Infra.asciiLowercase u.scheme.val
-  username_ascii : Infra.isASCIIString u.username.val = true
-  password_ascii : Infra.isASCIIString u.password.val = true
-  host_valid : ValidSchemeHost u.scheme u.host
-  credentials_guard :
-    (u.host = none ∨ u.host = some .empty ∨ u.scheme.val = "file") →
-      u.username.val = "" ∧ u.password.val = ""
-  port_guard : ∀ p, u.port = some p →
-    u.host.isSome ∧ u.host ≠ some .empty ∧ u.scheme.val ≠ "file" ∧
-      ¬ u.opaquePath ∧ defaultPort u.scheme ≠ some p
-  path_valid : ValidPathForURL u
-  query_ascii : ∀ q, u.query = some q → Infra.isASCIIString q.val = true
-  fragment_ascii : ∀ f, u.fragment = some f → Infra.isASCIIString f.val = true
-
-/-- Extended base-URL invariant (`BaseURLInvariant`): `URLInvariant` together with non-emptiness
-    of `file:` paths, which `file slash state` assumes when indexing `base.path[0]`. -/
+/-- Extended base-URL invariant (`BaseURLInvariant`): compiled `URLRecord.Invariant` together with
+    non-emptiness of `file:` paths, which `file slash state` assumes when indexing `base.path[0]`. -/
 def BaseURLInvariant (u : URLRecord) : Prop :=
-  URLInvariant u ∧ (u.scheme.val = "file" → ∃ segs, u.path = .list segs ∧ segs ≠ [])
+  URLRecord.Invariant u ∧ (u.scheme.val = "file" → ∃ segs, u.path = .list segs ∧ segs ≠ [])
 
 /-- Host-parser invariant contract (`url.bs` `#concept-host-parser`). -/
 def HostFnValid (hostFn : String → Bool → ParseOutcome Host) : Prop :=
   ∀ inp isOpaque h errs,
     hostFn inp isOpaque = ⟨some h, errs⟩ →
-      HostInvariant h ∧
+      Host.Invariant h ∧
       (isOpaque = false → (∀ v, h ≠ .opaque v) ∧ h ≠ .empty) ∧
       (isOpaque = true → (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a)) ∧
       (inp ≠ "" → h ≠ .empty)

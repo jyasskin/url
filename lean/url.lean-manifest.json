@@ -2146,12 +2146,43 @@
       "elem_fn": null,
       "list_helper": null,
       "fields": null,
-      "ctors": null,
+      "ctors": [
+        {
+          "spec_id": "concept-domain",
+          "text": "domain",
+          "ctor": "domain",
+          "payload_type": "URL.Domain"
+        },
+        {
+          "spec_id": "concept-ipv4",
+          "text": "IPv4 address",
+          "ctor": "ipv4",
+          "payload_type": "UInt32"
+        },
+        {
+          "spec_id": "concept-ipv6",
+          "text": "IPv6 address",
+          "ctor": "ipv6",
+          "payload_type": "List UInt16"
+        },
+        {
+          "spec_id": "opaque-host",
+          "text": "opaque host",
+          "ctor": "opaque",
+          "payload_type": "URL.OpaqueHost"
+        },
+        {
+          "spec_id": "empty-host",
+          "text": "empty host",
+          "ctor": "empty"
+        }
+      ],
       "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "type",
         "data-lean-name": "URL.Host"
-      }
+      },
+      "invariant_fn": "Host.Invariant"
     },
     "concept-domain": {
       "spec": "url",
@@ -2206,7 +2237,7 @@
       "error_type": null,
       "manual": "UInt32",
       "member_of": null,
-      "ctor": null,
+      "ctor": "ipv4",
       "field_name": null,
       "elem_fn": null,
       "list_helper": null,
@@ -2214,6 +2245,7 @@
       "ctors": null,
       "context_params": [],
       "data_lean_attrs": {
+        "data-lean-ctor": "ipv4",
         "data-lean-kind": "type",
         "data-lean-name": "UInt32"
       }
@@ -2238,7 +2270,7 @@
       "error_type": null,
       "manual": "List UInt16",
       "member_of": null,
-      "ctor": null,
+      "ctor": "ipv6",
       "field_name": null,
       "elem_fn": null,
       "list_helper": null,
@@ -2246,6 +2278,7 @@
       "ctors": null,
       "context_params": [],
       "data_lean_attrs": {
+        "data-lean-ctor": "ipv6",
         "data-lean-kind": "type",
         "data-lean-name": "List UInt16"
       },
@@ -5964,9 +5997,19 @@
         "inv_inj_pname": "hostFn",
         "inv_struct_name": "URLRecord",
         "inv_struct_fn": "URLRecord.Invariant",
+        "inv_direct_preds": [
+          "cannotHaveUsernamePasswordPort",
+          "URLRecord.isSpecial",
+          "URLRecord.isNotSpecial",
+          "URLRecord.opaquePath"
+        ],
         "inv_struct_deps": [
           "URLRecord.Invariant",
+          "cannotHaveUsernamePasswordPort",
           "URLRecord.isSpecial",
+          "URLRecord.isNotSpecial",
+          "URLRecord.opaquePath",
+          "defaultPort",
           "isSpecialScheme"
         ],
         "inv_struct_preds": [

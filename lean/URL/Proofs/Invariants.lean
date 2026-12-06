@@ -7,9 +7,9 @@ public import URL.Proofs.HostEquiv
 # URL Representation Invariants and Parser Preservation
 
 Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_invariants`
-for ALL non-failure parses (with or without validation errors) against the invariant definitions
-in `URL.Spec` (`HostInvariant`, `ValidSchemeHost`, `ValidPathForURL`, `URLInvariant`,
-`BaseURLInvariant`, `HostFnValid`).
+for ALL non-failure parses (with or without validation errors) against the Bikeshed-compiled
+`Host.Invariant` and `URLRecord.Invariant` (`URL.Generated`) together with `BaseURLInvariant`
+and `HostFnValid` (`URL.Spec`).
 -/
 
 namespace URL.Proofs
@@ -18,16 +18,191 @@ open URL
 
 @[expose] public section
 
-/-! ## Invariant Helper Lemma -/
+/-! ## Private Decomposition Helpers for Compiled `URLRecord.Invariant` -/
 
-theorem validSchemeHost_hostInvariant {scheme : Infra.ASCIIString} {h : Host}
-    (hv : ValidSchemeHost scheme (some h)) : HostInvariant h := by
-  cases h with
-  | domain d => exact hv.2
-  | ipv4 a => exact hv.2
-  | ipv6 ps => exact hv
-  | «opaque» v => exact hv.2
-  | empty => trivial
+private theorem urlSchemeString_iff_bool (s : String) :
+    URLSchemeString s ↔ isURLSchemeString s = true := by
+  rw [urlSchemeString_iff]
+  exact ⟨fun ⟨d, hd⟩ => hd ▸ d.valid, fun h => ⟨⟨s, h⟩, rfl⟩⟩
+
+private def ValidSchemeHostPriv (scheme : Infra.ASCIIString) : Option Host → Prop
+  | none => ¬ isSpecialScheme scheme
+  | some .empty => scheme.val = "file" ∨ ¬ isSpecialScheme scheme
+  | some (.domain d) => isSpecialScheme scheme ∧ Host.Invariant (.domain d)
+  | some (.ipv4 a) => isSpecialScheme scheme ∧ Host.Invariant (.ipv4 a)
+  | some (.ipv6 ps) => Host.Invariant (.ipv6 ps)
+  | some (.opaque v) => ¬ isSpecialScheme scheme ∧ Host.Invariant (.opaque v)
+
+private def ValidPathForURLPriv (u : URLRecord) : Prop :=
+  match u.path with
+  | .opaque _ =>
+      ¬ u.isSpecial ∧ u.host = none ∧ u.username.val = "" ∧ u.password.val = "" ∧ u.port = none
+  | .list _ => True
+
+private theorem urlRecord_invariant_mk (u : URLRecord)
+    (hsch : isURLSchemeString u.scheme.val = true ∧ u.scheme.val = asciiLowercase u.scheme.val)
+    (hho : ValidSchemeHostPriv u.scheme u.host)
+    (hcr : (u.host = none ∨ u.host = some .empty ∨ u.scheme.val = "file") →
+      u.username.val = "" ∧ u.password.val = "")
+    (hpo : ∀ p, u.port = some p →
+      u.host.isSome ∧ u.host ≠ some .empty ∧ u.scheme.val ≠ "file" ∧
+        ¬ u.opaquePath ∧ defaultPort u.scheme ≠ some p)
+    (hpa : ValidPathForURLPriv u) :
+    URLRecord.Invariant u := by
+  refine ⟨(urlSchemeString_iff_bool u.scheme.val).mpr hsch.1, hsch.2.symm, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro hc
+    simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_true, Option.isNone_iff_eq_none,
+      beq_iff_eq] at hc
+    exact hcr (by rcases hc with (h1 | h2) | h3; exact Or.inl h1; exact Or.inr (Or.inl h2); exact Or.inr (Or.inr h3))
+  · cases hh : u.host with
+    | none => trivial
+    | some h =>
+        rw [hh] at hho
+        cases h with
+        | domain _ => exact hho.2
+        | ipv4 _ => exact hho.2
+        | ipv6 _ => exact hho
+        | «opaque» _ => exact hho.2
+        | empty => trivial
+  · intro hsp
+    simp only [URLRecord.isSpecial] at hsp
+    cases hh : u.host with
+    | none =>
+        rw [hh] at hho
+        exact False.elim (hho hsp)
+    | some h =>
+        rw [hh] at hho
+        refine ⟨rfl, ?_, ?_⟩
+        · intro v heq
+          simp only [Option.some.injEq] at heq
+          subst heq
+          exact hho.1 hsp
+        · intro heq
+          simp only [Option.some.injEq] at heq
+          subst heq
+          rcases hho with hf | hnsp
+          · exact hf
+          · exact False.elim (hnsp hsp)
+  · intro hnsp
+    have hsp_f : isSpecialScheme u.scheme = false := by
+      simpa [URLRecord.isNotSpecial, URLRecord.isSpecial] using hnsp
+    cases hh : u.host with
+    | none => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+    | some h =>
+        rw [hh] at hho
+        cases h with
+        | domain d =>
+            have : isSpecialScheme u.scheme = true := hho.1
+            rw [hsp_f] at this; cases this
+        | ipv4 a =>
+            have : isSpecialScheme u.scheme = true := hho.1
+            rw [hsp_f] at this; cases this
+        | ipv6 _ => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+        | «opaque» _ => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+        | empty => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+  · intro hps
+    cases hpt : u.port with
+    | none => simp [hpt] at hps
+    | some p =>
+        rcases hpo p hpt with ⟨hhs, hne, hnf, hnop, hnd⟩
+        refine ⟨Bool.eq_false_iff.mpr hnop, ?_, fun heq => hnd heq.symm⟩
+        have hnnone : u.host.isNone = false := by
+          cases hh : u.host <;> simp [hh] at hhs ⊢
+        have hneq_e : (u.host == some .empty) = false :=
+          Bool.eq_false_iff.mpr (fun heq => hne (eq_of_beq heq))
+        have hneq_f : (u.scheme.val == "file") = false :=
+          Bool.eq_false_iff.mpr (fun heq => hnf (eq_of_beq heq))
+        simp [cannotHaveUsernamePasswordPort, hnnone, hneq_e, hneq_f]
+  · intro hsp
+    cases hup : u.path with
+    | list _ => rfl
+    | «opaque» op =>
+        unfold ValidPathForURLPriv at hpa
+        rw [hup] at hpa
+        exact False.elim (hpa.1 hsp)
+  · intro hop
+    cases hup : u.path with
+    | list _ => simp [URLRecord.opaquePath, hup] at hop
+    | «opaque» op =>
+        unfold ValidPathForURLPriv at hpa
+        rw [hup] at hpa
+        exact hpa.2
+
+private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invariant u) :
+    (isURLSchemeString u.scheme.val = true ∧ u.scheme.val = asciiLowercase u.scheme.val) ∧
+    ValidSchemeHostPriv u.scheme u.host ∧
+    ((u.host = none ∨ u.host = some .empty ∨ u.scheme.val = "file") →
+      u.username.val = "" ∧ u.password.val = "") ∧
+    (∀ p, u.port = some p →
+      u.host.isSome ∧ u.host ≠ some .empty ∧ u.scheme.val ≠ "file" ∧
+        ¬ u.opaquePath ∧ defaultPort u.scheme ≠ some p) ∧
+    ValidPathForURLPriv u := by
+  rcases h with ⟨hsch1, hsch2, hcr, hhost_inv, hsp_host, hnsp_host, hport, hsp_list, hop_path⟩
+  refine ⟨⟨(urlSchemeString_iff_bool u.scheme.val).mp hsch1, hsch2.symm⟩, ?_, ?_, ?_, ?_⟩
+  · cases hh : u.host with
+    | none =>
+        intro hsp
+        have h1 := (hsp_host hsp).1
+        simp [hh] at h1
+    | some h =>
+        simp only [hh, Option.elim_some] at hhost_inv
+        cases h with
+        | domain d =>
+            refine ⟨?_, hhost_inv⟩
+            cases hs : isSpecialScheme u.scheme
+            · have hns : u.isNotSpecial = true := by simp [URLRecord.isNotSpecial, URLRecord.isSpecial, hs]
+              exact False.elim ((hnsp_host hns).1 d hh)
+            · rfl
+        | ipv4 a =>
+            refine ⟨?_, hhost_inv⟩
+            cases hs : isSpecialScheme u.scheme
+            · have hns : u.isNotSpecial = true := by simp [URLRecord.isNotSpecial, URLRecord.isSpecial, hs]
+              exact False.elim ((hnsp_host hns).2 a hh)
+            · rfl
+        | ipv6 ps => exact hhost_inv
+        | «opaque» v =>
+            refine ⟨?_, hhost_inv⟩
+            intro hsp
+            exact (hsp_host hsp).2.1 v hh
+        | empty =>
+            cases hs : isSpecialScheme u.scheme
+            · exact Or.inr (by simp [hs])
+            · exact Or.inl ((hsp_host hs).2.2 hh)
+  · intro hbad
+    apply hcr
+    simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_true, Option.isNone_iff_eq_none, beq_iff_eq]
+    rcases hbad with h1 | h2 | h3
+    · exact Or.inl (Or.inl h1)
+    · exact Or.inl (Or.inr h2)
+    · exact Or.inr h3
+  · intro p hp
+    rcases hport (by simp [hp]) with ⟨hnop, hcan, hnd⟩
+    simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_false_iff,
+      beq_eq_false_iff_ne] at hcan
+    have hhs : u.host.isSome = true := by
+      cases hh : u.host with
+      | none => simp [hh] at hcan
+      | some _ => rfl
+    refine ⟨hhs, hcan.1.2, hcan.2, by simp [hnop], fun heq => hnd (hp.trans heq.symm)⟩
+  · unfold ValidPathForURLPriv
+    cases hup : u.path with
+    | list _ => trivial
+    | «opaque» op =>
+        have hop : u.opaquePath = true := by simp [URLRecord.opaquePath, hup]
+        refine ⟨?_, hop_path hop⟩
+        intro hsp
+        have hlist := hsp_list hsp
+        simp [hup] at hlist
+
+private theorem urlRecord_invariant_with_query {u : URLRecord} (q : Option Infra.ASCIIString)
+    (h : URLRecord.Invariant u) : URLRecord.Invariant { u with query := q } := by
+  simpa [URLRecord.Invariant, URLRecord.isSpecial, URLRecord.isNotSpecial,
+    URLRecord.opaquePath, cannotHaveUsernamePasswordPort] using h
+
+private theorem urlRecord_invariant_with_fragment {u : URLRecord} (f : Option Infra.ASCIIString)
+    (h : URLRecord.Invariant u) : URLRecord.Invariant { u with fragment := f } := by
+  simpa [URLRecord.Invariant, URLRecord.isSpecial, URLRecord.isNotSpecial,
+    URLRecord.opaquePath, cannotHaveUsernamePasswordPort] using h
 
 /-! ## Host Parser Invariant Preservation -/
 
@@ -256,7 +431,7 @@ private theorem utf8EncodeCharList_ne_nil (c : Char) : utf8EncodeCharList c ≠ 
 
 private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List ValidationError}
     (ho : opaqueHostParser inp = ⟨some h, errs⟩) :
-    HostInvariant h ∧ (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a) ∧ (inp ≠ "" → h ≠ .empty) := by
+    Host.Invariant h ∧ (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a) ∧ (inp ≠ "" → h ≠ .empty) := by
   rw [opaqueHostParser_eq_clean] at ho
   unfold opaqueHostParserClean at ho
   split at ho
@@ -267,10 +442,6 @@ private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List Va
       cases hf : isForbiddenHostCP c
       · rfl
       · exact False.elim (hforb (List.any_eq_true.mpr ⟨c, hc, hf⟩))
-    have hascii : isASCIIString (utf8PercentEncodeString inp inC0EncodeSet) = true := by
-      simp only [utf8PercentEncodeString, isASCIIString, Infra.isASCIIString,
-        Bikeshed2Lean.StringLike.toChars_string, String.toList_ofList, List.all_eq_true]
-      exact utf8PercentEncodeBytes_isASCII inC0EncodeSet_nonASCII _
     have hnoforb : ∀ x ∈ (utf8PercentEncodeString inp inC0EncodeSet).toList,
         isForbiddenHostCP x = false := by
       simp only [utf8PercentEncodeString, String.toList_ofList]
@@ -299,10 +470,9 @@ private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List Va
       rcases ho with ⟨rfl, _⟩
       refine ⟨trivial, (fun d hd => by cases hd), (fun a ha => by cases ha), (fun hne => False.elim (hne hemp))⟩
     · next hne =>
-      have hne' : utf8PercentEncodeString inp inC0EncodeSet ≠ "" := fun hEq => hne (beq_iff_eq.mpr hEq)
       simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at ho
       rcases ho with ⟨rfl, _⟩
-      exact ⟨⟨hne', hascii, hnoforb⟩, (fun d hd => by cases hd), (fun a ha => by cases ha), (fun _ hEq => by cases hEq)⟩
+      exact ⟨hnoforb, (fun d hd => by cases hd), (fun a ha => by cases ha), (fun _ hEq => by cases hEq)⟩
 
 private def domainParserFalseCleanInv (domain : String) : ParseOutcome Domain :=
   let strictResult := domainParserToASCII domain true
@@ -490,7 +660,7 @@ theorem hostParser_patched_valid : HostFnValid hostParser_patched := by
           cases dv with
           | none => rw [heq] at hp; simp at hp
           | some asciiDom =>
-              have ⟨hne, hnof⟩ := domainParser_valid _ heq
+              have ⟨_, hnof⟩ := domainParser_valid _ heq
               simp only [heq] at hp
               split at hp
               · cases hv4 : (ipv4Parser asciiDom.val).value with
@@ -502,7 +672,7 @@ theorem hostParser_patched_valid : HostFnValid hostParser_patched := by
                       (fun ht => by cases ht), (fun _ hh => by cases hh)⟩
               · simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
                 rcases hp with ⟨rfl, _⟩
-                exact ⟨⟨hne, hnof⟩, (fun _ => ⟨(fun _ hh => by cases hh), (fun hh => by cases hh)⟩),
+                exact ⟨hnof, (fun _ => ⟨(fun _ hh => by cases hh), (fun hh => by cases hh)⟩),
                   (fun ht => by cases ht), (fun _ hh => by cases hh)⟩
 
 /-! ## ASCII & URL Helper Invariants -/
@@ -510,22 +680,6 @@ theorem hostParser_patched_valid : HostFnValid hostParser_patched := by
 private theorem beq_false_of_ne {α : Type} [BEq α] [LawfulBEq α] {a b : α} (h : a ≠ b) :
     (a == b) = false :=
   Bool.eq_false_iff.mpr (fun heq => h (eq_of_beq heq))
-
-private theorem opaquePath_with_query (u : URLRecord) (q : Option Infra.ASCIIString) :
-    ({ u with query := q } : URLRecord).opaquePath = u.opaquePath := rfl
-
-private theorem opaquePath_with_fragment (u : URLRecord) (f : Option Infra.ASCIIString) :
-    ({ u with fragment := f } : URLRecord).opaquePath = u.opaquePath := rfl
-
-private theorem validPath_with_query (u : URLRecord) (q : Option Infra.ASCIIString)
-    (h : ValidPathForURL u) : ValidPathForURL { u with query := q } := by
-  unfold ValidPathForURL at h ⊢
-  cases hup : u.path <;> simp [hup] at h ⊢ <;> exact h
-
-private theorem validPath_with_fragment (u : URLRecord) (f : Option Infra.ASCIIString)
-    (h : ValidPathForURL u) : ValidPathForURL { u with fragment := f } := by
-  unfold ValidPathForURL at h ⊢
-  cases hup : u.path <;> simp [hup] at h ⊢ <;> exact h
 
 private theorem asciiLowerChar_idem (c : Char) :
     asciiLowerChar (asciiLowerChar c) = asciiLowerChar c := by
@@ -804,12 +958,7 @@ private theorem phaseFragment_preserves (url : URLRecord) (errs : List Validatio
   unfold phaseFragment at hp
   simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
   rcases hp with ⟨rfl, _⟩
-  rcases hinv with ⟨⟨hsch, hus, hpw, hho, hcr, hpo, hpa, hqu, _⟩, hfile⟩
-  refine ⟨⟨hsch, hus, hpw, hho, hcr, ?_, ?_, hqu, fun f _ => f.valid⟩, hfile⟩
-  · intro p hp
-    rw [opaquePath_with_fragment]
-    exact hpo p hp
-  · exact validPath_with_fragment url _ hpa
+  exact ⟨urlRecord_invariant_with_fragment _ hinv.1, hinv.2⟩
 
 private theorem phaseQuery_preserves (enc : CheckedQueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (cs : List Char) (hinv : BaseURLInvariant url) :
@@ -819,27 +968,22 @@ private theorem phaseQuery_preserves (enc : CheckedQueryEncoder) (url : URLRecor
   cases hsp : splitFirstChar (· == '#') cs with
   | mk qChars tail? =>
       simp only [hsp] at hp
-      rcases hinv with ⟨⟨hsch, hus, hpw, hho, hcr, hpo, hpa, _, hfr⟩, hfile⟩
       let uq : URLRecord := { url with query := some (url.query.getD Infra.ASCIIString.empty ++ encodeQueryForSchemeRaw enc.toQueryEncoder url.scheme (String.ofList qChars)) }
       cases tail? with
       | none =>
           simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
           rcases hp with ⟨rfl, _⟩
-          refine ⟨⟨hsch, hus, hpw, hho, hcr, ?_, ?_, fun q _ => q.valid, hfr⟩, hfile⟩
-          · intro p hp; rw [opaquePath_with_query]; exact hpo p hp
-          · exact validPath_with_query url _ hpa
+          exact ⟨urlRecord_invariant_with_query _ hinv.1, hinv.2⟩
       | some p =>
           let uf : URLRecord := { uq with fragment := some Infra.ASCIIString.empty }
-          have huf : BaseURLInvariant uf := by
-            refine ⟨⟨hsch, hus, hpw, hho, hcr, ?_, ?_, fun q _ => q.valid, fun f _ => f.valid⟩, hfile⟩
-            · intro pr hpr; simp only [uf]; rw [opaquePath_with_fragment, opaquePath_with_query]; exact hpo pr hpr
-            · exact validPath_with_fragment _ _ (validPath_with_query url _ hpa)
+          have huf : BaseURLInvariant uf :=
+            ⟨urlRecord_invariant_with_fragment _ (urlRecord_invariant_with_query _ hinv.1), hinv.2⟩
           exact phaseFragment_preserves uf _ p.2 huf u errs' hp
 
 private theorem phasePath_preserves (enc : CheckedQueryEncoder) (url : URLRecord) (errs : List ValidationError)
     (initBuf cs : List Char)
     (hsch : isURLSchemeString url.scheme.val = true ∧ url.scheme.val = asciiLowercase url.scheme.val)
-    (hho : ValidSchemeHost url.scheme url.host)
+    (hho : ValidSchemeHostPriv url.scheme url.host)
     (hcr : (url.host = none ∨ url.host = some .empty ∨ url.scheme.val = "file") →
       url.username.val = "" ∧ url.password.val = "")
     (hpo : ∀ p, url.port = some p →
@@ -861,7 +1005,7 @@ private theorem phasePath_preserves (enc : CheckedQueryEncoder) (url : URLRecord
             simp only [Bool.or_eq_true, beq_iff_eq] at hdelim
             rcases hdelim with hd | hd <;> simp [hd]
       have hbody := phasePathBody_invariants url errs initBuf (tail?.map (·.1)) pChars hlist hbuf hed
-      rcases hbody with ⟨hs1, hu1, hp1, hh1, hpo1, hq1, hfr1, segs, hpath1, hne1, hasc1⟩
+      rcases hbody with ⟨hs1, hu1, hp1, hh1, hpo1, hq1, hfr1, segs, hpath1, hne1, _⟩
       let u1 := (phasePathBody url errs initBuf (tail?.map (·.1)) pChars).1
       change u1.scheme = url.scheme at hs1
       change u1.username = url.username at hu1
@@ -871,12 +1015,12 @@ private theorem phasePath_preserves (enc : CheckedQueryEncoder) (url : URLRecord
       change u1.query = url.query at hq1
       change u1.fragment = url.fragment at hfr1
       change u1.path = .list segs at hpath1
-      have hpa1 : ValidPathForURL u1 := by
-        unfold ValidPathForURL
+      have hpa1 : ValidPathForURLPriv u1 := by
+        unfold ValidPathForURLPriv
         rw [hpath1]
-        exact hasc1
+        trivial
       have hinv1 : BaseURLInvariant u1 := by
-        refine ⟨⟨?_, u1.username.valid, u1.password.valid, ?_, ?_, ?_, hpa1, fun q _ => q.valid, fun f _ => f.valid⟩, ?_⟩
+        refine ⟨urlRecord_invariant_mk u1 ?_ ?_ ?_ ?_ hpa1, ?_⟩
         · rwa [hs1]
         · rw [hs1, hh1]; exact hho
         · rw [hh1, hs1, hu1, hp1]; exact hcr
@@ -895,23 +1039,17 @@ private theorem phasePath_preserves (enc : CheckedQueryEncoder) (url : URLRecord
       | some p =>
           dsimp only at hp
           split at hp
-          · apply phaseQuery_preserves enc { u1 with query := some Infra.ASCIIString.empty } _ p.2 ?_ u errs' hp
-            rcases hinv1 with ⟨⟨hs', hu', hpw', hh', hcr', hpo', hpa', _, hfr'⟩, hfi'⟩
-            refine ⟨⟨hs', hu', hpw', hh', hcr', ?_, validPath_with_query u1 _ hpa',
-              fun q _ => q.valid, hfr'⟩, hfi'⟩
-            intro pr hpr; rw [opaquePath_with_query]; exact hpo' pr hpr
-          · apply phaseFragment_preserves { u1 with fragment := some Infra.ASCIIString.empty } _ p.2 ?_ u errs' hp
-            rcases hinv1 with ⟨⟨hs', hu', hpw', hh', hcr', hpo', hpa', hqu', _⟩, hfi'⟩
-            refine ⟨⟨hs', hu', hpw', hh', hcr', ?_, validPath_with_fragment u1 _ hpa', hqu',
-              fun f _ => f.valid⟩, hfi'⟩
-            intro pr hpr; rw [opaquePath_with_fragment]; exact hpo' pr hpr
+          · exact phaseQuery_preserves enc { u1 with query := some Infra.ASCIIString.empty } _ p.2
+              ⟨urlRecord_invariant_with_query _ hinv1.1, hinv1.2⟩ u errs' hp
+          · exact phaseFragment_preserves { u1 with fragment := some Infra.ASCIIString.empty } _ p.2
+              ⟨urlRecord_invariant_with_fragment _ hinv1.1, hinv1.2⟩ u errs' hp
 
 private theorem phasePathStart_preserves (enc : CheckedQueryEncoder) (url : URLRecord)
     (errs : List ValidationError) (cs : List Char) (hinv : BaseURLInvariant url)
     (hlist : ∃ segs, url.path = .list segs ∧ ∀ s ∈ segs, isASCIIString s.val = true) :
     ∀ u errs', phasePathStart enc.toQueryEncoder url errs cs = ⟨some u, errs'⟩ → BaseURLInvariant u := by
   intro u errs' hp
-  rcases hinv with ⟨⟨hsch, hus, hpw, hho, hcr, hpo, hpa, hqu, hfr⟩, hfile⟩
+  rcases urlRecord_invariant_elim hinv.1 with ⟨hsch, hho, hcr, hpo, _⟩
   unfold phasePathStart at hp
   split at hp
   · split at hp
@@ -922,19 +1060,15 @@ private theorem phasePathStart_preserves (enc : CheckedQueryEncoder) (url : URLR
     · exact phasePath_preserves enc url errs [] _ hsch hho hcr hpo hlist
         (fun _ h => by cases h) u errs' hp
   · split at hp
-    · apply phaseQuery_preserves enc { url with query := some Infra.ASCIIString.empty } errs _ ?_ u errs' hp
-      refine ⟨⟨hsch, hus, hpw, hho, hcr, ?_, validPath_with_query url _ hpa,
-        fun q _ => q.valid, hfr⟩, hfile⟩
-      intro p h; rw [opaquePath_with_query]; exact hpo p h
-    · apply phaseFragment_preserves { url with fragment := some Infra.ASCIIString.empty } errs _ ?_ u errs' hp
-      refine ⟨⟨hsch, hus, hpw, hho, hcr, ?_, validPath_with_fragment url _ hpa, hqu,
-        fun f _ => f.valid⟩, hfile⟩
-      intro p h; rw [opaquePath_with_fragment]; exact hpo p h
+    · exact phaseQuery_preserves enc { url with query := some Infra.ASCIIString.empty } errs _
+        ⟨urlRecord_invariant_with_query _ hinv.1, hinv.2⟩ u errs' hp
+    · exact phaseFragment_preserves { url with fragment := some Infra.ASCIIString.empty } errs _
+        ⟨urlRecord_invariant_with_fragment _ hinv.1, hinv.2⟩ u errs' hp
     · exact phasePath_preserves enc url errs [] _ hsch hho hcr hpo hlist
         (fun _ h => by cases h) u errs' hp
     · simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
       rcases hp with ⟨rfl, _⟩
-      exact ⟨⟨hsch, hus, hpw, hho, hcr, hpo, hpa, hqu, hfr⟩, hfile⟩
+      exact hinv
     · exact phasePath_preserves enc url errs [] _ hsch hho hcr hpo hlist
         (fun _ h => by cases h) u errs' hp
 
@@ -958,15 +1092,14 @@ private theorem phaseOpaquePath_preserves (enc : CheckedQueryEncoder) (url : URL
       have mk_inv : ∀ (fbd : Bool),
           BaseURLInvariant { url with path := appendOpaquePath url.path ⟨encodeOpaquePathChars fbd opChars, encodeOpaquePathChars_isASCII fbd opChars⟩ } := by
         intro fbd
-        let seg : Infra.ASCIIString := ⟨encodeOpaquePathChars fbd opChars, encodeOpaquePathChars_isASCII fbd opChars⟩
-        refine ⟨⟨hsch, url.username.valid, url.password.valid, ?_, ?_, ?_, ?_, fun q _ => q.valid, fun f _ => f.valid⟩,
+        refine ⟨urlRecord_invariant_mk _ hsch ?_ ?_ ?_ ?_,
           fun hf => False.elim (hfile_ne hf)⟩
-        · simp only [hho, ValidSchemeHost]
+        · simp only [hho, ValidSchemeHostPriv]
           simpa [URLRecord.isSpecial] using hnsp
         · intro _; exact ⟨hus, hpw⟩
         · intro p hp; simp [hpo] at hp
-        · simp only [ValidPathForURL, appendOpaquePath, hpath]
-          exact ⟨hnsp, (op ++ seg).valid, hho, hus, hpw, hpo⟩
+        · simp only [ValidPathForURLPriv, appendOpaquePath, hpath]
+          exact ⟨hnsp, hho, hus, hpw, hpo⟩
       cases tail? with
       | none =>
           simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
@@ -976,22 +1109,17 @@ private theorem phaseOpaquePath_preserves (enc : CheckedQueryEncoder) (url : URL
           dsimp only at hp
           let uBase := { url with path := appendOpaquePath url.path ⟨encodeOpaquePathChars true opChars, encodeOpaquePathChars_isASCII true opChars⟩ }
           have hbase_inv := mk_inv true
-          rcases hbase_inv with ⟨⟨hs', hu', hpw', hh', hcr', hpo', hpa', hqu', hfr'⟩, hfi'⟩
           split at hp
-          · apply phaseQuery_preserves enc { uBase with query := some Infra.ASCIIString.empty } _ p.2 ?_ u errs' hp
-            refine ⟨⟨hs', hu', hpw', hh', hcr', ?_, validPath_with_query uBase _ hpa',
-              fun q _ => q.valid, hfr'⟩, hfi'⟩
-            intro pr hpr; rw [opaquePath_with_query]; exact hpo' pr hpr
-          · apply phaseFragment_preserves { uBase with fragment := some Infra.ASCIIString.empty } _ p.2 ?_ u errs' hp
-            refine ⟨⟨hs', hu', hpw', hh', hcr', ?_, validPath_with_fragment uBase _ hpa',
-              hqu', fun f _ => f.valid⟩, hfi'⟩
-            intro pr hpr; rw [opaquePath_with_fragment]; exact hpo' pr hpr
+          · exact phaseQuery_preserves enc { uBase with query := some Infra.ASCIIString.empty } _ p.2
+              ⟨urlRecord_invariant_with_query _ hbase_inv.1, hbase_inv.2⟩ u errs' hp
+          · exact phaseFragment_preserves { uBase with fragment := some Infra.ASCIIString.empty } _ p.2
+              ⟨urlRecord_invariant_with_fragment _ hbase_inv.1, hbase_inv.2⟩ u errs' hp
 
 private theorem phasePort_preserves (enc : CheckedQueryEncoder) (url : URLRecord)
     (errs : List ValidationError) (pChars afterAuth : List Char)
     (hsch : isURLSchemeString url.scheme.val = true ∧ url.scheme.val = asciiLowercase url.scheme.val)
     (hne_file : url.scheme.val ≠ "file")
-    (hho : ValidSchemeHost url.scheme url.host)
+    (hho : ValidSchemeHostPriv url.scheme url.host)
     (hhost_ne : ∃ h, url.host = some h ∧ h ≠ .empty)
     (hpo : ∀ p, url.port = some p →
       url.host.isSome ∧ url.host ≠ some .empty ∧ url.scheme.val ≠ "file" ∧
@@ -1007,12 +1135,11 @@ private theorem phasePort_preserves (enc : CheckedQueryEncoder) (url : URLRecord
     · simp [hh0] at h1
     · simp [hh0] at h2; exact False.elim (hhne h2)
     · exact False.elim (hne_file h3)
-  have hpa : ValidPathForURL url := by
-    rcases hlist with ⟨segs, hp', ha'⟩
-    unfold ValidPathForURL; rw [hp']; exact ha'
+  have hpa : ValidPathForURLPriv url := by
+    rcases hlist with ⟨segs, hp', _⟩
+    unfold ValidPathForURLPriv; rw [hp']; trivial
   have hinv_base : BaseURLInvariant url :=
-    ⟨⟨hsch, url.username.valid, url.password.valid, hho, hcr, hpo, hpa, fun q _ => q.valid, fun f _ => f.valid⟩,
-      fun hf => False.elim (hne_file hf)⟩
+    ⟨urlRecord_invariant_mk url hsch hho hcr hpo hpa, fun hf => False.elim (hne_file hf)⟩
   unfold phasePort at hp
   split at hp
   · split at hp
@@ -1039,9 +1166,9 @@ private theorem phasePort_preserves (enc : CheckedQueryEncoder) (url : URLRecord
                 refine ⟨by simp [hh0], by simp [hh0, hhne], hne_file, by simp [URLRecord.opaquePath, URLPath.isOpaque, hps], ?_⟩
                 intro heq; exact hnd (by simpa using heq.symm)
           have hinv' : BaseURLInvariant { url with port := portVal } :=
-            ⟨⟨hsch, url.username.valid, url.password.valid, hho, hcr, hpo', by
-              rcases hlist with ⟨segs, hp', ha'⟩
-              unfold ValidPathForURL; simp [hp']; exact ha', fun q _ => q.valid, fun f _ => f.valid⟩,
+            ⟨urlRecord_invariant_mk { url with port := portVal } hsch hho hcr hpo' (by
+              rcases hlist with ⟨segs, hp', _⟩
+              unfold ValidPathForURLPriv; simp [hp']),
               fun hf => False.elim (hne_file hf)⟩
           exact phasePathStart_preserves enc { url with port := portVal } errs afterAuth hinv'
             (by simpa using hlist) u errs' hp
@@ -1051,7 +1178,7 @@ private theorem hostValid_from_fn {hostFn : String → Bool → ParseOutcome Hos
     (hfn : HostFnValid hostFn) (scheme : Infra.ASCIIString) (inp : String) (h : Host)
     (errs : List ValidationError)
     (hp : hostFn inp (!isSpecialScheme scheme) = ⟨some h, errs⟩) :
-    ValidSchemeHost scheme (some h) ∧ (inp ≠ "" → h ≠ .empty) := by
+    ValidSchemeHostPriv scheme (some h) ∧ (inp ≠ "" → h ≠ .empty) := by
   rcases hfn inp (!isSpecialScheme scheme) h errs hp with ⟨hinv, hsp, hnsp, hne⟩
   constructor
   · cases h with
@@ -1147,8 +1274,9 @@ private theorem phaseHostPort_preserves (hostFn : String → Bool → ParseOutco
                         · exact hup
                       · exact False.elim (hne_file h3)
                     have hinv' : BaseURLInvariant { url with host := some h } :=
-                      ⟨⟨hsch, url.username.valid, url.password.valid, hf.1, hcr', fun p hpo' => by simp [hpo] at hpo',
-                        by unfold ValidPathForURL; simp [hlist], fun q _ => q.valid, fun f _ => f.valid⟩,
+                      ⟨urlRecord_invariant_mk { url with host := some h } hsch hf.1 hcr'
+                        (fun p hpo' => by simp [hpo] at hpo')
+                        (by unfold ValidPathForURLPriv; simp [hlist]),
                         fun hfl => False.elim (hne_file hfl)⟩
                     exact phasePathStart_preserves enc { url with host := some h } _ afterAuth
                       hinv' (by simpa using hlist') u errs' hp
@@ -1186,7 +1314,7 @@ private theorem phaseFileHost_preserves (hostFn : String → Bool → ParseOutco
     (errs : List ValidationError) (cs : List Char)
     (hsch : url.scheme.val = "file")
     (hus : url.username.val = "") (hpw : url.password.val = "")
-    (hho : ValidSchemeHost url.scheme url.host)
+    (hho : ValidSchemeHostPriv url.scheme url.host)
     (hpo : url.port = none) (hlist : url.path = .list []) :
     ∀ u errs', phaseFileHost hostFn enc.toQueryEncoder url errs cs = ⟨some u, errs'⟩ → BaseURLInvariant u := by
   intro u errs' hp
@@ -1204,7 +1332,7 @@ private theorem phaseFileHost_preserves (hostFn : String → Bool → ParseOutco
     exact phasePath_preserves enc url _ _ _ hsch_v hho (fun _ => ⟨hus, hpw⟩)
       (fun p h => by simp [hpo] at h) hlist' hfh_asc u errs' hp
   · split at hp
-    · have hho' : ValidSchemeHost url.scheme (some .empty) := Or.inl hsch
+    · have hho' : ValidSchemeHostPriv url.scheme (some .empty) := Or.inl hsch
       let uE : URLRecord := { url with host := some .empty }
       have hissp : uE.isSpecial = true := by simp [uE, URLRecord.isSpecial, isSpecialScheme, hsch]
       change phasePathStart enc.toQueryEncoder uE errs _ = ⟨some u, errs'⟩ at hp
@@ -1221,7 +1349,7 @@ private theorem phaseFileHost_preserves (hostFn : String → Bool → ParseOutco
           split at hp
           · simp at hp
           · next h =>
-              have hvh : ValidSchemeHost url.scheme (some h) := by
+              have hvh : ValidSchemeHostPriv url.scheme (some h) := by
                 rcases hfn _ false h herrs (by rw [hres]) with ⟨hinv_h, hnf, _, _⟩
                 have := hnf rfl
                 cases h with
@@ -1259,7 +1387,7 @@ private theorem phaseFileSlash_preserves (hostFn : String → Bool → ParseOutc
     (url : URLRecord) (errs : List ValidationError) (cs : List Char)
     (hsch : url.scheme.val = "file")
     (hus : url.username.val = "") (hpw : url.password.val = "")
-    (hho : ValidSchemeHost url.scheme url.host)
+    (hho : ValidSchemeHostPriv url.scheme url.host)
     (hpo : url.port = none) (hlist : url.path = .list []) :
     ∀ u errs', phaseFileSlash hostFn enc.toQueryEncoder base url errs cs = ⟨some u, errs'⟩ → BaseURLInvariant u := by
   intro u errs' hp
@@ -1278,9 +1406,9 @@ private theorem phaseFileSlash_preserves (hostFn : String → Bool → ParseOutc
           (fun _ hm => by cases hm) u errs' hp
     | some b =>
         by_cases hbf : b.scheme.val = "file"
-        · have hbi := (hbase b rfl).1
+        · have hbi := urlRecord_invariant_elim (hbase b rfl).1
           have hsch_eq : url.scheme = b.scheme := Infra.ASCIIString.ext (hsch.trans hbf.symm)
-          have hho' : ValidSchemeHost url.scheme b.host := by rw [hsch_eq]; exact hbi.host_valid
+          have hho' : ValidSchemeHostPriv url.scheme b.host := by rw [hsch_eq]; exact hbi.2.1
           simp only [hbf, beq_self_eq_true, ↓reduceIte] at hp
           split at hp
           · cases hbp : b.path with
@@ -1327,7 +1455,7 @@ private theorem phaseFile_preserves (hostFn : String → Bool → ParseOutcome H
     ∀ u errs', phaseFile hostFn enc.toQueryEncoder base url errs cs = ⟨some u, errs'⟩ → BaseURLInvariant u := by
   intro u errs' hp
   have hsch_v : isURLSchemeString asciiFile.val = true ∧ asciiFile.val = asciiLowercase asciiFile.val := ⟨by decide, by decide⟩
-  have hho1 : ValidSchemeHost asciiFile (some .empty) := Or.inl rfl
+  have hho1 : ValidSchemeHostPriv asciiFile (some .empty) := Or.inl rfl
   have hlist0 : ∃ segs, url.path = .list segs ∧ ∀ s ∈ segs, isASCIIString s.val = true :=
     ⟨[], hlist, fun _ hm => by cases hm⟩
   let u1 : URLRecord := { url with scheme := asciiFile, host := some .empty }
@@ -1343,30 +1471,29 @@ private theorem phaseFile_preserves (hostFn : String → Bool → ParseOutcome H
           hlist0 (fun _ hm => by cases hm) u errs' hp
     | some b =>
         by_cases hbf : b.scheme.val = "file"
-        · rcases hbase b rfl with ⟨hbi, hbf_segs⟩
+        · rcases hbase b rfl with ⟨hbi_raw, hbf_segs⟩
+          have hbi := urlRecord_invariant_elim hbi_raw
           rcases hbf_segs hbf with ⟨bsegs, hbpath, hbne⟩
           have hb_asc : ∀ s ∈ bsegs, isASCIIString s.val = true := fun s _ => s.valid
           have hsch_eq : asciiFile = b.scheme := Infra.ASCIIString.ext hbf.symm
-          have hho' : ValidSchemeHost asciiFile b.host := by rw [hsch_eq]; exact hbi.host_valid
+          have hho' : ValidSchemeHostPriv asciiFile b.host := by rw [hsch_eq]; exact hbi.2.1
           simp only [hbf, beq_self_eq_true, ↓reduceIte] at hp
           let u2 : URLRecord := { u1 with host := b.host, path := b.path, query := b.query }
+          have hu2_inv : URLRecord.Invariant u2 :=
+            urlRecord_invariant_mk u2 hsch_v hho' (fun _ => ⟨hus, hpw⟩)
+              (fun p h => by simp [u2, u1, hpo] at h)
+              (by unfold ValidPathForURLPriv; simp [u2, hbpath])
           split at hp
           · simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
             rcases hp with ⟨rfl, _⟩
-            refine ⟨⟨hsch_v, url.username.valid, url.password.valid, hho', fun _ => ⟨hus, hpw⟩,
-              fun p h => by simp [hpo] at h, by unfold ValidPathForURL; simp [hbpath]; exact hb_asc,
-              fun q _ => q.valid, fun f _ => f.valid⟩, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
+            exact ⟨hu2_inv, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
           · let u2q : URLRecord := { u2 with query := some Infra.ASCIIString.empty }
             have hu2q : BaseURLInvariant u2q :=
-              ⟨⟨hsch_v, url.username.valid, url.password.valid, hho', fun _ => ⟨hus, hpw⟩,
-                fun p h => by simp [u2q, u2, u1, hpo] at h, by unfold ValidPathForURL; simp [u2q, u2, hbpath]; exact hb_asc,
-                fun q _ => q.valid, fun f _ => f.valid⟩, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
+              ⟨urlRecord_invariant_with_query _ hu2_inv, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
             exact phaseQuery_preserves enc u2q errs _ hu2q u errs' hp
           · let u2f : URLRecord := { u2 with fragment := some Infra.ASCIIString.empty }
             have hu2f : BaseURLInvariant u2f :=
-              ⟨⟨hsch_v, url.username.valid, url.password.valid, hho', fun _ => ⟨hus, hpw⟩,
-                fun p h => by simp [u2f, u2, u1, hpo] at h, by unfold ValidPathForURL; simp [u2f, u2, hbpath]; exact hb_asc,
-                fun q _ => q.valid, fun f _ => f.valid⟩, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
+              ⟨urlRecord_invariant_with_fragment _ hu2_inv, fun _ => ⟨bsegs, hbpath, hbne⟩⟩
             exact phaseFragment_preserves u2f errs _ hu2f u errs' hp
           · let u3 : URLRecord := { u2 with query := none }
             have hsh_sc : (shortenPathModel u3).scheme = asciiFile := by
@@ -1401,7 +1528,7 @@ private theorem phaseRelativeSlash_preserves (hostFn : String → Bool → Parse
     (hfn : HostFnValid hostFn) (enc : CheckedQueryEncoder) (b url : URLRecord)
     (hbsch : isURLSchemeString b.scheme.val = true ∧ b.scheme.val = asciiLowercase b.scheme.val)
     (hbnf : b.scheme.val ≠ "file")
-    (hbho : ValidSchemeHost b.scheme b.host)
+    (hbho : ValidSchemeHostPriv b.scheme b.host)
     (hbcr : (b.host = none ∨ b.host = some .empty ∨ b.scheme.val = "file") → b.username.val = "" ∧ b.password.val = "")
     (hbpo : ∀ p, b.port = some p → b.host.isSome ∧ b.host ≠ some .empty ∧ b.scheme.val ≠ "file" ∧
       ¬ b.opaquePath ∧ defaultPort b.scheme ≠ some p)
@@ -1416,7 +1543,7 @@ private theorem phaseRelativeSlash_preserves (hostFn : String → Bool → Parse
   have hnf_u : url.scheme.val ≠ "file" := by rw [hsch_eq]; exact hbnf
   let uP : URLRecord := { url with username := b.username, password := b.password, host := b.host, port := b.port }
   have hsch_p : isURLSchemeString uP.scheme.val = true ∧ uP.scheme.val = asciiLowercase uP.scheme.val := hsch_v
-  have hho_p : ValidSchemeHost uP.scheme uP.host := by simp only [uP, hsch_eq]; exact hbho
+  have hho_p : ValidSchemeHostPriv uP.scheme uP.host := by simp only [uP, hsch_eq]; exact hbho
   have hcr_p : (uP.host = none ∨ uP.host = some .empty ∨ uP.scheme.val = "file") → uP.username.val = "" ∧ uP.password.val = "" := by
     simp only [uP, hsch_eq]; exact hbcr
   have hpo_p : ∀ p, uP.port = some p →
@@ -1446,14 +1573,11 @@ private theorem phaseRelative_preserves (hostFn : String → Bool → ParseOutco
     (hpo : url.port = none) (hlist : url.path = .list []) :
     ∀ u errs', phaseRelative hostFn enc.toQueryEncoder b url errs cs = ⟨some u, errs'⟩ → BaseURLInvariant u := by
   intro u errs' hp
-  rcases hb with ⟨⟨hbsch, hbus, hbpw, hbho, hbcr, hbpo, hbpa, hbqu, hbfr⟩, _⟩
+  rcases urlRecord_invariant_elim hb.1 with ⟨hbsch, hbho, hbcr, hbpo, hbpa⟩
   have hblist : ∃ segs, b.path = .list segs ∧ ∀ s ∈ segs, isASCIIString s.val = true := by
     cases hbp : b.path with
     | «opaque» op => simp [URLRecord.opaquePath, URLPath.isOpaque, hbp] at hbno
-    | list segs =>
-        unfold ValidPathForURL at hbpa
-        rw [hbp] at hbpa
-        exact ⟨segs, rfl, hbpa⟩
+    | list segs => exact ⟨segs, rfl, fun s _ => s.valid⟩
   let u1 : URLRecord := { url with scheme := b.scheme }
   let u2 : URLRecord := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := none }
   have hsh_sc : (shortenPathModel u2).scheme = b.scheme := by
@@ -1488,16 +1612,15 @@ private theorem phaseRelative_preserves (hostFn : String → Bool → ParseOutco
         hsh (fun _ hm => by cases hm) u errs' hp
   · let u2q : URLRecord := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := some Infra.ASCIIString.empty }
     have hinv_q : BaseURLInvariant u2q :=
-      ⟨⟨hbsch, hbus, hbpw, hbho, hbcr, hbpo, hbpa, fun q _ => q.valid, fun f _ => f.valid⟩, fun hf => False.elim (hbnf hf)⟩
+      ⟨urlRecord_invariant_mk u2q hbsch hbho hbcr hbpo hbpa, fun hf => False.elim (hbnf hf)⟩
     exact phaseQuery_preserves enc u2q errs _ hinv_q u errs' hp
   · let u2f : URLRecord := { u1 with username := b.username, password := b.password, host := b.host, port := b.port, path := b.path, query := b.query, fragment := some Infra.ASCIIString.empty }
     have hinv_f : BaseURLInvariant u2f :=
-      ⟨⟨hbsch, hbus, hbpw, hbho, hbcr, hbpo, hbpa, hbqu, fun f _ => f.valid⟩, fun hf => False.elim (hbnf hf)⟩
+      ⟨urlRecord_invariant_mk u2f hbsch hbho hbcr hbpo hbpa, fun hf => False.elim (hbnf hf)⟩
     exact phaseFragment_preserves u2f errs _ hinv_f u errs' hp
   · simp only [Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
     rcases hp with ⟨rfl, _⟩
-    exact ⟨⟨hbsch, hbus, hbpw, hbho, hbcr, hbpo, hbpa, hbqu, fun f _ => f.valid⟩,
-      fun hf => False.elim (hbnf hf)⟩
+    exact ⟨urlRecord_invariant_mk _ hbsch hbho hbcr hbpo hbpa, fun hf => False.elim (hbnf hf)⟩
   · have hsh := shortenPathModel_preserves_list u2 hblist
     exact phasePath_preserves enc (shortenPathModel u2) errs [] _
       (by rw [hsh_sc]; exact hbsch)
@@ -1511,20 +1634,17 @@ private theorem phaseRelative_preserves (hostFn : String → Bool → ParseOutco
           by rw [hsh_sc]; exact hg.2.2.1, by simp [hbp_none], by rw [hsh_sc]; exact hg.2.2.2.2⟩)
       hsh (fun _ hm => by cases hm) u errs' hp
 
-private theorem base_non_opaque_of_special (b : URLRecord) (hb : URLInvariant b)
+private theorem base_non_opaque_of_special (b : URLRecord) (hb : URLRecord.Invariant b)
     (hsp : b.isSpecial = true) : ¬ b.opaquePath := by
-  cases hbp : b.path with
-  | «opaque» op =>
-      have hpa := hb.path_valid
-      unfold ValidPathForURL at hpa
-      rw [hbp] at hpa
-      exact False.elim (hpa.1 hsp)
-  | list _ => simp [URLRecord.opaquePath, URLPath.isOpaque, hbp]
+  have hlist := hb.2.2.2.2.2.2.2.1 hsp
+  simp only [URLRecord.opaquePath]
+  simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
+  simp [hlist]
 
 /-- **Main Invariant Preservation Theorem**: for any `hostFn` satisfying `HostFnValid`
 (covering both `hostParser_patched` and `hostParser_unmodified`), any valid base URL (or `none`),
 and ALL non-failure parses — even when validation errors occur — `phasedParserWith` produces a
-record satisfying `BaseURLInvariant` (and hence `URLInvariant`). -/
+record satisfying `BaseURLInvariant` (and hence `URLRecord.Invariant`). -/
 theorem phasedParserWith_preserves_invariants
     (hostFn : String → Bool → ParseOutcome Host) (hfn : HostFnValid hostFn)
     (enc : CheckedQueryEncoder) (input : String) (base : Option URLRecord)
@@ -1544,23 +1664,23 @@ theorem phasedParserWith_preserves_invariants
           by_cases hop : b.opaquePath
           · simp only [hop, ↓reduceIte] at h
             split at h
-            · rcases hbase b rfl with ⟨⟨hbsch, _, _, _, _, _, hbpa, hbqu, _⟩, _⟩
+            · rcases urlRecord_invariant_elim (hbase b rfl).1 with ⟨hbsch, _, _, _, hbpa⟩
               cases hbp : b.path with
               | list _ => simp [URLRecord.opaquePath, URLPath.isOpaque, hbp] at hop
               | «opaque» op =>
-                  unfold ValidPathForURL at hbpa
+                  unfold ValidPathForURLPriv at hbpa
                   rw [hbp] at hbpa
                   let uf : URLRecord := { scheme := b.scheme, path := b.path, query := b.query, fragment := some Infra.ASCIIString.empty }
                   have hns : isSpecialScheme b.scheme = false := by
                     simpa [URLRecord.isSpecial] using hbpa.1
                   have huf_inv : BaseURLInvariant uf := by
-                    refine ⟨⟨hbsch, uf.username.valid, uf.password.valid, ?_, fun _ => ⟨rfl, rfl⟩,
-                      fun p hp => by simp [uf] at hp, ?_, hbqu, fun f _ => f.valid⟩,
+                    refine ⟨urlRecord_invariant_mk uf hbsch ?_ (fun _ => ⟨rfl, rfl⟩)
+                      (fun p hp => by simp [uf] at hp) ?_,
                       fun hfile => by
                         have hbf : b.scheme.val = "file" := hfile
                         simp [hbf, isSpecialScheme] at hns⟩
-                    · simp [uf, ValidSchemeHost, hns]
-                    · simp [uf, ValidPathForURL, hbp, URLRecord.isSpecial, hns, hbpa.2.1]
+                    · simp [uf, ValidSchemeHostPriv, hns]
+                    · simp [uf, ValidPathForURLPriv, hbp, URLRecord.isSpecial, hns]
                   exact phaseFragment_preserves uf _ _ huf_inv u errs h
             · simp at h
           · have hopf : b.opaquePath = false := Bool.eq_false_iff.mpr hop
@@ -1624,7 +1744,7 @@ theorem phasedParserWith_preserves_invariants
           · exact phaseAuthority_preserves hostFn hfn enc { scheme := schemeASCII } _ _ hsch' hfile
               rfl rfl rfl rfl u errs h
           · exact phasePath_preserves enc { scheme := schemeASCII } _ [] _ hsch'
-              (by simp [ValidSchemeHost, hspf])
+              (by simp [ValidSchemeHostPriv, hspf])
               (fun _ => ⟨rfl, rfl⟩) (fun p hp => by simp at hp)
               ⟨[], rfl, fun _ hm => by cases hm⟩
               (fun _ hm => by cases hm) u errs h
@@ -1651,28 +1771,24 @@ theorem basicURLParser_patched_preserves_invariants
   basicURLParserWith_preserves_invariants hostParser_patched hostParser_patched_valid
     enc input base hbase h
 
-theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLInvariant b)
+theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLRecord.Invariant b)
     (hsp : b.isSpecial = true) : b.opaquePath = false := by
-  have hp := hb.path_valid
-  cases hpath : b.path with
-  | «opaque» op =>
-      simp only [ValidPathForURL, hpath] at hp
-      exact False.elim (hp.1 hsp)
-  | list _ => simp [URLRecord.opaquePath, URLPath.isOpaque, hpath]
+  have hlist := hb.2.2.2.2.2.2.2.1 hsp
+  simp only [URLRecord.opaquePath]
+  simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
+  exact hlist
 
 theorem basicURLParserFull_preserves_invariants
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb).1 hsp))
+      base_invariant_of_all (fun b hb => (hbase b hb).1))
     (h : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, errs⟩) :
     BaseURLInvariant u := by
-  have hno : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false :=
-    fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb).1 hsp
   have hp := basicURLParserFull_no_override hostParser_patched (urlMachineInvWitness hostParser_patched)
-    encoding input base hno h_base_inv
+    encoding input base h_base_inv
   change URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder input base at hp

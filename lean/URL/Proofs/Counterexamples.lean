@@ -19,7 +19,7 @@ Machine-checked counterexamples and BOM-decoding verification against unmodified
 3. Empty opaque host (`""` with `isOpaque = true`): `hostParser` returns `some .empty` with zero
    validation errors, whereas `ValidOpaqueHostDerivation` requires non-empty (`1*`) opaque hosts.
 4. `#url-representation` missing `file` non-empty path invariant: `{ scheme := "file",
-   host := some .empty, path := .list [] }` satisfies `URLInvariant`, yet violates
+   host := some .empty, path := .list [] }` satisfies `URLRecord.Invariant`, yet violates
    `BaseURLInvariant` and `file slash state`'s `base.path[0]` assumption (`url/url.bs:2858`).
 -/
 
@@ -585,26 +585,23 @@ theorem opaque_empty_host_counterexample :
 
 /-! ## Counterexample 4: `#url-representation` Missing `file` Non-Empty Path Invariant -/
 
-/-- Counterexample 4: A `file` URL record with `path = .list []` satisfies `URLInvariant`,
+/-- Counterexample 4: A `file` URL record with `path = .list []` satisfies `URLRecord.Invariant`,
 yet violates `BaseURLInvariant` and leaves `file slash state`'s `base.path[0]` undefined. -/
 theorem urlInvariant_file_empty_path_counterexample (enc : QueryEncoder) :
     let badFileBase : URLRecord := { scheme := asciiFile, host := some .empty, path := .list [] }
-    URLInvariant badFileBase ∧
+    URLRecord.Invariant badFileBase ∧
     ¬ BaseURLInvariant badFileBase ∧
     badFileBase.path = .list [] ∧
     (basicURLParser_patched enc "file:/a" none).value.map (·.path) =
       some (.list [⟨"a", by decide⟩]) := by
   let badFileBase : URLRecord := { scheme := asciiFile, host := some .empty, path := .list [] }
-  have hinv : URLInvariant badFileBase :=
-    { scheme_valid := ⟨by decide, by decide⟩
-      username_ascii := by decide
-      password_ascii := by decide
-      host_valid := Or.inl rfl
-      credentials_guard := fun _ => ⟨rfl, rfl⟩
-      port_guard := fun p hp => by cases hp
-      path_valid := fun s hs => by cases hs
-      query_ascii := fun q hq => by cases hq
-      fragment_ascii := fun f hf => by cases hf }
+  have hinv : URLRecord.Invariant badFileBase := by
+    refine ⟨(urlSchemeString_iff "file").mpr ⟨⟨"file", by decide⟩, rfl⟩, by decide,
+      fun _ => ⟨rfl, rfl⟩, trivial, fun _ => ⟨rfl, (fun _ h => by cases h), fun _ => rfl⟩,
+      fun hns => by simp [badFileBase, URLRecord.isNotSpecial, URLRecord.isSpecial, isSpecialScheme, asciiFile] at hns,
+      fun hp => by simp [badFileBase] at hp,
+      fun _ => rfl,
+      fun hop => by simp [badFileBase, URLRecord.opaquePath] at hop⟩
   have hnbase : ¬ BaseURLInvariant badFileBase := by
     rintro ⟨_, hf⟩
     rcases hf rfl with ⟨segs, hpath, hne⟩

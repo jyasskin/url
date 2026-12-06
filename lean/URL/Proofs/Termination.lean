@@ -1149,7 +1149,7 @@ private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List C
     stepRunMatchesClean enc0 cs
       ((basicURLParserFullWith_step_scheme base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSchemeClean cs base s) := by
-  have hbuf_asc : isASCIIString (String.ofList s.buffer) = true := hinv.2.2
+  have hbuf_asc : isASCIIString (String.ofList s.buffer) = true := hinv.2
   unfold basicURLParserFullWith_step_scheme stepSchemeClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
@@ -1765,8 +1765,8 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
     stepRunMatchesClean enc0 cs
       ((basicURLParserFullWith_step_fileSlash base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepFileSlashClean cs base s) := by
-  have hno : s.url.opaquePath = false := hinv.2.2
-  have hbase_inv : Option.elim base True URLRecord.Invariant := hinv.2.1
+  have hno : s.url.opaquePath = false := hinv.2
+  have hbase_inv : Option.elim base True URLRecord.Invariant := hinv.1
   unfold basicURLParserFullWith_step_fileSlash
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1779,7 +1779,7 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
           by_cases hbf : (b.scheme.val == "file") = true
           · have hbsp : b.isSpecial = true := by
               simp [URLRecord.isSpecial, isSpecialScheme, eq_of_beq hbf]
-            have hb_list : b.path.isList = true := hbase_inv hbsp
+            have hb_list : b.path.isList = true := hbase_inv.2.2.2.2.2.2.2.1 hbsp
             rcases b with ⟨bs, bu, bpwd, bh, bport, bpath, bq, bfrag⟩
             cases bpath with
             | «opaque» _ => simp [URLPath.isList] at hb_list
@@ -1831,7 +1831,7 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
               by_cases hbf : (b.scheme.val == "file") = true
               · have hbsp : b.isSpecial = true := by
                   simp [URLRecord.isSpecial, isSpecialScheme, eq_of_beq hbf]
-                have hb_list : b.path.isList = true := hbase_inv hbsp
+                have hb_list : b.path.isList = true := hbase_inv.2.2.2.2.2.2.2.1 hbsp
                 rcases b with ⟨bs, bu, bpwd, bh, bport, bpath, bq, bfrag⟩
                 cases bpath with
                 | «opaque» _ => simp [URLPath.isList] at hb_list
@@ -2028,8 +2028,8 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr h0
   have _ := getElem?_none_ge h0
-  have hno : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = false := hinv.2.2.1
-  have hbuf_asc : Infra.isASCIIString (String.ofList buf) = true := hinv.2.2.2
+  have hno : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = false := hinv.2.1
+  have hbuf_asc : Infra.isASCIIString (String.ofList buf) = true := hinv.2.2
   cases spath with
   | «opaque» _ => simp [URLRecord.opaquePath] at hno
   | list ps =>
@@ -2088,8 +2088,8 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr h0 hdelim
   have _ := getElem?_some_lt' h0
-  have hno : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = false := hinv.2.2.1
-  have hbuf_asc : Infra.isASCIIString (String.ofList buf) = true := hinv.2.2.2
+  have hno : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = false := hinv.2.1
+  have hbuf_asc : Infra.isASCIIString (String.ofList buf) = true := hinv.2.2
   cases spath with
   | «opaque» _ => simp [URLRecord.opaquePath] at hno
   | list ps =>
@@ -2313,7 +2313,7 @@ private theorem stepOpaquePath_matches_clean (enc0 : Encoding.Encoding) (cs : Li
       (stepOpaquePathClean cs s) := by
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr
-  have hop : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = true := hinv.2.2
+  have hop : URLRecord.opaquePath ⟨sch, us, pw, ho, po, spath, sq, sf⟩ = true := hinv.2
   cases spath with
   | list _ => simp [URLRecord.opaquePath] at hop
   | «opaque» opq =>
@@ -3472,30 +3472,31 @@ decreasing_by
   · rw [heq]; exact Prod.Lex.right _ hrem
 
 /-- Helper deriving `Option.elim base True URLRecord.Invariant` from `hbase`. -/
-theorem base_invariant_of_non_opaque {base : Option URLRecord}
-    (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false) :
+theorem base_invariant_of_all {base : Option URLRecord}
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b) :
     Option.elim base True URLRecord.Invariant := by
   cases base with
   | none => trivial
-  | some b =>
-      intro hsp
-      have hno := hbase b rfl hsp
-      cases hp : b.path with
-      | list _ => rfl
-      | «opaque» _ => simp [URLRecord.opaquePath, hp] at hno
+  | some b => exact hbase b rfl
 
 /-- Exact equivalence between the Bikeshed-compiled `basicURLParserFullWith` (with `url = none`,
     `stateOverride = none`) and `basicURLParserWith` for every WHATWG `Encoding`, assuming
-    special base URLs have non-opaque paths (an invariant of all parsed URLs). -/
+    any non-null base URL satisfies `URLRecord.Invariant`. -/
 theorem basicURLParserFull_no_override
     (hostFn : String → Bool → ParseOutcome Host)
     (w : basicURLParserFullWith_InvBundle hostFn)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
-    (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
-    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_non_opaque hbase) :
+    (h_base_inv : Option.elim base True URLRecord.Invariant) :
     URLStepResult.toParseOutcome (basicURLParserFullWith hostFn w input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       basicURLParserWith hostFn (Encoding.getOutputEncoding encoding).toQueryEncoder input base := by
+  have hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false := by
+    intro b hb hsp
+    subst hb
+    have hlist := h_base_inv.2.2.2.2.2.2.2.1 hsp
+    simp only [URLRecord.opaquePath]
+    simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
+    exact hlist
   unfold basicURLParserFullWith Bikeshed2Lean.runStateMachineInv basicURLParserWith preprocessInputList trimC0SpaceList
   dsimp only
   simp only [Option.isNone_none, Option.getD_none, ↓reduceIte, List.nil_append, String.toList_ofList]
@@ -3520,7 +3521,7 @@ theorem basicURLParserFull_no_override
     (Or.inl rfl)
     ((w base none none).init m0.state (toStepState (Encoding.getOutputEncoding encoding) cs0 m0).env
       (by simp [m0, basicURLParserFullWith_initPre, basicURLParserFullWith_inv,
-                basicURLParserFullWith_stateAssert, URLRecord.Invariant, h_base_inv]))
+                basicURLParserFullWith_stateAssert, h_base_inv]))
 
 end
 

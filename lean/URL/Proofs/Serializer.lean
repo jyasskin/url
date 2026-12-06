@@ -6,7 +6,7 @@ public import URL.Spec
 # ASCII Preservation Proofs for WHATWG Host & URL Serializers
 
 Every serializer in `URL.Spec` returns `Infra.ASCIIString` by construction
-(with zero `URLInvariant` or `HostInvariant` preconditions required):
+(with zero `URLRecord.Invariant` or `Host.Invariant` preconditions required):
 - `ipv4Serializer_isASCII`
 - `ipv6Serializer_isASCII`
 - `hostSerializer_isASCII`
