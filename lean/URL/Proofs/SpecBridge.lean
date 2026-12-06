@@ -1767,7 +1767,8 @@ theorem isShortestRadixInRange_16_65535_iff (s : String) :
 theorem validDomainString_iff (s : String) :
     ValidDomainString s ↔ ∃ d : ValidDomainDerivation, d.raw = s := by
   unfold ValidDomainString isValidDomain domainParser Bikeshed2Lean.runParseM
-  dsimp only
+  simp only [Infra.isScalarValueString_ofString, Infra.toString_ofString,
+    Bool.not_true, Bool.false_eq_true, ↓reduceIte]
   constructor
   · intro h
     cases hto : domainParserToASCII s true with

@@ -408,9 +408,9 @@ depends on where the <a>percent-encoded bytes</a> are used. E.g., for the <a>hos
 following this advice is fatal, whereas for <a href="#url-rendering-i18n">URL rendering</a> the
 <a>percent-encoded bytes</a> would not be rendered <a for=string>percent-decoded</a>.
 
-<div algorithm lean-name="percentEncodeByte" lean-list-helper="percentEncodeByteList" lean-ret="Infra.ASCIIString">
+<div algorithm lean-name="percentEncodeByte" lean-list-helper="percentEncodeByteList">
 <p>To <dfn for=byte id=percent-encode>percent-encode</dfn> a <a for=/>byte</a> <var>byte</var>,
-return a <a for=/>string</a> consisting of U+0025 (%), followed by two <a>ASCII upper hex digits</a>
+return an <a for=/>ASCII string</a> consisting of U+0025 (%), followed by two <a>ASCII upper hex digits</a>
 representing <var>byte</var>.
 </div>
 
@@ -520,10 +520,11 @@ U+0027 (') to U+0029 RIGHT PARENTHESIS, inclusive, and U+007E (~).
 all code points, except the <a>ASCII alphanumeric</a>, U+002A (*), U+002D (-), U+002E (.), and
 U+005F (_).
 
-<div algorithm lean-ret="Infra.ASCIIString">
+<div algorithm>
 <p>To <dfn for=string>percent-encode after encoding</dfn>, given an <a for=/>encoding</a>
 <var>encoding</var>, <a for=/>scalar value string</a> <var>input</var>, and a
-<a>percent-encode set</a> <var>percentEncodeSet</var>:
+<a>percent-encode set</a> <var>percentEncodeSet</var>, run these steps. They return an
+<a for=/>ASCII string</a>.
 
 <ol>
  <li><p><a for=/>Assert</a>: <var>encoding</var> is <a for=/>UTF-8</a> or
@@ -1052,9 +1053,14 @@ set to false. [[!UTS46]]
  <li><p>U+005B ([), followed by a <a>valid IPv6-address string</a>, followed by U+005D (]).
 </ul>
 
-<p>A <a for=/>string</a> <var>input</var> is a <dfn lean-kind="algorithm" lean-name="isValidDomain" lean-params="(input : String)">valid domain</dfn> if these steps return true:
+<p>A <a for=/>string</a> <var>input</var> is a <dfn lean-kind="algorithm" lean-name="isValidDomain">valid domain</dfn> if these steps return true:
 
 <ol>
+ <li>
+  <p>If <var>input</var> is not a <a for=/>scalar value string</a>, then return false.
+
+  <p class=note>See <a href="https://github.com/whatwg/url/issues/941">issue #941</a>.
+
  <li><p>Let <var>domain</var> be the result of running <a>domain parser</a> with <var>input</var>
  and true.
 

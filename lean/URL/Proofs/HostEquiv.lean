@@ -456,7 +456,8 @@ theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivatio
       have hdig4' : a4.toList.all Infra.isASCIIDigit = true := by
         simpa [Infra.ASCIIString.toList, ha4] using hdig4
       have hlast : [a1, a2, a3, a4].getLast! = a4 := rfl
-      simp only [hlast, hne4b, Bool.false_eq_true, ↓reduceDIte, hne4bne, hdig4', Bool.and_self]
+      simp only [hlast, hne4b, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte, hne4bne, hdig4',
+        Bool.and_self]
 
 theorem _root_.URL.ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by

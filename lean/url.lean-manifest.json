@@ -1494,8 +1494,7 @@
         "data-lean-kind": "algorithm",
         "data-lean-list-helper": "percentEncodeByteList",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.percentEncodeByte",
-        "data-lean-ret": "Infra.ASCIIString"
+        "data-lean-name": "URL.percentEncodeByte"
       }
     },
     "percent-decode": {
@@ -2029,8 +2028,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.percentEncodeAfterEncoding",
-        "data-lean-ret": "Infra.ASCIIString"
+        "data-lean-name": "URL.percentEncodeAfterEncoding"
       }
     },
     "utf-8-percent-encode": {
@@ -2552,12 +2550,11 @@
       "local_name": "isValidDomain",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "String \u2192 Bool",
+      "type": "Infra.JSString \u2192 Bool",
       "params": [
         {
           "name": "input",
-          "type": "String",
-          "raw_binder": "(input : String)"
+          "type": "Infra.JSString"
         }
       ],
       "return_type": "Bool",
@@ -2575,8 +2572,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.isValidDomain",
-        "data-lean-params": "(input : String)"
+        "data-lean-name": "URL.isValidDomain"
       }
     },
     "valid-domain-string": {
