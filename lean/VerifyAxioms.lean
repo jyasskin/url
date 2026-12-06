@@ -39,6 +39,9 @@ Every public definition and curated theorem must depend only on standard Lean 4 
 #print axioms URL.hostSerializer
 #print axioms URL.urlPathSerializer
 #print axioms URL.urlSerializer
+#print axioms URL.Host.Invariant
+#print axioms URL.URLRecord.Invariant
+#print axioms URL.BaseURLInvariant
 #print axioms URL.ValidDomainString
 #print axioms URL.ValidIPv4AddressString
 #print axioms URL.ValidIPv6AddressString
@@ -63,9 +66,8 @@ Every public definition and curated theorem must depend only on standard Lean 4 
 #print axioms URL.splitOnChar_intercalate
 #print axioms URL.strictlySplit_eq_splitOnChar
 #print axioms URL.percentEncodeAfterEncoding_isASCII
-#print axioms URL.validSchemeHost_hostInvariant
 #print axioms URL.urlInvariant_non_opaque_of_special
-#print axioms URL.base_invariant_of_non_opaque
+#print axioms URL.base_invariant_of_all
 #print axioms URL.basicURLParserFullWith_post_invariant
 #print axioms URL.basicURLParserFull_post_invariant
 

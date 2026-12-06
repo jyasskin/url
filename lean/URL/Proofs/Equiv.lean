@@ -10,7 +10,7 @@ Proves:
    for any `renderURLGrammar` string (`d₁.render = d₂.render → d₁ = d₂`).
 2. `phasedParser_patched_sound` & `phasedParser_patched_complete`: bidirectional soundness,
    completeness, and component alignment between `phasedParser_patched` and
-   `ValidURLDerivation` + `evalURLGrammar` for any `base` satisfying `∀ b, base = some b → URLInvariant b`.
+   `ValidURLDerivation` + `evalURLGrammar` for any `base` satisfying `∀ b, base = some b → URLRecord.Invariant b`.
 3. `basicURLParser_patched_sound`, `basicURLParser_patched_complete`,
    `basicURLParser_patched_zero_errors_iff`, and `basicURLParser_patched_unique_derivation`
    via `basicURLParserWith_eq_phasedParserWith`.
@@ -5129,7 +5129,7 @@ private theorem evalPathRelative_empty_segs (enc : QueryEncoder) (b : URLRecord)
       simp only [evalPathRelative, hs, hu, List.isEmpty_nil, Option.isSome_some, ↓reduceIte]
 
 private theorem phaseFile_rel_complete (enc : QueryEncoder)
-    (b : URLRecord) (hb_inv : URLInvariant b) (hbfile : b.scheme = "file")
+    (b : URLRecord) (hb_inv : URLRecord.Invariant b) (hbfile : b.scheme = "file")
     (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hmatch : (∃ sr, body = .schemeRelativeFile b rfl hbfile sr) ∨
               (∃ pa, body = .pathAbsoluteNonAuth pa) ∨
@@ -5143,11 +5143,13 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
          | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f?), []⟩ := by
-  have hcred := hb_inv.credentials_guard (Or.inr (Or.inr hbfile))
+  have hcred := hb_inv.2.2.1 (by simp [cannotHaveUsernamePasswordPort, hbfile])
   have hport : b.port = none := by
     cases hbp : b.port with
     | none => rfl
-    | some p => exact False.elim ((hb_inv.port_guard p hbp).2.2.1 hbfile)
+    | some p =>
+        have hnc := (hb_inv.2.2.2.2.2.2.1 (by simp [hbp])).2.1
+        simp [cannotHaveUsernamePasswordPort, hbfile] at hnc
   rcases hmatch with ⟨sr, rfl⟩ | ⟨pa, rfl⟩ | ⟨pr, rfl⟩
   · have hdrop : sr.render.toList = '/' :: (sr.render.toList.drop 1) := by
       simp [ValidSchemeRelativeFile.render, String.toList_append]
@@ -5251,7 +5253,7 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
               pr.path.segs pr.path.nonEmpty q? f?
 
 private theorem phaseFile_rel_sound (enc : QueryEncoder)
-    (b : URLRecord) (hb_inv : URLInvariant b) (hbfile : b.scheme.val = "file")
+    (b : URLRecord) (hb_inv : URLRecord.Invariant b) (hbfile : b.scheme.val = "file")
     (cs : List Char) (hnosch : scanSchemePrefixList cs = none) {u : URLRecord}
     (hp : phaseFile hostParser_patched enc (some b) {} [] cs = ⟨some u, []⟩) :
     ∃ (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
@@ -5264,14 +5266,16 @@ private theorem phaseFile_rel_sound (enc : QueryEncoder)
          | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f? := by
-  have hcred := hb_inv.credentials_guard (Or.inr (Or.inr hbfile))
+  have hcred := hb_inv.2.2.1 (by simp [cannotHaveUsernamePasswordPort, hbfile])
   have hb_sch : b.scheme = asciiFile := Infra.ASCIIString.ext hbfile
   have hb_u : b.username = Infra.ASCIIString.empty := Infra.ASCIIString.ext hcred.1
   have hb_p : b.password = Infra.ASCIIString.empty := Infra.ASCIIString.ext hcred.2
   have hport : b.port = none := by
     cases hbp : b.port with
     | none => rfl
-    | some p => exact False.elim ((hb_inv.port_guard p hbp).2.2.1 hbfile)
+    | some p =>
+        have hnc := (hb_inv.2.2.2.2.2.2.1 (by simp [hbp])).2.1
+        simp [cannotHaveUsernamePasswordPort, hbfile] at hnc
   unfold phaseFile at hp
   dsimp only at hp
   cases hcs : cs with
@@ -5838,7 +5842,7 @@ private theorem phaseRelative_sound (enc : QueryEncoder)
               · rw [hev]; exact hu
 
 private theorem phaseNoScheme_complete (enc : QueryEncoder)
-    {base : Option URLRecord} (hbase : ∀ b, base = some b → URLInvariant b)
+    {base : Option URLRecord} (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (rel : ValidRelativeURLWithFragment true base) :
     phaseNoScheme hostParser_patched enc base [] rel.render.toList =
       ⟨some (evalURLGrammar (.relative rel) enc), []⟩ := by
@@ -5859,7 +5863,7 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
         | some b => exact ⟨b, rfl⟩
       subst hbase_eq
       have hno_op : b.opaquePath = false := Bool.eq_false_iff.mpr (hrel.2 b rfl)
-      have hb_inv : URLInvariant b := hbase b rfl
+      have hb_inv : URLRecord.Invariant b := hbase b rfl
       simp only [hno_op, Bool.false_eq_true, ↓reduceIte]
       by_cases hbfile : b.scheme.val = "file"
       · have hbf : (b.scheme.val != "file") = false := by simp [hbfile]
@@ -5926,7 +5930,7 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
             exact phaseRelative_complete enc b hbfile (.pathRelativeSchemeLess pr) q? f? hnot_file
 
 private theorem phaseNoScheme_sound (enc : QueryEncoder)
-    (base : Option URLRecord) (hbase : ∀ b, base = some b → URLInvariant b)
+    (base : Option URLRecord) (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (cs : List Char) (hnosch : scanSchemePrefixList cs = none) {u : URLRecord}
     (hp : phaseNoScheme hostParser_patched enc base [] cs = ⟨some u, []⟩) :
     ∃ rel : ValidRelativeURLWithFragment true base,
@@ -5996,9 +6000,9 @@ private theorem phaseNoScheme_sound (enc : QueryEncoder)
 /-! ### Full `phasedParser_patched` Soundness & Completeness -/
 
 /-- Completeness of `phasedParser_patched` with respect to `ValidURLDerivation` and `evalURLGrammar`
-    for any `base` satisfying `URLInvariant`. -/
+    for any `base` satisfying `URLRecord.Invariant`. -/
 theorem phasedParser_patched_complete (enc : QueryEncoder)
-    {base : Option URLRecord} (hbase : ∀ b, base = some b → URLInvariant b)
+    {base : Option URLRecord} (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base) :
     phasedParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
   have hpre := preprocessInputList_eq_self_of_valid d
@@ -6227,10 +6231,10 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
           exact phaseNoScheme_complete enc hbase rel)
 
 /-- Soundness and component alignment of `phasedParser_patched` with respect to
-    `ValidURLDerivation` and `evalURLGrammar` for any `base` satisfying `URLInvariant`. -/
+    `ValidURLDerivation` and `evalURLGrammar` for any `base` satisfying `URLRecord.Invariant`. -/
 theorem phasedParser_patched_sound (enc : QueryEncoder)
     (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : phasedParser_patched enc input base = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
   unfold phasedParser_patched phasedParserWith at hp
@@ -6633,27 +6637,27 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
 /-! ## Section 5: Top-Level URL Grammar ↔ Parser Equivalence & Uniqueness -/
 
 /-- **Soundness & Component Alignment**: Any zero-error parse of `basicURLParser_patched`
-    against any `base` satisfying `URLInvariant` witnesses a `ValidURLDerivation` rendering
+    against any `base` satisfying `URLRecord.Invariant` witnesses a `ValidURLDerivation` rendering
     verbatim to `input` and evaluating to the exact `URLRecord`.
 
-    Note: `URLInvariant` (without requiring `BaseURLInvariant`'s non-empty `file:` path)
+    Note: `URLRecord.Invariant` (without requiring `BaseURLRecord.Invariant`'s non-empty `file:` path)
     suffices here because Lean's `phaseFileSlash` and `evalPathAbsoluteNonAuth` both safely
-    handle empty `file:` paths, while `URLInvariant.credentials_guard` and
-    `URLInvariant.port_guard` ensure empty credentials and `port = none` for `file:` bases. -/
+    handle empty `file:` paths, while the compiled credentials and port invariants
+    ensure empty credentials and `port = none` for `file:` bases. -/
 theorem basicURLParser_patched_sound
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
   rw [basicURLParser_patched_eq_phasedParser enc input base] at hp
   exact phasedParser_patched_sound enc input base hbase hp
 
 /-- **Completeness & Component Alignment**: Rendering any `ValidURLDerivation` and parsing it
-    with `basicURLParser_patched` against any `base` satisfying `URLInvariant` succeeds with
+    with `basicURLParser_patched` against any `base` satisfying `URLRecord.Invariant` succeeds with
     zero validation errors and produces the exact evaluated `URLRecord`. -/
 theorem basicURLParser_patched_complete
     (enc : QueryEncoder) {base : Option URLRecord}
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base) :
     basicURLParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
   rw [basicURLParser_patched_eq_phasedParser enc (renderURLGrammar d) base]
@@ -6663,7 +6667,7 @@ theorem basicURLParser_patched_complete
     `input` with zero validation errors iff `input` is in the language of `ValidURLDerivation`. -/
 theorem basicURLParser_patched_zero_errors_iff
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b) :
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b) :
     (∃ u, basicURLParser_patched enc input base = ⟨some u, []⟩) ↔
       ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
   constructor
@@ -6677,7 +6681,7 @@ theorem basicURLParser_patched_zero_errors_iff
     unique `ValidURLDerivation base` rendering to `input` and evaluating to `u`. -/
 theorem basicURLParser_patched_unique_derivation
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
       (renderURLGrammar d = input ∧ evalURLGrammar d enc = u) ∧
@@ -6688,21 +6692,19 @@ theorem basicURLParser_patched_unique_derivation
 
 /-- **Soundness & Component Alignment (`basicURLParserFull` with `url = none`, `stateOverride = none`)**:
     any zero-error parse of the full 20-state parser (including all `state override` branches left `none`)
-    against any `base` satisfying `URLInvariant` witnesses a `ValidURLDerivation` rendering verbatim to
+    against any `base` satisfying `URLRecord.Invariant` witnesses a `ValidURLDerivation` rendering verbatim to
     `input` and evaluating to the exact `URLRecord`. -/
 theorem basicURLParserFull_sound
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord}
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp))
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase)
     (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
       renderURLGrammar d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u := by
   have hno := basicURLParserFull_no_override hostParser_patched
-    (urlMachineInvWitness hostParser_patched) encoding input base
-    (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp) h_base_inv
+    (urlMachineInvWitness hostParser_patched) encoding input base h_base_inv
   change URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder input base at hno
@@ -6712,16 +6714,14 @@ theorem basicURLParserFull_sound
 /-- **Completeness & Component Alignment (`basicURLParserFull` with `url = none`, `stateOverride = none`)**. -/
 theorem basicURLParserFull_complete
     (encoding : Encoding.Encoding) {base : Option URLRecord}
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base)
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
     URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       ⟨some (evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder), []⟩ := by
   have hno := basicURLParserFull_no_override hostParser_patched
-    (urlMachineInvWitness hostParser_patched) encoding (renderURLGrammar d) base
-    (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp) h_base_inv
+    (urlMachineInvWitness hostParser_patched) encoding (renderURLGrammar d) base h_base_inv
   change URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder (renderURLGrammar d) base at hno
@@ -6731,9 +6731,8 @@ theorem basicURLParserFull_complete
 /-- **Exact Zero-Error Acceptance (`basicURLParserFull` ↔ `#url-writing`)**. -/
 theorem basicURLParserFull_zero_errors_iff
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
     (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
       ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
@@ -6748,10 +6747,9 @@ theorem basicURLParserFull_zero_errors_iff
 /-- **Unique Derivation (`basicURLParserFull`)**. -/
 theorem basicURLParserFull_unique_derivation
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord}
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp))
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase)
     (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
@@ -6764,7 +6762,7 @@ theorem basicURLParserFull_unique_derivation
 /-- **Exact Zero-Error Acceptance directly against Bikeshed-compiled `ValidURLString` (`basicURLParser_patched`)**. -/
 theorem basicURLParser_patched_zero_errors_iff_validURLString
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b) :
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b) :
     (∃ u, basicURLParser_patched enc input base = ⟨some u, []⟩) ↔
       ValidURLString base input := by
   rw [validURLString_iff]
@@ -6773,9 +6771,8 @@ theorem basicURLParser_patched_zero_errors_iff_validURLString
 /-- **Exact Zero-Error Acceptance directly against Bikeshed-compiled `ValidURLString` (`basicURLParserFull`)**. -/
 theorem basicURLParserFull_zero_errors_iff_validURLString
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
     (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
       ValidURLString base input := by

@@ -120,20 +120,16 @@ theorem percentEncodeAfterEncoding_isASCII (encoding : Encoding.Encoding) (input
     Infra.isASCIIString (percentEncodeAfterEncoding encoding input set h_assert).val = true :=
   URL.Proofs.percentEncodeAfterEncoding_isASCII encoding input set h_assert
 
-theorem validSchemeHost_hostInvariant {scheme : Infra.ASCIIString} {h : Host}
-    (hv : ValidSchemeHost scheme (some h)) : HostInvariant h :=
-  URL.Proofs.validSchemeHost_hostInvariant hv
-
-theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLInvariant b)
+theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLRecord.Invariant b)
     (hsp : b.isSpecial = true) : b.opaquePath = false :=
   URL.Proofs.urlInvariant_non_opaque_of_special hb hsp
 
-theorem base_invariant_of_non_opaque {base : Option URLRecord}
-    (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false) :
+theorem base_invariant_of_all {base : Option URLRecord}
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b) :
     Option.elim base True URLRecord.Invariant :=
-  URL.Proofs.base_invariant_of_non_opaque hbase
+  URL.Proofs.base_invariant_of_all hbase
 
-/-- Every execution of `basicURLParserFullWith` preserves `URLRecord.Invariant` on its resulting URL. -/
+/-- Every execution of `basicURLParserFullWith` preserves that a special URL's path is a list. -/
 theorem basicURLParserFullWith_post_invariant
     (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
     (w : basicURLParserFullWith_InvBundle hostFn)
@@ -150,12 +146,14 @@ theorem basicURLParserFullWith_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))) :
-    URLRecord.Invariant (basicURLParserFullWith hostFn w input base encoding url stateOverride
-      h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url :=
+    URLRecord.isSpecial (basicURLParserFullWith hostFn w input base encoding url stateOverride
+      h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url = true →
+      URLPath.isList (basicURLParserFullWith hostFn w input base encoding url stateOverride
+        h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url.path = true :=
   URL.Proofs.basicURLParserFullWith_post_invariant hostFn w input base encoding url stateOverride
     h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
-/-- Every execution of `basicURLParserFull` preserves `URLRecord.Invariant` on its resulting URL. -/
+/-- Every execution of `basicURLParserFull` preserves that a special URL's path is a list. -/
 theorem basicURLParserFull_post_invariant
     (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
@@ -171,8 +169,10 @@ theorem basicURLParserFull_post_invariant
       basicURLParserFullWith_stateAssert base _st
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
-    URLRecord.Invariant (basicURLParserFull input base encoding url stateOverride
-      h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url :=
+    URLRecord.isSpecial (basicURLParserFull input base encoding url stateOverride
+      h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url = true →
+      URLPath.isList (basicURLParserFull input base encoding url stateOverride
+        h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url.path = true :=
   URL.Proofs.basicURLParserFull_post_invariant input base encoding url stateOverride
     h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
@@ -222,13 +222,13 @@ theorem hostParser_valid : HostFnValid (fun inp isOpaque => hostParser inp isOpa
 /-! ## URL Parser Invariant Preservation & Grammar Equivalence (`#url-writing`, `#url-parsing`) -/
 
 /-- Every non-failure execution of `basicURLParserFull` (with or without validation errors)
-    preserves `BaseURLInvariant` (and hence `URLInvariant`). -/
+    preserves `BaseURLInvariant` (and hence `URLRecord.Invariant`). -/
 theorem basicURLParserFull_preserves_invariants
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb).1 hsp))
+      base_invariant_of_all (fun b hb => (hbase b hb).1))
     (h : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, errs⟩) :
     BaseURLInvariant u :=
@@ -239,9 +239,8 @@ theorem basicURLParserFull_preserves_invariants
     the Bikeshed-compiled writing grammar `ValidURLString base input`. -/
 theorem basicURLParserFull_zero_errors_iff_validURLString
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord := none)
-    (hbase : ∀ b, base = some b → URLInvariant b)
-    (h_base_inv : Option.elim base True URLRecord.Invariant :=
-      base_invariant_of_non_opaque (fun b hb hsp => urlInvariant_non_opaque_of_special (hbase b hb) hsp)) :
+    (hbase : ∀ b, base = some b → URLRecord.Invariant b)
+    (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
     (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
       ValidURLString base input :=
@@ -291,7 +290,7 @@ theorem opaque_empty_host_counterexample :
 
 theorem urlInvariant_file_empty_path_counterexample (encoding : Encoding.Encoding) :
     let badFileBase : URLRecord := { scheme := ⟨"file", rfl⟩, host := some .empty, path := .list [] }
-    URLInvariant badFileBase ∧
+    URLRecord.Invariant badFileBase ∧
     ¬ BaseURLInvariant badFileBase ∧
     badFileBase.path = .list [] ∧
     (URLStepResult.toParseOutcome
@@ -301,7 +300,7 @@ theorem urlInvariant_file_empty_path_counterexample (encoding : Encoding.Encodin
     ⟨h1, h2, h3, h4⟩
   have hno := URL.Proofs.basicURLParserFull_no_override URL.Proofs.hostParser_patched
     (URL.Proofs.urlMachineInvWitness URL.Proofs.hostParser_patched)
-    encoding "file:/a" none (fun _ hb => by cases hb) trivial
+    encoding "file:/a" none trivial
   refine ⟨h1, h2, h3, ?_⟩
   simpa [basicURLParserFull, URL.Proofs.basicURLParserFull, URL.Proofs.basicURLParser_patched, hno] using h4
 
