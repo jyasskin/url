@@ -1,6 +1,7 @@
 name = "URL"
 version = "0.1.0"
 defaultTargets = ["UTS46", "URL", "url_cli", "uts46_tests"]
+leanOptions = { warningAsError = true }
 
 [[require]]
 name = "Bikeshed2Lean"

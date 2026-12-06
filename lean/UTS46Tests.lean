@@ -5,9 +5,9 @@ import UTS46.Spec
 # Executable Differential Test Harness for Pure-Lean `UTS46.toASCII`
 
 Tests `UTS46.toASCII` directly against:
-1. All 6,394 non-surrogate test cases in Unicode 18.0.0 `unicode/18.0.0/idna/IdnaTestV2.txt`
+1. All non-surrogate test cases in Unicode 18.0.0 `IdnaTestV2.txt`
    (both strict and relaxed modes).
-2. All 87 test cases in WPT `testdata/toascii.json`.
+2. All test cases in WPT `toascii.json`.
 -/
 
 open Lean
