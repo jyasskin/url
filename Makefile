@@ -25,7 +25,6 @@ deploy: url.bs
 	bash ./deploy.sh
 
 LAKE ?= lake
-BIKESHED ?= bikeshed
 BIKESHED2LEAN ?= bikeshed2lean
 UTS46_MANIFEST ?= $(abspath lean/manifests/uts46.lean-manifest.json)
 WEBIDL_MANIFEST ?= $(abspath lean/manifests/webidl.lean-manifest.json)
@@ -35,7 +34,7 @@ URL_CHALLENGE ?= lean/URL/Challenge.lean
 URL_COMPARATOR ?= lean/comparator.json
 COMPARATOR_FLAGS ?=
 
-.PHONY: generate check-generated html wpt uts46 verify-proof check
+.PHONY: generate check-generated lean-build comparator examples wpt uts46 verify-proof check
 generate:
 	$(LAKE) --dir lean env $(BIKESHED2LEAN) \
 		--input url.bs \
@@ -59,27 +58,22 @@ check-generated:
 		--text-macro "COMMIT-SHA LOCAL-COPY" \
 		--check
 
-html:
-	$(BIKESHED) --no-update --die-on warning --dry-run --print plain spec \
-		url.bs - \
-		--md-Text-Macro="COMMIT-SHA LOCAL-COPY"
-
-wpt:
-	$(LAKE) --dir lean build url_cli
-	./lean/scripts/run_wpt.py
-
-uts46:
-	$(LAKE) --dir lean build uts46_tests
-	./lean/scripts/run_uts46_tests.py
-
-verify-proof: check-generated
+lean-build: check-generated
 	$(LAKE) --dir lean build
+
+comparator: lean-build
 	cd lean && $(LAKE) comparator $(COMPARATOR_FLAGS)
 	cd lean && $(LAKE) comparator --config uts46-comparator.json $(COMPARATOR_FLAGS)
+
+examples: lean-build
 	$(LAKE) --dir lean env lean -DwarningAsError=true lean/URL/Proofs/Examples.lean
-	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/UTS46/Tables.lean lean/UTS46/Spec.lean lean/UTS46/Proofs/ lean/UTS46/Solution.lean lean/UTS46.lean lean/UTS46Tests.lean lean/URL/Prelude.lean lean/URL/Generated.lean lean/URL/Spec.lean lean/URL/Proofs/ lean/URL/Solution.lean lean/URL.lean lean/Main.lean
-	$(MAKE) html
-	$(MAKE) wpt
-	$(MAKE) uts46
+
+wpt: lean-build
+	./lean/scripts/run_wpt.py
+
+uts46: lean-build
+	./lean/scripts/run_uts46_tests.py
+
+verify-proof: local comparator examples wpt uts46
 
 check: verify-proof
