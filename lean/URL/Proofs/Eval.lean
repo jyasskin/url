@@ -167,9 +167,9 @@ theorem utf8PercentEncodeString_ne_empty_of_toList_ne_nil {s : String} (hne : s.
   simp only [utf8PercentEncodeString, String.toList_ofList] at hl
   exact utf8PercentEncodeList_ne_nil hne hl
 
-theorem ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIIString s.lower = true := by
+theorem _root_.URL.ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIIString s.lower = true := by
   have hv := s.valid
-  unfold ValidURLScheme.lower asciiLowercase Infra.asciiLowercase
+  unfold ValidURLScheme.lower Infra.asciiLowercase
   simp only [isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
     Bikeshed2Lean.StringLike.ofChars_string, String.toList_ofList, List.all_map,
     List.all_eq_true, Function.comp_apply]
@@ -191,33 +191,33 @@ theorem ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIIString s.lowe
         · decide
         · decide
 
-def ValidURLScheme.lowerASCII (s : ValidURLScheme) : Infra.ASCIIString :=
+def _root_.URL.ValidURLScheme.lowerASCII (s : ValidURLScheme) : Infra.ASCIIString :=
   ⟨s.lower, s.lower_isASCII⟩
 
-@[simp] theorem ValidURLScheme.lowerASCII_val (s : ValidURLScheme) :
+@[simp] theorem _root_.URL.ValidURLScheme.lowerASCII_val (s : ValidURLScheme) :
     s.lowerASCII.val = s.lower := rfl
 
 /-! ## Host Grammar Evaluation (`#host-writing`) -/
 
-def ValidIPv4Derivation.eval (d : ValidIPv4Derivation) : UInt32 :=
+def _root_.URL.ValidIPv4Derivation.eval (d : ValidIPv4Derivation) : UInt32 :=
   UInt32.ofNat (d.p1.val * 16777216 + d.p2.val * 65536 + d.p3.val * 256 + d.p4.val)
 
-def ValidIPv4Derivation.highPiece (d : ValidIPv4Derivation) : UInt16 :=
+def _root_.URL.ValidIPv4Derivation.highPiece (d : ValidIPv4Derivation) : UInt16 :=
   UInt16.ofNat (d.p1.val * 256 + d.p2.val)
 
-def ValidIPv4Derivation.lowPiece (d : ValidIPv4Derivation) : UInt16 :=
+def _root_.URL.ValidIPv4Derivation.lowPiece (d : ValidIPv4Derivation) : UInt16 :=
   UInt16.ofNat (d.p3.val * 256 + d.p4.val)
 
-def ValidIPv6PiecesAndIPv4Derivation.vals : ValidIPv6PiecesAndIPv4Derivation → List UInt16
+def _root_.URL.ValidIPv6PiecesAndIPv4Derivation.vals : ValidIPv6PiecesAndIPv4Derivation → List UInt16
   | .piecesAndIPv4 pre v4 => pre.vals ++ [v4.highPiece, v4.lowPiece]
   | .ipv4Only v4 => [v4.highPiece, v4.lowPiece]
 
-def IPv6CompressedTail.vals : IPv6CompressedTail → List UInt16
+def _root_.URL.IPv6CompressedTail.vals : IPv6CompressedTail → List UInt16
   | .none => []
   | .pieces ps => ps.vals
   | .piecesAndIPv4 pv4 => pv4.vals
 
-def ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
+def _root_.URL.ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
   | .fullPieces ps _ => ps.vals
   | .fullPiecesAndIPv4 pv4 _ => pv4.vals
   | .compressed pre post _ =>
@@ -348,7 +348,7 @@ theorem encodeQueryForSchemeRaw_isASCII (enc : CheckedQueryEncoder) (scheme : In
 
 /-! ## URL Writing Grammar Evaluation (`#url-writing`) -/
 
-def ValidURLPort.eval (scheme : Infra.ASCIIString) (p : ValidURLPort) : Option UInt16 :=
+def _root_.URL.ValidURLPort.eval (scheme : Infra.ASCIIString) (p : ValidURLPort) : Option UInt16 :=
   if p.raw == "" then none
   else
     let p16 := UInt16.ofNat (parseDecNatList p.raw.toList)

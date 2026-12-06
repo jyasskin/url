@@ -1,0 +1,31 @@
+{
+  "challenge_module": "URL.Challenge",
+  "solution_module": "URL.Solution",
+  "theorem_names": [
+    "URL.percentEncodeAfterEncoding_isASCII",
+    "URL.hostParser_zero_errors_iff_validHostString",
+    "URL.validHostString_unique_derivation",
+    "URL.opaqueHostParser_zero_errors_iff_validOpaqueHostString",
+    "URL.validOpaqueHostString_unique_derivation",
+    "URL.hostParser_valid",
+    "URL.ipv4Parser_zero_errors_iff_validIPv4AddressString",
+    "URL.validIPv4AddressString_unique_derivation",
+    "URL.ipv6Parser_zero_errors_iff_validIPv6AddressString",
+    "URL.validIPv6AddressString_unique_derivation",
+    "URL.hostSerializer_isASCII",
+    "URL.ipv4Serializer_isASCII",
+    "URL.ipv6Serializer_isASCII",
+    "URL.urlMachineInvWitness_exists",
+    "URL.basicURLParserFullWith_post_invariant",
+    "URL.basicURLParserFullWith_preserves_invariants",
+    "URL.basicURLParserFullWith_zero_errors_iff_validURLString",
+    "URL.basicURLParserFullWith_unique_derivation",
+    "URL.urlSerializer_isASCII",
+    "URL.urlPathSerializer_isASCII"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -207,24 +207,6 @@ def normalizeWindowsDriveLetter (s : String) : String :=
 def isASCIIHexByte (b : UInt8) : Bool :=
   (0x30 ≤ b && b ≤ 0x39) || (0x41 ≤ b && b ≤ 0x46) || (0x61 ≤ b && b ≤ 0x66)
 
-/-! ## Proof-Model `URLUnit` Algebraic Type -/
-
-/-- A single URL unit: either a URL code point or a percent-encoded byte `%HH`. -/
-inductive URLUnit where
-  | cp (c : Char)
-  | pct (h1 h2 : Char)
-  deriving DecidableEq, Repr
-
-def URLUnit.renderList : URLUnit → List Char
-  | .cp c => [c]
-  | .pct h1 h2 => ['%', h1, h2]
-
-def renderURLUnitsList (us : List URLUnit) : List Char :=
-  us.flatMap URLUnit.renderList
-
-def renderURLUnits (us : List URLUnit) : String :=
-  String.ofList (renderURLUnitsList us)
-
 /-! ## Equivalence Between Compiled `Infra.strictlySplit` and Structural `splitOnChar` -/
 
 private theorem length_takeWhile_le {α : Type} (p : α → Bool) :

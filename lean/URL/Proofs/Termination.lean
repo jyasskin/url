@@ -2038,7 +2038,7 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
       simp only [h0]
       unfold applyPathSegment
       simp_stepm
-      simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, isASCIIString, hbuf_asc, ↓reduceDIte]
+      simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, hbuf_asc, ↓reduceDIte]
       by_cases hdd : isDoubleDotSegment ⟨String.ofList buf, hbuf_asc⟩ = true
       · simp only [hdd, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
         have hp : (URLRecord.shortenPath ⟨sch, us, pw, ho, po, .list ps, sq, sf⟩ hno).path =
@@ -2112,7 +2112,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
         simp only [h0]
         unfold applyPathSegment
         simp_stepm
-        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, isASCIIString, hbuf_asc, ↓reduceDIte]
+        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, hbuf_asc, ↓reduceDIte]
         by_cases hdd : isDoubleDotSegment ⟨String.ofList buf, hbuf_asc⟩ = true
         · simp only [hdd, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
           rw [shortenPath_list_eq, shortenPathModel_list_eq]
@@ -2143,7 +2143,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
         simp only [h0]
         unfold applyPathSegment
         simp_stepm
-        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, isASCIIString, hbuf_asc, ↓reduceDIte]
+        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, hbuf_asc, ↓reduceDIte]
         by_cases hdd : isDoubleDotSegment ⟨String.ofList buf, hbuf_asc⟩ = true
         · simp only [hdd, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
           split
@@ -2182,7 +2182,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
         simp only [h0]
         unfold applyPathSegment
         simp_stepm
-        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, isASCIIString, hbuf_asc, ↓reduceDIte]
+        simp only [isDoubleDotSegmentStr, isSingleDotSegmentStr, hbuf_asc, ↓reduceDIte]
         by_cases hdd : isDoubleDotSegment ⟨String.ofList buf, hbuf_asc⟩ = true
         · simp only [hdd, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
           split
@@ -2223,7 +2223,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
         simp only [h0, hsp_ps, hsp_sh]
         unfold applyPathSegment
         simp_stepm
-        simp only [hsp_ps, ↓reduceIte, isDoubleDotSegmentStr, isSingleDotSegmentStr, isASCIIString, hbuf_asc, ↓reduceDIte]
+        simp only [hsp_ps, ↓reduceIte, isDoubleDotSegmentStr, isSingleDotSegmentStr, hbuf_asc, ↓reduceDIte]
         by_cases hdd : isDoubleDotSegment ⟨String.ofList buf, hbuf_asc⟩ = true
         · simp only [hdd, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
           rw [shortenPath_list_eq, shortenPathModel_list_eq]

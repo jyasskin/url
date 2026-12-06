@@ -1,0 +1,20 @@
+{
+  "challenge_module": "UTS46.Challenge",
+  "solution_module": "UTS46.Solution",
+  "theorem_names": [
+    "UTS46.toASCII_isASCII",
+    "UTS46.strict_nonempty",
+    "UTS46.strict_std3_chars",
+    "UTS46.strict_no_nonComposing_input",
+    "UTS46.strict_ascii_eq_lower",
+    "UTS46.strict_implies_relaxed",
+    "UTS46.strict_idempotent",
+    "UTS46.strict_ipv4",
+    "UTS46.leading_bom_ignored"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -2579,8 +2579,8 @@ theorem basicURLParserWith_eq_phasedParserWith (hostFn : String → Bool → Par
               simp [urlStepClean, init, stepSchemeStartClean, ha, s']
             rw [loop_next hstep hptr',
               loop_scheme hostFn enc (c0 :: rest) base s' hptr' rfl rfl rfl rfl rfl]
-            simp only [scanSchemePrefixList, ha, ↓reduceIte, s', hdrop1]
-            cases splitFirstChar (fun c => !isSchemeContChar c) rest with
+            simp only [scanSchemePrefixList, splitFirstChar, ha, ↓reduceIte, s', hdrop1]
+            cases Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
             | mk tail tail? =>
                 cases tail? with
                 | none => simp [init]

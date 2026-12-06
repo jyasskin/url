@@ -345,7 +345,7 @@ theorem validPart_of_parseIPv4Number_no_err {cs : List Char} {n : Nat}
               exact ⟨Or.inr hc0, hle⟩
             · simp at hparse
 
-theorem ValidIPv4Derivation.split_render (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.split_render (d : ValidIPv4Derivation) :
     splitOnChar '.' d.renderList = [d.p1.chars, d.p2.chars, d.p3.chars, d.p4.chars] := by
   unfold ValidIPv4Derivation.renderList
   apply splitOnChar_of_intercalate
@@ -358,14 +358,14 @@ theorem ValidIPv4Derivation.split_render (d : ValidIPv4Derivation) :
     · exact isValidIPv4PartList_no_dot d.p3.valid
     · exact isValidIPv4PartList_no_dot d.p4.valid
 
-theorem ValidIPv4Derivation.isValidIPv4String (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.isValidIPv4String (d : ValidIPv4Derivation) :
     URL.isValidIPv4String d.render = true := by
   simp only [URL.isValidIPv4String, ValidIPv4Derivation.render, String.toList_ofList]
   change (let parts := splitOnChar '.' d.renderList; parts.length == 4 && parts.all isValidIPv4PartList) = true
   rw [d.split_render]
   simp [d.p1.valid, d.p2.valid, d.p3.valid, d.p4.valid]
 
-theorem ValidIPv4Derivation.isASCIIString (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.isASCIIString (d : ValidIPv4Derivation) :
     Infra.isASCIIString d.render = true := by
   simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
     ValidIPv4Derivation.render, String.toList_ofList, List.all_eq_true]
@@ -383,7 +383,7 @@ theorem ValidIPv4Derivation.isASCIIString (d : ValidIPv4Derivation) :
   · decide
   · exact isValidIPv4PartList_isASCII d.p4.valid c h4
 
-theorem ValidIPv4Derivation.no_pct_char (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.no_pct_char (d : ValidIPv4Derivation) :
     '%' ∉ d.render.toList := by
   intro hmem
   have hrl : d.renderList = d.p1.chars ++ '.' :: d.p2.chars ++ '.' :: d.p3.chars ++ '.' :: d.p4.chars := by
@@ -404,7 +404,7 @@ theorem ValidIPv4Derivation.no_pct_char (d : ValidIPv4Derivation) :
   · cases hdot
   · exact not_pct d.p4.valid h4
 
-theorem ValidIPv4Derivation.head_ne_lbracket (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.head_ne_lbracket (d : ValidIPv4Derivation) :
     d.render.toList.head? ≠ some '[' := by
   have hne := (isValidIPv4PartList_all_digits d.p1.valid).1
   have hdig := (isValidIPv4PartList_all_digits d.p1.valid).2.1
@@ -419,14 +419,14 @@ theorem ValidIPv4Derivation.head_ne_lbracket (d : ValidIPv4Derivation) :
         List.head?_cons, ne_eq, Option.some.injEq]
       exact hne_lb
 
-theorem ValidIPv4Derivation.render_ne_empty (d : ValidIPv4Derivation) : d.render ≠ "" := by
+theorem _root_.URL.ValidIPv4Derivation.render_ne_empty (d : ValidIPv4Derivation) : d.render ≠ "" := by
   intro he
   have h1 : d.renderList = [] := by simpa [ValidIPv4Derivation.render] using congrArg String.toList he
   have hsp := d.split_render
   rw [h1] at hsp
   simp [splitOnChar] at hsp
 
-theorem ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivation) :
+theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivation) :
     endsInNumber ⟨d.render, d.isASCIIString⟩ d.render_ne_empty = true := by
   unfold endsInNumber
   have hdot : (Bikeshed2Lean.CharLike.ofChar '.' : Infra.ASCIICodePoint).val = '.' := by decide
@@ -458,7 +458,7 @@ theorem ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivation) :
       have hlast : [a1, a2, a3, a4].getLast! = a4 := rfl
       simp only [hlast, hne4b, Bool.false_eq_true, ↓reduceDIte, hne4bne, hdig4', Bool.and_self]
 
-theorem ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
+theorem _root_.URL.ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by
   have hlist : d₁.renderList = d₂.renderList := by
     have := congrArg String.toList h
@@ -3479,7 +3479,7 @@ theorem ipv6Grammar_complete {s : String} {addr : List UInt16}
               rw [hrender, h_orig] at hs
               exact ⟨d, hrender, (Option.some.inj (Bikeshed2Lean.ParseOutcome.mk.inj hs).1).symm⟩
 
-private theorem ValidIPv6PiecesDerivation.split_render (d : ValidIPv6PiecesDerivation) :
+private theorem _root_.URL.ValidIPv6PiecesDerivation.split_render (d : ValidIPv6PiecesDerivation) :
     splitOnChar ':' d.renderList = d.pieces.map (·.chars) ∧
     (∀ s ∈ d.pieces.map (·.chars), s ≠ [] ∧ ':' ∉ s ∧ '.' ∉ s) := by
   have hmem : ∀ s ∈ d.pieces.map (·.chars), s ≠ [] ∧ ':' ∉ s ∧ '.' ∉ s := by
@@ -3495,7 +3495,7 @@ private theorem ValidIPv6PiecesDerivation.split_render (d : ValidIPv6PiecesDeriv
   · simp [d.nonEmpty]
   · intro s hs; exact (hmem s hs).2.1
 
-theorem ValidIPv6PiecesDerivation.renderList_injective {d₁ d₂ : ValidIPv6PiecesDerivation}
+theorem _root_.URL.ValidIPv6PiecesDerivation.renderList_injective {d₁ d₂ : ValidIPv6PiecesDerivation}
     (h : d₁.renderList = d₂.renderList) : d₁ = d₂ := by
   have hsp : splitOnChar ':' d₁.renderList = splitOnChar ':' d₂.renderList := congrArg (splitOnChar ':') h
   rw [d₁.split_render.1, d₂.split_render.1] at hsp
@@ -3517,7 +3517,7 @@ theorem ValidIPv6PiecesDerivation.renderList_injective {d₁ d₂ : ValidIPv6Pie
     exact inj d₁.pieces d₂.pieces hsp
   cases d₁; cases d₂; simp at hps; subst hps; rfl
 
-private theorem ValidIPv4Derivation.renderList_colon_free (v4 : ValidIPv4Derivation) :
+private theorem _root_.URL.ValidIPv4Derivation.renderList_colon_free (v4 : ValidIPv4Derivation) :
     v4.renderList ≠ [] ∧ ':' ∉ v4.renderList ∧ '.' ∈ v4.renderList := by
   have hne := (isValidIPv4PartList_all_digits v4.p1.valid).1
   have hrl : v4.renderList = v4.p1.chars ++ '.' :: v4.p2.chars ++ '.' :: v4.p3.chars ++ '.' :: v4.p4.chars := by
@@ -3557,11 +3557,11 @@ private theorem intercalate_append_singleton_char (sep : Char) (ps : List (List 
           rw [List.cons_append, List.intercalate_cons_of_ne_nil hne1, ih', List.intercalate_cons_of_ne_nil hne2]
           simp [List.append_assoc]
 
-private def ValidIPv6PiecesAndIPv4Derivation.segs : ValidIPv6PiecesAndIPv4Derivation → List (List Char)
+private def _root_.URL.ValidIPv6PiecesAndIPv4Derivation.segs : ValidIPv6PiecesAndIPv4Derivation → List (List Char)
   | .ipv4Only v4 => [v4.renderList]
   | .piecesAndIPv4 ps v4 => ps.pieces.map (·.chars) ++ [v4.renderList]
 
-private theorem ValidIPv6PiecesAndIPv4Derivation.segs_props (d : ValidIPv6PiecesAndIPv4Derivation) :
+private theorem _root_.URL.ValidIPv6PiecesAndIPv4Derivation.segs_props (d : ValidIPv6PiecesAndIPv4Derivation) :
     d.segs ≠ [] ∧
     d.renderList = List.intercalate [':'] d.segs ∧
     splitOnChar ':' d.renderList = d.segs ∧
@@ -3603,7 +3603,7 @@ private theorem ValidIPv6PiecesAndIPv4Derivation.segs_props (d : ValidIPv6Pieces
         intro s hs; exact (hmem s hs).2.2
       · exact ⟨v4.renderList, by simp [ValidIPv6PiecesAndIPv4Derivation.segs], hv4_dot⟩
 
-theorem ValidIPv6PiecesAndIPv4Derivation.renderList_injective {d₁ d₂ : ValidIPv6PiecesAndIPv4Derivation}
+theorem _root_.URL.ValidIPv6PiecesAndIPv4Derivation.renderList_injective {d₁ d₂ : ValidIPv6PiecesAndIPv4Derivation}
     (h : d₁.renderList = d₂.renderList) : d₁ = d₂ := by
   have hs_eq : d₁.segs = d₂.segs := by
     rw [← d₁.segs_props.2.2.1, ← d₂.segs_props.2.2.1, h]
@@ -3678,12 +3678,12 @@ private theorem intercalate_append_empty_cons (sep : List Char) (A B : List (Lis
           rw [List.cons_append, List.intercalate_cons_of_ne_nil hne1, ih', List.intercalate_cons_of_ne_nil hne2]
           simp [List.append_assoc]
 
-private def IPv6CompressedTail.segs : IPv6CompressedTail → List (List Char)
+private def _root_.URL.IPv6CompressedTail.segs : IPv6CompressedTail → List (List Char)
   | .none => [[]]
   | .pieces qs => qs.pieces.map (·.chars)
   | .piecesAndIPv4 pv4 => pv4.segs
 
-private theorem IPv6CompressedTail.segs_props (t : IPv6CompressedTail) :
+private theorem _root_.URL.IPv6CompressedTail.segs_props (t : IPv6CompressedTail) :
     t.segs ≠ [] ∧
     t.renderList = (match t with | .none => [] | _ => List.intercalate [':'] t.segs) ∧
     (∀ s ∈ t.segs, ':' ∉ s) ∧
@@ -3704,7 +3704,7 @@ private theorem IPv6CompressedTail.segs_props (t : IPv6CompressedTail) :
       refine ⟨hne, hr, fun s hs => (hmem s hs).2, ?_, hgl⟩
       intro s hs; exact (hmem s hs).1
 
-private theorem IPv6CompressedTail.segs_injective {t₁ t₂ : IPv6CompressedTail}
+private theorem _root_.URL.IPv6CompressedTail.segs_injective {t₁ t₂ : IPv6CompressedTail}
     (h : t₁.segs = t₂.segs) : t₁ = t₂ := by
   have hp1 := t₁.segs_props.2.2.2
   have hp2 := t₂.segs_props.2.2.2
@@ -3759,13 +3759,13 @@ private theorem IPv6CompressedTail.segs_injective {t₁ t₂ : IPv6CompressedTai
             exact congrArg (List.intercalate [':']) (by simpa [IPv6CompressedTail.segs] using h)
           exact congrArg IPv6CompressedTail.piecesAndIPv4 (ValidIPv6PiecesAndIPv4Derivation.renderList_injective hrl)
 
-private def ValidIPv6Derivation.segs : ValidIPv6Derivation → List (List Char)
+private def _root_.URL.ValidIPv6Derivation.segs : ValidIPv6Derivation → List (List Char)
   | .fullPieces ps _ => ps.pieces.map (·.chars)
   | .fullPiecesAndIPv4 pv4 _ => pv4.segs
   | .compressed none post _ => [] :: [] :: post.segs
   | .compressed (some ps) post _ => ps.pieces.map (·.chars) ++ [] :: post.segs
 
-private theorem ValidIPv6Derivation.segs_props (d : ValidIPv6Derivation) :
+private theorem _root_.URL.ValidIPv6Derivation.segs_props (d : ValidIPv6Derivation) :
     d.segs ≠ [] ∧ splitOnChar ':' d.renderList = d.segs := by
   have split_inter : ∀ (segs : List (List Char)), segs ≠ [] → (∀ s ∈ segs, ':' ∉ s) →
       d.renderList = List.intercalate [':'] segs → segs ≠ [] ∧ splitOnChar ':' d.renderList = segs := by
@@ -3808,7 +3808,7 @@ private theorem ValidIPv6Derivation.segs_props (d : ValidIPv6Derivation) :
             | pieces qs => simp [IPv6CompressedTail.segs, IPv6CompressedTail.renderList, ValidIPv6PiecesDerivation.renderList, List.append_assoc]
             | piecesAndIPv4 pv4 => simp [IPv6CompressedTail.segs, IPv6CompressedTail.renderList, ValidIPv6PiecesDerivation.renderList, pv4.segs_props.2.1, List.append_assoc]
 
-theorem ValidIPv6Derivation.render_injective {d₁ d₂ : ValidIPv6Derivation}
+theorem _root_.URL.ValidIPv6Derivation.render_injective {d₁ d₂ : ValidIPv6Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by
   have hrl : d₁.renderList = d₂.renderList := by
     have := congrArg String.toList h
