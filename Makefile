@@ -32,6 +32,9 @@ UTS46_MANIFEST ?= $(abspath lean/manifests/uts46.lean-manifest.json)
 WEBIDL_MANIFEST ?= $(abspath lean/manifests/webidl.lean-manifest.json)
 URL_GENERATED ?= lean/URL/Generated.lean
 URL_MANIFEST ?= lean/url.lean-manifest.json
+URL_CHALLENGE ?= lean/URL/Challenge.lean
+URL_COMPARATOR ?= lean/comparator.json
+COMPARATOR_FLAGS ?=
 WPT_SCRIPT ?= $(abspath ../../scripts/run_wpt_diff.py)
 
 .PHONY: generate check-generated html wpt verify-proof check
@@ -40,6 +43,8 @@ generate:
 		--input url.bs \
 		--output $(URL_GENERATED) \
 		--manifest-out $(URL_MANIFEST) \
+		--challenge-out $(URL_CHALLENGE) \
+		--comparator-out $(URL_COMPARATOR) \
 		--import-manifest $(UTS46_MANIFEST) \
 		--import-manifest $(WEBIDL_MANIFEST) \
 		--text-macro "COMMIT-SHA LOCAL-COPY"
@@ -49,6 +54,8 @@ check-generated:
 		--input url.bs \
 		--output $(URL_GENERATED) \
 		--manifest-out $(URL_MANIFEST) \
+		--challenge-out $(URL_CHALLENGE) \
+		--comparator-out $(URL_COMPARATOR) \
 		--import-manifest $(UTS46_MANIFEST) \
 		--import-manifest $(WEBIDL_MANIFEST) \
 		--text-macro "COMMIT-SHA LOCAL-COPY" \
@@ -66,10 +73,11 @@ wpt:
 	$(PYTHON) $(WPT_SCRIPT) --cli lean/.lake/build/bin/url_cli --name bikeshed2lean-url
 
 verify-proof: check-generated
-	$(LAKE) --dir lean build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (UTS46/|UTS46\.lean|UTS46Tests\.lean|URL/|URL\.lean|Main\.lean|VerifyAxioms\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
-	$(LAKE) --dir lean env lean lean/VerifyAxioms.lean > /tmp/url-verify-axioms.out && cat /tmp/url-verify-axioms.out && ! grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/url-verify-axioms.out && rm -f /tmp/url-verify-axioms.out
+	$(LAKE) --dir lean build 2>&1 | tee /tmp/url-lake-build.log && ! grep -E '^warning: (UTS46/|UTS46\.lean|UTS46Tests\.lean|URL/|URL\.lean|Main\.lean)' /tmp/url-lake-build.log && rm -f /tmp/url-lake-build.log
+	cd lean && $(LAKE) comparator $(COMPARATOR_FLAGS)
+	cd lean && $(LAKE) comparator --config uts46-comparator.json $(COMPARATOR_FLAGS)
 	$(LAKE) --dir lean env lean lean/URL/Proofs/Examples.lean 2>&1 | tee /tmp/url-examples.log && ! grep -E 'URL/Proofs/Examples\.lean:[0-9]+:[0-9]+: warning:' /tmp/url-examples.log && rm -f /tmp/url-examples.log
-	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/UTS46/Tables.lean lean/UTS46/Spec.lean lean/UTS46/Proofs/ lean/UTS46/Solution.lean lean/UTS46.lean lean/UTS46Tests.lean lean/URL/ lean/URL.lean lean/Main.lean lean/VerifyAxioms.lean
+	! grep -rnE '\b(sorry|admit|native_decide|partial)\b' lean/UTS46/Tables.lean lean/UTS46/Spec.lean lean/UTS46/Proofs/ lean/UTS46/Solution.lean lean/UTS46.lean lean/UTS46Tests.lean lean/URL/Prelude.lean lean/URL/Generated.lean lean/URL/Spec.lean lean/URL/Proofs/ lean/URL/Solution.lean lean/URL.lean lean/Main.lean
 	$(MAKE) html
 	$(MAKE) wpt
 

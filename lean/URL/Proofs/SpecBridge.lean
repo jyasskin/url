@@ -2033,7 +2033,6 @@ theorem urlPortString_iff (s : String) :
         rw [hdig] at hr
         simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hr
         rcases hr with ⟨⟨⟨_, hall⟩, _⟩, hle⟩
-        rw [parseRadixNatList_10_eq s.toList hall] at hle
         simp [hall, hle]
     exact ⟨⟨s, hv⟩, rfl⟩
   · rintro ⟨⟨raw, hv⟩, rfl⟩
@@ -2051,7 +2050,7 @@ theorem urlPortString_iff (s : String) :
           rw [this]
         change (!raw.toList.isEmpty && raw.toList.all (isRadixDigit 10) &&
           decide (0 ≤ parseRadixNatList 10 raw.toList) && decide (parseRadixNatList 10 raw.toList ≤ 65535)) = true
-        rw [hdig, parseRadixNatList_10_eq raw.toList hall]
+        rw [hdig]
         have hne : raw.toList.isEmpty = false := by
           cases hcs : raw.toList with
           | nil => exact False.elim (hempty (String.ext (by simp [hcs])))
@@ -2724,7 +2723,7 @@ private theorem scanSchemePrefixList_ne_none_iff (cs : List Char) :
         simp only [scanSchemePrefixList] at hne
         by_cases ha : isASCIIAlpha c0 = true
         · simp only [ha, ↓reduceIte] at hne
-          cases hsp : splitFirstChar (fun c => !isSchemeContChar c) rest with
+          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
           | mk tail opt =>
               rw [hsp] at hne
               cases opt with
@@ -2760,7 +2759,7 @@ private theorem scanSchemePrefixList_ne_none_iff (cs : List Char) :
         unfold scanSchemePrefixList
         simp only [hv.1, ↓reduceIte]
         have hcolon : (!isSchemeContChar ':') = true := by decide
-        have hsp : splitFirstChar (fun c => !isSchemeContChar c) (tail ++ ":".toList ++ post.toList) =
+        have hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (tail ++ ":".toList ++ post.toList) =
             (tail, some (':', post.toList)) := by
           rw [splitFirstChar_eq_some_iff]
           refine ⟨by simp [List.append_assoc], ?_, hcolon⟩

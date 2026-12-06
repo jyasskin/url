@@ -595,7 +595,7 @@ U+0025 (%) untouched and as such it needs to be
 represented.
 </div>
 
-<p class=theorem>Whenever the precondition of <a for=string>percent-encode after encoding</a>
+<p class=theorem lean lean-name="percentEncodeAfterEncoding_isASCII">Whenever the precondition of <a for=string>percent-encode after encoding</a>
 holds (the <a for=/>encoding</a> is <a for=/>UTF-8</a>, or the <a>percent-encode set</a> is the
 <a>special-query percent-encode set</a> or
 <a><code>application/x-www-form-urlencoded</code> percent-encode set</a>), the result is always
@@ -1180,15 +1180,15 @@ false), and then runs these steps. They return failure or a <a for=/>host</a>.
 </ol>
 </div>
 
-<p class=theorem>For any
+<p class=theorem lean><span lean>For any
 <a for=/>scalar value string</a>, running the <a>host parser</a> with <i>isOpaque</i> set to
 false succeeds with no <a>validation errors</a> if and only if the input is a
-<a>valid host string</a> (and every such input has a unique derivation). Running it with
+<a>valid host string</a></span> (<span lean-name="validHostString_unique_derivation" lean-signature="(inp : String) (h : ValidHostString inp) : ∃ d : ValidHostDerivation, renderHost d = inp ∧ ∀ d' : ValidHostDerivation, renderHost d' = inp → d' = d">and every such input has a unique derivation</span>). <span lean lean-name="opaqueHostParser_zero_errors_iff_validOpaqueHostString">Running it with
 <i>isOpaque</i> set to true succeeds with no <a>validation errors</a> if and only if the input
-is the empty string or a <a>valid opaque-host string</a> (and every non-empty such input has a
-unique derivation).
+is the empty string or a <a>valid opaque-host string</a></span> (<span lean-name="validOpaqueHostString_unique_derivation" lean-signature="(inp : String) (h : ValidOpaqueHostString inp) : ∃ d : ValidOpaqueHostDerivation, renderOpaqueHost d = inp ∧ ∀ d' : ValidOpaqueHostDerivation, renderOpaqueHost d' = inp → d' = d">and every non-empty such input has a
+unique derivation</span>).
 
-<p class=theorem>Whenever the <a>host parser</a> returns a <a for=/>host</a> (with or without
+<p class=theorem lean-name="hostParser_valid" lean-signature=": HostFnValid (fun inp isOpaque => hostParser inp isOpaque)">Whenever the <a>host parser</a> returns a <a for=/>host</a> (with or without
 <a>validation errors</a>): a <a>domain</a> is a non-empty <a>ASCII string</a> containing no
 <a>forbidden domain code points</a>, an <a>IPv6 address</a> has 8 pieces, an <a>opaque host</a>
 is a non-empty <a>ASCII string</a> containing no <a>forbidden host code points</a>,
@@ -1306,9 +1306,9 @@ return value of the <a for=/>host parser</a> is an <a for=/>IPv4 address</a>.
 </ol>
 </div>
 
-<p class=theorem>For any <a>ASCII string</a>, the <a>IPv4 parser</a> succeeds with no
-<a>validation errors</a> if and only if the input is a <a>valid IPv4-address string</a>, and
-every such input has a unique grammar derivation.
+<p class=theorem lean><span lean>For any <a>ASCII string</a>, the <a>IPv4 parser</a> succeeds with no
+<a>validation errors</a> if and only if the input is a <a>valid IPv4-address string</a></span>, and
+<span lean-name="validIPv4AddressString_unique_derivation" lean-signature="(s : String) (h : ValidIPv4AddressString s) : ∃ d : ValidIPv4Derivation, d.render = s ∧ ∀ d' : ValidIPv4Derivation, d'.render = s → d' = d">every such input has a unique grammar derivation</span>.
 
 <div algorithm lean-name="parseIPv4Number">
 <p>The <dfn>IPv4 number parser</dfn> takes an <a>ASCII string</a> <var>input</var> and then runs
@@ -1559,9 +1559,9 @@ actually doing that with the editors of this document first.
 </ol>
 </div>
 
-<p class=theorem>For any <a for=/>scalar value string</a>, the <a>IPv6 parser</a> succeeds with
-no <a>validation errors</a> if and only if the input is a <a>valid IPv6-address string</a>,
-and every such input has a unique grammar derivation.
+<p class=theorem lean><span lean>For any <a for=/>scalar value string</a>, the <a>IPv6 parser</a> succeeds with
+no <a>validation errors</a> if and only if the input is a <a>valid IPv6-address string</a></span>,
+and <span lean-name="validIPv6AddressString_unique_derivation" lean-signature="(s : String) (h : ValidIPv6AddressString s) : ∃ d : ValidIPv6Derivation, d.render = s ∧ ∀ d' : ValidIPv6Derivation, d'.render = s → d' = d">every such input has a unique grammar derivation</span>.
 
 <hr>
 
@@ -1608,7 +1608,7 @@ and every such input has a unique grammar derivation.
 </ol>
 </div>
 
-<p class=theorem>The <a>host serializer</a>, <a>IPv4 serializer</a>, and <a>IPv6 serializer</a>
+<p class=theorem lean>The <span lean-name="hostSerializer_isASCII" lean-signature="(h : Host) : Infra.isASCIIString (hostSerializer h).val = true"><a>host serializer</a></span>, <span lean-name="ipv4Serializer_isASCII" lean-signature="(address : UInt32) : Infra.isASCIIString (ipv4Serializer address).val = true"><a>IPv4 serializer</a></span>, and <span lean-name="ipv6Serializer_isASCII" lean-signature="(pieces : List UInt16) : Infra.isASCIIString (ipv6Serializer pieces).val = true"><a>IPv6 serializer</a></span>
 always return an <a>ASCII string</a>.
 
 <div algorithm>
@@ -3330,25 +3330,25 @@ and then runs these steps:
 </ol>
 </div>
 
-<p class=theorem>Every execution of the <a>basic URL parser</a> that satisfies its entry
-assertions (with any non-null <a>base URL</a> or <a for=/>URL</a> parameter satisfying the
-<a for=/>URL</a> representation invariants) preserves that a
+<p class=theorem lean><span lean-name="urlMachineInvWitness_exists" lean-signature=": Nonempty (basicURLParserFullWith_InvBundle (fun inp isOpaque => hostParser inp isOpaque))">Every execution of the <a>basic URL parser</a> that satisfies its entry
+assertions</span> (with any non-null <a>base URL</a> or <a for=/>URL</a> parameter satisfying the
+<a for=/>URL</a> representation invariants) <span lean-name="basicURLParserFullWith_post_invariant" lean-signature="(hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host) (w : basicURLParserFullWith_InvBundle hostFn) (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding) (url : Option URLRecord) (stateOverride : Option URLParserState) (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨ stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨ stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨ stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment) (h_assert_2 : (stateOverride = none) → (url = none)) (h_base_inv : Option.elim base True URLRecord.Invariant) (h_url_inv : Option.elim url True URLRecord.Invariant) (h_entry : Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st (URLParserEnv.mk encoding (url.getD ({} : URLRecord)) &quot;&quot; false false false))) : URLRecord.isSpecial (basicURLParserFullWith hostFn w input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url = true → URLPath.isList (basicURLParserFullWith hostFn w input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url.path = true">preserves that a
 <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>path</a> is never
-<a for=url lt="opaque path">opaque</a> on its resulting <a for=/>URL</a>.
+<a for=url lt="opaque path">opaque</a> on its resulting <a for=/>URL</a></span>.
 
-<p class=theorem>When the <a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no
+<p class=theorem lean-name="basicURLParserFullWith_preserves_invariants" lean-signature="(w : basicURLParserFullWith_InvBundle (fun inp isOpaque => hostParser inp isOpaque)) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (hbase : ∀ b, base = some b → BaseURLInvariant b) {u : URLRecord} {errs : List ValidationError} (h_base_inv : Option.elim base True URLRecord.Invariant) (h : URLStepResult.toParseOutcome (basicURLParserFullWith (fun inp isOpaque => hostParser inp isOpaque) w input base encoding none none (Or.inl rfl) (fun _ => rfl) h_base_inv trivial trivial) = ⟨some u, errs⟩) : BaseURLInvariant u">When the <a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no
 state override, and any non-null <a>base URL</a> satisfies the <a for=/>URL</a> representation
 invariants (valid lowercase scheme, ASCII components, scheme/host compatibility,
 credentials/port guards, valid path) together with a non-empty <a for=url>path</a> list when
 its <a for=url>scheme</a> is "<code>file</code>", every non-failure result (with or without
 <a>validation errors</a>) satisfies those same invariants.
 
-<p class=theorem>When the
+<p class=theorem lean><span lean-name="basicURLParserFullWith_zero_errors_iff_validURLString" lean-signature="(w : basicURLParserFullWith_InvBundle (fun inp isOpaque => hostParser inp isOpaque)) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (h_base_inv : Option.elim base True URLRecord.Invariant) : (∃ u, URLStepResult.toParseOutcome (basicURLParserFullWith (fun inp isOpaque => hostParser inp isOpaque) w input base encoding none none (Or.inl rfl) (fun _ => rfl) h_base_inv trivial trivial) = ⟨some u, []⟩) ↔ ValidURLString base input">When the
 <a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no state override, for any
 <a for=/>encoding</a>, <a for=/>scalar value string</a>, and <a>base URL</a> (null or
 satisfying the <a for=/>URL</a> representation invariants), it succeeds with no
 <a>validation errors</a> if and only if the input is a <a>valid URL string</a> relative to that
-<a>base URL</a>, and every such zero-error parse determines a unique grammar derivation.
+<a>base URL</a></span>, and <span lean-name="basicURLParserFullWith_unique_derivation" lean-signature="(w : basicURLParserFullWith_InvBundle (fun inp isOpaque => hostParser inp isOpaque)) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) {u : URLRecord} (h_base_inv : Option.elim base True URLRecord.Invariant) (hp : URLStepResult.toParseOutcome (basicURLParserFullWith (fun inp isOpaque => hostParser inp isOpaque) w input base encoding none none (Or.inl rfl) (fun _ => rfl) h_base_inv trivial trivial) = ⟨some u, []⟩) : ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ ∀ d' : ValidURLDerivation base, renderURLGrammar d' = input → d' = d">every such zero-error parse determines a unique grammar derivation</span>.
 
 <hr>
 
@@ -3471,9 +3471,9 @@ return an <a>ASCII string</a>.
 </ol>
 </div>
 
-<p class=theorem>For any <a for=/>URL</a>, both the <a>URL serializer</a> (for any values of
+<p class=theorem lean>For any <a for=/>URL</a>, both the <span lean-name="urlSerializer_isASCII" lean-signature="(u : URLRecord) (excludeScheme excludeFragment : Bool) : Infra.isASCIIString (urlSerializer u excludeScheme excludeFragment).val = true"><a>URL serializer</a> (for any values of
 <a for="URL serializer"><i>exclude scheme</i></a> and
-<a for="URL serializer"><i>exclude fragment</i></a>) and the <a>URL path serializer</a> always
+<a for="URL serializer"><i>exclude fragment</i></a>)</span> and the <span lean-name="urlPathSerializer_isASCII" lean-signature="(u : URLRecord) : Infra.isASCIIString (urlPathSerializer u).val = true"><a>URL path serializer</a></span> always
 return an <a>ASCII string</a>.
 
 

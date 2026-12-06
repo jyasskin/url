@@ -166,7 +166,7 @@ private theorem validURLScheme_chars_split (s : ValidURLScheme) (tail : List Cha
     apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
     refine ⟨rfl, (fun x hx => by simp [hrest x hx]), rfl⟩
   rw [hcs, List.cons_append]
-  simp [scanSchemePrefixList, hc0, hsp, ValidURLScheme.lower, asciiLowercase, Infra.asciiLowercase, hcs]
+  simp [scanSchemePrefixList, hc0, hsp, ValidURLScheme.lower, Infra.asciiLowercase, hcs]
 
 private theorem validURLPort_chars (p : ValidURLPort) :
     ∀ c ∈ p.raw.toList, isASCIIDigit c = true ∧
@@ -178,7 +178,7 @@ private theorem validURLPort_chars (p : ValidURLPort) :
   · simp [hnil] at hc
   · have hdc := hdig c hc
     have ha : c.toNat ≤ 0x7F := by
-      simp only [isASCIIDigit, Infra.isASCIIDigit, Bikeshed2Lean.CharLike.toNat_char,
+      simp only [Infra.isASCIIDigit, Bikeshed2Lean.CharLike.toNat_char,
         Bool.and_eq_true, decide_eq_true_eq] at hdc; omega
     have hfin : ∀ n : Fin 128, isASCIIDigit (Char.ofNat n.val) = true →
         isC0OrSpace (Char.ofNat n.val) = false ∧ Char.ofNat n.val ≠ '/' ∧
@@ -956,7 +956,7 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
           have hfin : ∀ n : Fin 128, isASCIIAlpha (Char.ofNat n.val) = true →
               isSchemeContChar (Char.ofNat n.val) = true := by decide
           have h7f : d.toNat ≤ 0x7F := by
-            simp only [isASCIIAlpha, Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
+            simp only [Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
               Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at ha; omega
           have := hfin ⟨d.toNat, by omega⟩ (by simpa [Char.ofNat_toNat d] using ha)
           rw [Char.ofNat_toNat d, hnc] at this
@@ -966,15 +966,15 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
       simp only [List.cons_append, scanSchemePrefixList]
       by_cases ha : isASCIIAlpha c0
       · simp only [ha, ↓reduceIte]
-        cases hsp : splitFirstChar (fun c => !isSchemeContChar c) rest with
+        cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
         | mk pre tail? =>
             cases tail? with
             | none =>
-                have hnf := (splitFirstChar_eq_none_iff (fun c => !isSchemeContChar c) rest).mp (by rw [hsp])
-                rw [hsp] at hnf
+                have hnf := (splitFirstChar_eq_none_iff (fun c => !isSchemeContChar c) rest).mp (by rw [splitFirstChar, hsp])
+                rw [splitFirstChar, hsp] at hnf
                 rcases hsuf with rfl | ⟨d, tail, rfl, hnc, hne⟩
                 · simp [hsp]
-                · have hsp2 : splitFirstChar (fun c => !isSchemeContChar c) (rest ++ d :: tail) =
+                · have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (rest ++ d :: tail) =
                       (rest, some (d, tail)) := by
                     apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
                     exact ⟨rfl, (fun x hx => hnf.2 x hx), by simp [hnc]⟩
@@ -986,7 +986,7 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
                   intro he; subst he
                   simp [scanSchemePrefixList, ha, hsp] at hnone
                 have hs := (splitFirstChar_eq_some_iff (fun c => !isSchemeContChar c) rest pre d post).mp hsp
-                have hsp2 : splitFirstChar (fun c => !isSchemeContChar c) (rest ++ suf) =
+                have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (rest ++ suf) =
                     (pre, some (d, post ++ suf)) := by
                   apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
                   exact ⟨by simp [hs.1], hs.2.1, hs.2.2⟩
@@ -1097,7 +1097,7 @@ private theorem startsWithWindowsDriveLetter_false_of_pathRelativeSchemeLess
                 rcases hwd2 with rfl | rfl
                 · have hscan := pr.noSchemePrefix
                   rw [hrl] at hscan
-                  simp [scanSchemePrefixList, hwd1, splitFirstChar, Bikeshed2Lean.splitFirst,
+                  simp [scanSchemePrefixList, hwd1, Bikeshed2Lean.splitFirst,
                     show isSchemeContChar ':' = false from by decide] at hscan
                 · exact hno_pipe (by rw [hrl]; simp)
             | cons c3 rest3 =>
@@ -1107,7 +1107,7 @@ private theorem startsWithWindowsDriveLetter_false_of_pathRelativeSchemeLess
                 rcases hwd2 with rfl | rfl
                 · have hscan := pr.noSchemePrefix
                   rw [hrl] at hscan
-                  simp [scanSchemePrefixList, hwd1, splitFirstChar, Bikeshed2Lean.splitFirst,
+                  simp [scanSchemePrefixList, hwd1, Bikeshed2Lean.splitFirst,
                     show isSchemeContChar ':' = false from by decide] at hscan
                 · exact hno_pipe (by rw [hrl]; simp)
   · exact Bool.eq_false_iff.mpr hwd
@@ -2178,7 +2178,7 @@ private theorem validAbsoluteURL_scanSchemePrefix_some (abs : ValidAbsoluteURL) 
 
 /-- **Unambiguity (`#url-writing`)**: Any two patched URL grammar derivations with equal
     rendered strings are identical. -/
-theorem ValidURLDerivation.unambiguous {base : Option URLRecord}
+theorem _root_.URL.ValidURLDerivation.unambiguous {base : Option URLRecord}
     {d₁ d₂ : ValidURLDerivation base}
     (h : renderURLGrammar d₁ = renderURLGrammar d₂) : d₁ = d₂ := by
   have hf_toList : ∀ (f? : Option ValidURLFragment),
@@ -2661,7 +2661,7 @@ private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : Stri
         simp only [scanSchemePrefixList] at h
         by_cases ha : isASCIIAlpha c0
         · simp only [ha, ↓reduceIte] at h
-          cases hsp : splitFirstChar (fun c => !isSchemeContChar c) rest with
+          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
           | mk tail tail? =>
               rw [hsp] at h
               cases tail? with
@@ -2683,7 +2683,7 @@ private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : Stri
                       exact hall
                     refine ⟨⟨String.ofList (c0 :: tail), hval⟩, ?_, ?_⟩
                     · simp [hfs.1]
-                    · simp only [ValidURLScheme.lower, asciiLowercase, Infra.asciiLowercase,
+                    · simp only [ValidURLScheme.lower, Infra.asciiLowercase,
                         Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string,
                         String.toList_ofList]
                       exact hsch.symm
@@ -2701,7 +2701,8 @@ private theorem validURLPort_of_digits {pChars : List Char} (hall : pChars.all i
   have hval : isValidPortString (String.ofList pChars) = true := by
     rcases hparse with rfl | hle
     · decide
-    · simp [isValidPortString, hall, hle]
+    · unfold parseDecNatList at hle
+      simp [isValidPortString, hall, hle]
   exact ⟨⟨String.ofList pChars, hval⟩, by simp⟩
 
 private theorem validURLPort_parse_iff (scheme : Infra.ASCIIString) (p : ValidURLPort) :
@@ -2719,7 +2720,8 @@ private theorem validURLPort_parse_iff (scheme : Infra.ASCIIString) (p : ValidUR
       refine ⟨hall, Or.inr ⟨hne, ?_⟩⟩
       unfold parsePortBuffer ValidURLPort.eval
       have hb : (p.raw == "") = false := beq_false_of_ne hemp
-      have hlt : ¬ (parseDecNatList p.raw.toList ≥ 65536) := by omega
+      have hlt : ¬ (parseDecNatList p.raw.toList ≥ 65536) := by
+        unfold parseDecNatList parseRadixNatList; omega
       simp only [hb, Bool.false_eq_true, ↓reduceIte, hlt]
       by_cases hdef : defaultPort scheme = some (UInt16.ofNat (parseDecNatList p.raw.toList))
       · simp [hdef]

@@ -21,6 +21,9 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 5. Computational host and URL serializers (`ipv4Serializer`, `ipv6CompressedPieceIndex`,
    `ipv6Serializer`, `hostSerializer`, `urlPathSerializer`, `serializeAuthority`,
    `urlSerializer`) returning proof-carrying `Infra.ASCIIString`.
+6. Writing-grammar derivation types and renderers (`ValidIPv4Derivation`,
+   `ValidIPv6Derivation`, `ValidHostDerivation`, `ValidOpaqueHostDerivation`,
+   `ValidURLDerivation`) for `#host-writing` and `#url-writing` uniqueness theorems.
 
 Zero dependency on `URL/Proofs/*` or `URL/Solution.lean`.
 -/
@@ -343,6 +346,363 @@ def urlSerializer (u : URLRecord) (excludeScheme : Bool := false)
     | none => out4
   else
     out4
+
+/-! ## Writing-Grammar Derivation Types (`#host-writing`, `#url-writing`) -/
+
+/-- A single URL unit: either a URL code point or a percent-encoded byte `%HH`. -/
+inductive URLUnit where
+  | cp (c : Char)
+  | pct (h1 h2 : Char)
+  deriving DecidableEq, Repr
+
+def URLUnit.renderList : URLUnit → List Char
+  | .cp c => [c]
+  | .pct h1 h2 => ['%', h1, h2]
+
+def renderURLUnitsList (us : List URLUnit) : List Char :=
+  us.flatMap URLUnit.renderList
+
+def renderURLUnits (us : List URLUnit) : String :=
+  String.ofList (renderURLUnitsList us)
+
+def URLUnit.valid (excluded : Char → Bool) : URLUnit → Bool
+  | .cp c => isURLCodePoint c && !excluded c
+  | .pct h1 h2 =>
+      Infra.isASCIIHexDigit h1 && Infra.isASCIIHexDigit h2 &&
+        !excluded '%' && !excluded h1 && !excluded h2
+
+structure ValidIPv4Part where
+  chars : List Char
+  valid : isValidIPv4PartList chars = true
+  deriving DecidableEq, Repr
+
+structure ValidIPv4Derivation where
+  p1 : ValidIPv4Part
+  p2 : ValidIPv4Part
+  p3 : ValidIPv4Part
+  p4 : ValidIPv4Part
+  deriving DecidableEq, Repr
+
+def ValidIPv4Derivation.renderList (d : ValidIPv4Derivation) : List Char :=
+  List.intercalate ['.'] [d.p1.chars, d.p2.chars, d.p3.chars, d.p4.chars]
+
+def ValidIPv4Derivation.render (d : ValidIPv4Derivation) : String :=
+  String.ofList d.renderList
+
+def isValidIPv6PieceList (cs : List Char) : Bool :=
+  !cs.isEmpty && cs.length ≤ 4 && cs.all Infra.isASCIIHexDigit &&
+    (cs.length == 1 || cs.head? != some '0')
+
+structure ValidIPv6Piece where
+  chars : List Char
+  valid : isValidIPv6PieceList chars = true
+  deriving DecidableEq, Repr
+
+structure ValidIPv6PiecesDerivation where
+  pieces : List ValidIPv6Piece
+  nonEmpty : pieces ≠ []
+  deriving DecidableEq, Repr
+
+def ValidIPv6PiecesDerivation.effLen (d : ValidIPv6PiecesDerivation) : Nat :=
+  d.pieces.length
+
+def ValidIPv6PiecesDerivation.renderList (d : ValidIPv6PiecesDerivation) : List Char :=
+  List.intercalate [':'] (d.pieces.map (·.chars))
+
+inductive ValidIPv6PiecesAndIPv4Derivation where
+  | piecesAndIPv4 (prefixPieces : ValidIPv6PiecesDerivation) (ipv4 : ValidIPv4Derivation)
+  | ipv4Only (ipv4 : ValidIPv4Derivation)
+  deriving DecidableEq, Repr
+
+def ValidIPv6PiecesAndIPv4Derivation.effLen : ValidIPv6PiecesAndIPv4Derivation → Nat
+  | .piecesAndIPv4 pre _ => pre.effLen + 2
+  | .ipv4Only _ => 2
+
+def ValidIPv6PiecesAndIPv4Derivation.renderList : ValidIPv6PiecesAndIPv4Derivation → List Char
+  | .piecesAndIPv4 pre v4 => pre.renderList ++ ':' :: v4.renderList
+  | .ipv4Only v4 => v4.renderList
+
+inductive IPv6CompressedTail where
+  | none
+  | pieces (ps : ValidIPv6PiecesDerivation)
+  | piecesAndIPv4 (pv4 : ValidIPv6PiecesAndIPv4Derivation)
+  deriving DecidableEq, Repr
+
+def IPv6CompressedTail.effLen : IPv6CompressedTail → Nat
+  | .none => 0
+  | .pieces ps => ps.effLen
+  | .piecesAndIPv4 pv4 => pv4.effLen
+
+def IPv6CompressedTail.renderList : IPv6CompressedTail → List Char
+  | .none => []
+  | .pieces ps => ps.renderList
+  | .piecesAndIPv4 pv4 => pv4.renderList
+
+inductive ValidIPv6Derivation where
+  | fullPieces (pieces : ValidIPv6PiecesDerivation) (len8 : pieces.effLen = 8)
+  | fullPiecesAndIPv4 (pv4 : ValidIPv6PiecesAndIPv4Derivation) (len8 : pv4.effLen = 8)
+  | compressed (pre : Option ValidIPv6PiecesDerivation) (post : IPv6CompressedTail)
+      (lenLe7 : (pre.map (·.effLen) |>.getD 0) + post.effLen ≤ 7)
+  deriving DecidableEq, Repr
+
+def ValidIPv6Derivation.renderList : ValidIPv6Derivation → List Char
+  | .fullPieces ps _ => ps.renderList
+  | .fullPiecesAndIPv4 pv4 _ => pv4.renderList
+  | .compressed pre post _ =>
+      (pre.map (·.renderList) |>.getD []) ++ [':', ':'] ++ post.renderList
+
+def ValidIPv6Derivation.render (d : ValidIPv6Derivation) : String :=
+  String.ofList d.renderList
+
+structure ValidDomainDerivation where
+  raw : String
+  ascii : Domain
+  strictValid : domainParserToASCII raw true = some ascii
+  noEndsInNumber : endsInNumber ascii.val ascii.nonEmpty = false
+  deriving DecidableEq, Repr
+
+inductive ValidHostDerivation where
+  | domain (d : ValidDomainDerivation)
+  | ipv4 (v4 : ValidIPv4Derivation)
+  | ipv6 (v6 : ValidIPv6Derivation)
+  deriving DecidableEq, Repr
+
+def renderHost : ValidHostDerivation → String
+  | .domain d => d.raw
+  | .ipv4 v4 => v4.render
+  | .ipv6 v6 => "[" ++ v6.render ++ "]"
+
+inductive ValidOpaqueHostDerivation where
+  | units (us : List URLUnit) (nonEmpty : us ≠ [])
+      (allValid : ∀ u ∈ us, u.valid isForbiddenHostCP = true)
+  | ipv6 (v6 : ValidIPv6Derivation)
+  deriving DecidableEq, Repr
+
+def renderOpaqueHost : ValidOpaqueHostDerivation → String
+  | .units us _ _ => renderURLUnits us
+  | .ipv6 v6 => "[" ++ v6.render ++ "]"
+
+def scanSchemePrefixList : List Char → Option (String × List Char)
+  | [] => none
+  | c0 :: rest =>
+      if Infra.isASCIIAlpha c0 then
+        match Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
+        | (tail, some (':', afterColon)) =>
+            some (String.ofList ((c0 :: tail).map Infra.asciiLowerChar), afterColon)
+        | _ => none
+      else none
+
+structure ValidURLScheme where
+  raw : String
+  valid : isURLSchemeString raw = true
+  deriving DecidableEq, Repr
+
+def ValidURLScheme.lower (s : ValidURLScheme) : String :=
+  Infra.asciiLowercase s.raw
+
+inductive URLSchemeKind where
+  | special
+  | file
+  | nonSpecial
+  deriving DecidableEq, Repr
+
+def isSpecialSchemeStr (s : String) : Bool :=
+  if h : Infra.isASCIIString s = true then isSpecialScheme ⟨s, h⟩ else false
+
+def isSingleDotSegmentStr (s : String) : Bool :=
+  if h : Infra.isASCIIString s = true then isSingleDotSegment ⟨s, h⟩ else false
+
+def isDoubleDotSegmentStr (s : String) : Bool :=
+  if h : Infra.isASCIIString s = true then isDoubleDotSegment ⟨s, h⟩ else false
+
+def ValidURLScheme.kind (s : ValidURLScheme) : URLSchemeKind :=
+  let low := s.lower
+  if low == "file" then .file else if isSpecialSchemeStr low then .special else .nonSpecial
+
+def isValidPortString (s : String) : Bool :=
+  s == "" || (s.toList.all Infra.isASCIIDigit && Bikeshed2Lean.parseRadixNat 10 s.toList ≤ 65535)
+
+structure ValidURLPort where
+  raw : String
+  valid : isValidPortString raw = true
+  deriving DecidableEq, Repr
+
+structure ValidURLUnits (excluded : Char → Bool) where
+  units : List URLUnit
+  valid : ∀ u ∈ units, u.valid excluded = true
+  deriving DecidableEq, Repr
+
+def ValidURLUnits.renderList {excluded : Char → Bool} (u : ValidURLUnits excluded) : List Char :=
+  renderURLUnitsList u.units
+
+def ValidURLUnits.render {excluded : Char → Bool} (u : ValidURLUnits excluded) : String :=
+  renderURLUnits u.units
+
+abbrev ValidURLQuery := ValidURLUnits (fun _ => false)
+abbrev ValidURLFragment := ValidURLUnits (fun _ => false)
+abbrev ValidURLPathSegment := ValidURLUnits (fun c => c == '/' || c == '?')
+
+structure ValidOpaquePath where
+  body : ValidURLUnits (fun c => c == '?')
+  headNotSlash : body.units.head? ≠ some (.cp '/')
+  deriving DecidableEq, Repr
+
+def ValidOpaquePath.render (p : ValidOpaquePath) : String :=
+  p.body.render
+
+structure ValidPathAbsolute where
+  segs : List ValidURLPathSegment
+  nonEmpty : segs ≠ []
+  deriving DecidableEq, Repr
+
+def ValidPathAbsolute.renderList (p : ValidPathAbsolute) : List Char :=
+  '/' :: List.intercalate ['/'] (p.segs.map (·.renderList))
+
+def ValidPathAbsolute.render (p : ValidPathAbsolute) : String :=
+  String.ofList p.renderList
+
+structure ValidPathAbsoluteNonAuthority where
+  path : ValidPathAbsolute
+  notDoubleSlash : match path.segs with | s0 :: _ :: _ => s0.units ≠ [] | _ => True
+  deriving DecidableEq, Repr
+
+def ValidPathAbsoluteNonAuthority.render (p : ValidPathAbsoluteNonAuthority) : String :=
+  p.path.render
+
+structure ValidPathRelative where
+  segs : List ValidURLPathSegment
+  nonEmpty : segs ≠ []
+  headNotSlash : match segs with | s0 :: _ :: _ => s0.units ≠ [] | _ => True
+  deriving DecidableEq, Repr
+
+def ValidPathRelative.renderList (p : ValidPathRelative) : List Char :=
+  List.intercalate ['/'] (p.segs.map (·.renderList))
+
+def ValidPathRelative.render (p : ValidPathRelative) : String :=
+  String.ofList p.renderList
+
+structure ValidPathRelativeSchemeLess where
+  path : ValidPathRelative
+  noSchemePrefix : scanSchemePrefixList path.renderList = none
+  deriving DecidableEq, Repr
+
+def ValidPathRelativeSchemeLess.render (p : ValidPathRelativeSchemeLess) : String :=
+  p.path.render
+
+inductive ValidOpaqueHostAndPort where
+  | empty
+  | hostPort (host : ValidOpaqueHostDerivation) (port? : Option ValidURLPort)
+  deriving DecidableEq, Repr
+
+def ValidOpaqueHostAndPort.render : ValidOpaqueHostAndPort → String
+  | .empty => ""
+  | .hostPort h p? => renderOpaqueHost h ++ (p?.map (fun p => ":" ++ p.raw) |>.getD "")
+
+structure ValidSchemeRelativeSpecial where
+  host : ValidHostDerivation
+  port? : Option ValidURLPort
+  path? : Option ValidPathAbsolute
+  deriving DecidableEq, Repr
+
+def ValidSchemeRelativeSpecial.render (d : ValidSchemeRelativeSpecial) : String :=
+  "//" ++ renderHost d.host ++ (d.port?.map (fun p => ":" ++ p.raw) |>.getD "") ++
+    (d.path?.map (·.render) |>.getD "")
+
+structure ValidSchemeRelative where
+  auth : ValidOpaqueHostAndPort
+  path? : Option ValidPathAbsolute
+  deriving DecidableEq, Repr
+
+def ValidSchemeRelative.render (d : ValidSchemeRelative) : String :=
+  "//" ++ d.auth.render ++ (d.path?.map (·.render) |>.getD "")
+
+inductive ValidFileRelativeBody where
+  | empty
+  | hostAndPath (host : ValidHostDerivation) (path? : Option ValidPathAbsolute)
+  | pathOnly (path : ValidPathAbsolute)
+  deriving DecidableEq, Repr
+
+structure ValidSchemeRelativeFile where
+  body : ValidFileRelativeBody
+  deriving DecidableEq, Repr
+
+def ValidSchemeRelativeFile.render (d : ValidSchemeRelativeFile) : String :=
+  "//" ++
+    match d.body with
+    | .empty => ""
+    | .hostAndPath h p? => renderHost h ++ (p?.map (·.render) |>.getD "")
+    | .pathOnly p => p.render
+
+inductive ValidNonSpecialBody where
+  | schemeRelative (sr : ValidSchemeRelative)
+  | pathAbsoluteNonAuth (pa : ValidPathAbsoluteNonAuthority)
+  | opaquePath (op : ValidOpaquePath)
+  deriving DecidableEq, Repr
+
+def ValidNonSpecialBody.render : ValidNonSpecialBody → String
+  | .schemeRelative sr => sr.render
+  | .pathAbsoluteNonAuth pa => pa.render
+  | .opaquePath op => op.render
+
+inductive ValidAbsoluteURL where
+  | special (scheme : ValidURLScheme) (hsp : scheme.kind = .special)
+      (body : ValidSchemeRelativeSpecial) (query? : Option ValidURLQuery)
+  | file (scheme : ValidURLScheme) (hf : scheme.kind = .file)
+      (body : ValidSchemeRelativeFile) (query? : Option ValidURLQuery)
+  | nonSpecial (scheme : ValidURLScheme) (hnsp : scheme.kind = .nonSpecial)
+      (body : ValidNonSpecialBody) (query? : Option ValidURLQuery)
+  deriving DecidableEq, Repr
+
+def ValidAbsoluteURL.render : ValidAbsoluteURL → String
+  | .special s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
+  | .file s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
+  | .nonSpecial s _ body q? => s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "")
+
+inductive ValidRelativeBody (base : Option URLRecord) where
+  | pathAbsoluteNonAuth (pa : ValidPathAbsoluteNonAuthority)
+  | pathRelativeSchemeLess (pr : ValidPathRelativeSchemeLess)
+  | schemeRelativeSpecial (b : URLRecord) (hb : base = some b)
+      (hsp : isSpecialScheme b.scheme = true ∧ b.scheme ≠ "file")
+      (body : ValidSchemeRelativeSpecial)
+  | schemeRelativeFile (b : URLRecord) (hb : base = some b) (hf : b.scheme = "file")
+      (body : ValidSchemeRelativeFile)
+  | schemeRelative (b : URLRecord) (hb : base = some b) (hnsp : isSpecialScheme b.scheme = false)
+      (body : ValidSchemeRelative)
+  deriving DecidableEq, Repr
+
+def ValidRelativeBody.render {base : Option URLRecord} :
+    ValidRelativeBody base → String
+  | .pathAbsoluteNonAuth pa => pa.render
+  | .pathRelativeSchemeLess pr => pr.render
+  | .schemeRelativeSpecial _ _ _ body => body.render
+  | .schemeRelativeFile _ _ _ body => body.render
+  | .schemeRelative _ _ _ body => body.render
+
+inductive ValidRelativeURLWithFragment (requireBase : Bool) (base : Option URLRecord) where
+  | opaqueBaseFrag (b : URLRecord) (hb : base = some b) (hop : b.opaquePath = true)
+      (frag : ValidURLFragment)
+  | nonOpaque
+      (hbase : if requireBase then base.isSome = true ∧ ∀ b, base = some b → ¬ b.opaquePath
+               else ∀ b, base = some b → ¬ b.opaquePath)
+      (body : ValidRelativeBody base) (query? : Option ValidURLQuery) (frag? : Option ValidURLFragment)
+  deriving DecidableEq, Repr
+
+def ValidRelativeURLWithFragment.render {req : Bool} {base : Option URLRecord} :
+    ValidRelativeURLWithFragment req base → String
+  | .opaqueBaseFrag _ _ _ frag => "#" ++ frag.render
+  | .nonOpaque _ body q? f? =>
+      body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
+        (f?.map (fun f => "#" ++ f.render) |>.getD "")
+
+inductive ValidURLDerivation (base : Option URLRecord) where
+  | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
+  | relative (rel : ValidRelativeURLWithFragment true base)
+  deriving DecidableEq, Repr
+
+def renderURLGrammar {base : Option URLRecord} :
+    ValidURLDerivation base → String
+  | .absolute abs f? => abs.render ++ (f?.map (fun f => "#" ++ f.render) |>.getD "")
+  | .relative rel => rel.render
 
 end
 
