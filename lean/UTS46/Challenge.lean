@@ -2,6 +2,8 @@ module
 
 public import UTS46.Spec
 
+set_option warn.sorry false
+
 /-!
 # Challenge Theorems for Standalone `UTS46` (ADR 0010)
 
