@@ -216,7 +216,8 @@ private theorem parseIPv4Number_cons_ne_zero {c c2 : Char} (rest2 : List Char) (
       exact hnz (List.cons.inj this).1
     have h3 : (some c == some '0') = false := by
       apply Bool.eq_false_iff.mpr; intro h; exact hnz (Option.some.inj (eq_of_beq h))
-    simp only [Infra.ASCIIString.toList, hne_str, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte,
+    simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str, Bool.false_eq_true,
+      ↓reduceDIte, ↓reduceIte,
       String.toList_ofList, List.take_succ_cons, List.take_zero, List.getElem?_cons_zero,
       h1, h2, h3, Bool.or_self, Bool.and_false, isRadixDigit_10_eq_isASCIIDigit,
       list_any_not_eq]
@@ -241,7 +242,8 @@ private theorem parseIPv4Number_singleton (c : Char) :
       apply Bool.eq_false_iff.mpr; intro h
       have := congrArg String.toList (eq_of_beq h)
       simp at this
-    simp only [Infra.ASCIIString.toList, hne_str, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte,
+    simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str, Bool.false_eq_true,
+      ↓reduceDIte, ↓reduceIte,
       String.toList_singleton, List.length_singleton, show ¬(1 ≥ 2) by omega, decide_false,
       Bool.false_and, isRadixDigit_10_eq_isASCIIDigit, List.any_cons, List.any_nil, Bool.or_false]
     by_cases hc : isASCIIDigit c = true
@@ -319,7 +321,8 @@ theorem validPart_of_parseIPv4Number_no_err {cs : List Char} {n : Nat}
                 apply Bool.eq_false_iff.mpr; intro h
                 have := congrArg String.toList (eq_of_beq h)
                 simp at this
-              simp only [Infra.ASCIIString.toList, hne_str, Bool.false_eq_true, ↓reduceDIte,
+              simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str,
+                Bool.false_eq_true, ↓reduceDIte,
                 ↓reduceIte, String.toList_ofList, List.length_cons,
                 show rest2.length + 1 + 1 ≥ 2 by omega, decide_true, Bool.true_and,
                 List.getElem?_cons_zero, beq_self_eq_true] at hparse
@@ -452,12 +455,11 @@ theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivatio
       have hne4s : a4.val ≠ "" := by
         rw [ha4]; intro h; exact hne4 (by simpa using congrArg String.toList h)
       have hne4b : (a4.val == "") = false := beq_false_of_ne hne4s
-      have hne4bne : (a4.val != "") = true := by simp [hne4s]
       have hdig4' : a4.toList.all Infra.isASCIIDigit = true := by
         simpa [Infra.ASCIIString.toList, ha4] using hdig4
       have hlast : [a1, a2, a3, a4].getLast! = a4 := rfl
-      simp only [hlast, hne4b, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte, hne4bne, hdig4',
-        Bool.and_self]
+      simp only [hlast, Bikeshed2Lean.isIdentical, hne4b, Bool.not_false, Bool.false_eq_true,
+        ↓reduceDIte, ↓reduceIte, hdig4', Bool.and_self]
 
 theorem _root_.URL.ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by
@@ -3936,7 +3938,8 @@ private theorem domainParser_false_eq_clean (domain : String) :
   unfold domainParser Bikeshed2Lean.runParseM domainParserFalseClean
   dsimp only
   simp only [parseM_run_bind, parseM_run_ite, parseM_run_dite, parseM_run_recordError, parseM_run_pure,
-    parseM_run_fail, isASCIIString, show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte]
+    parseM_run_fail, isASCIIString, Bikeshed2Lean.isIdentical, show (false == true) = false from rfl,
+    Bool.false_eq_true, ↓reduceIte]
   cases (domainParserToASCII domain true).isNone <;>
     simp only [Bool.false_eq_true, ↓reduceIte, List.nil_append] <;>
     (by_cases hasc : Infra.isASCIIString domain = true
@@ -4145,7 +4148,7 @@ private theorem hostParser_eq_clean (input : String) (isOpaque : Bool) :
   unfold hostParser Bikeshed2Lean.runParseM hostParserClean
   dsimp only
   simp only [parseM_run_bind, parseM_run_ite, parseM_run_recordError, parseM_run_recordErrors,
-    parseM_run_fail]
+    parseM_run_fail, Bikeshed2Lean.isIdentical]
   by_cases hsw : input.startsWith "[" = true
   · simp only [hsw, ↓reduceIte]
     by_cases hew : input.endsWith "]" = true

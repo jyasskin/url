@@ -75,8 +75,8 @@ abbrev hostParser_patched (input : String) (isOpaque : Bool) : ParseOutcome Host
 
 abbrev EncodeOrFailFn := Encoding.EncodeOrFailFn
 export Encoding (utf8EncodeCharList utf8EncodeList utf8EncodeString)
-abbrev utf8DecodeWithoutBOM (bs : List UInt8) : String :=
-  String.ofList (Encoding.utf8DecodeWithoutBOM bs)
+abbrev utf8DecodeWithoutBOM (bs : Infra.ByteSequence) : String :=
+  String.ofList (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList bs))
 
 /-! ## Proof-Model Helpers -/
 

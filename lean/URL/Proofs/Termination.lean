@@ -1066,10 +1066,13 @@ private theorem validateURLUnit_step_errors (cs : List Char) (ptr : Nat) (ch : C
     have hpctne : (ch != '%') = true := by simp [bne, hpctf]
     cases hucp : isURLCodePoint ch <;> simp [hpctf, hpctne]
 
+private theorem not_beq_eq_bne {α : Type} [BEq α] (a b : α) : (!(a == b)) = (a != b) := rfl
+
 local syntax "simp_stepm" : tactic
 local macro_rules
   | `(tactic| simp_stepm) =>
     `(tactic| (simp only [
+        Bikeshed2Lean.isIdentical, not_beq_eq_bne,
         run_bind_getMachineState, run_bind_getState, run_bind_getEnv,
         run_bind_setState, run_setState,
         run_bind_setEnv, run_setEnv,

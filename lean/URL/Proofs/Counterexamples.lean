@@ -201,7 +201,8 @@ theorem hostParser_bom_ipv4_records_error :
     unfold domainParser Bikeshed2Lean.runParseM
     dsimp only
     simp only [parseM_run_bind, parseM_run_ite, parseM_run_dite, parseM_run_pure,
-      parseM_run_fail, show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte,
+      parseM_run_fail, Bikeshed2Lean.isIdentical, show (false == true) = false from rfl,
+      Bool.false_eq_true, ↓reduceIte,
       hbom_st, Option.isNone_some, show Infra.isASCIIString "\uFEFF1.2.3.4" = false from hasc2,
       ↓reduceDIte, hbom_rel]
     decide
@@ -217,9 +218,9 @@ theorem hostParser_bom_ipv4_records_error :
     unfold hostParser_patched hostParser Bikeshed2Lean.runParseM
     dsimp only
     simp only [parseM_run_bind, parseM_run_recordError, parseM_run_recordErrors,
-      parseM_run_pure, hsw,
+      parseM_run_pure, Bikeshed2Lean.isIdentical, hsw,
       show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte,
-      hpct, show String.ofList (Encoding.utf8DecodeWithoutBOM (percentDecodeString "\uFEFF1.2.3.4")) = "\uFEFF1.2.3.4" from hdec,
+      hpct, show String.ofList (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList (percentDecodeString "\uFEFF1.2.3.4"))) = "\uFEFF1.2.3.4" from hdec,
       hdom, hend, show Infra.isASCIIString "\uFEFF1.2.3.4" = false from hasc2,
       hv4, Bool.not_false, ↓reduceDIte, List.nil_append, List.append_nil]
 

@@ -41,6 +41,8 @@ instance : DecidableEq Domain := fun a b =>
   | isTrue h => isTrue (Domain.ext h)
   | isFalse h => isFalse (fun heq => h (congrArg Domain.val heq))
 
+instance : Bikeshed2Lean.ValueIdentity Domain where
+
 instance : Repr Domain where
   reprPrec d prec := reprPrec d.val prec
 
@@ -62,6 +64,8 @@ instance : DecidableEq OpaqueHost := fun a b =>
   | isTrue h => isTrue (OpaqueHost.ext h)
   | isFalse h => isFalse (fun heq => h (congrArg OpaqueHost.val heq))
 
+instance : Bikeshed2Lean.ValueIdentity OpaqueHost where
+
 instance : Repr OpaqueHost where
   reprPrec h prec := reprPrec h.val prec
 
@@ -78,6 +82,8 @@ inductive Host where
   | opaque (value : OpaqueHost)
   | empty
   deriving DecidableEq, Repr, Inhabited
+
+instance : Bikeshed2Lean.ValueIdentity Host where
 
 instance : Coe Domain Host := ⟨Host.domain⟩
 instance : Coe OpaqueHost Host := ⟨Host.opaque⟩

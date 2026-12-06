@@ -51,6 +51,8 @@ inductive ValidationError where
   | fileInvalidWindowsDriveLetterHost
   deriving DecidableEq, Repr, Inhabited
 
+instance : Bikeshed2Lean.ValueIdentity ValidationError where
+
 def ValidationError.toSpecName : ValidationError → String
   | .domainToASCII => "domain-to-ASCII"
   | .domainPercentEncoded => "domain-percent-encoded"
@@ -105,18 +107,18 @@ def percentEncodeByte (b : UInt8) : Infra.ASCIIString :=
 
 /-- Compiled from `url.bs`:L418 (`#percent-decode`). -/
 def percentDecodeBytes (input : Infra.ByteSequence) : Infra.ByteSequence :=
-  let output := []
-  let forRes_5 := Bikeshed2Lean.forEachSkipLoop (input) (fun _idx byte output_1 =>
-    if (byte != 0x25) then
-      let output_2 := (output_1 ++ [byte])
+  let output := (Bikeshed2Lean.SeqLike.empty : Infra.ByteSequence)
+  let forRes_5 := Bikeshed2Lean.forEachSkipLoop (Bikeshed2Lean.SeqLike.toList (input)) (fun _idx byte output_1 =>
+    if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
+      let output_2 := (Bikeshed2Lean.SeqLike.push output_1 (byte))
       Bikeshed2Lean.LoopStep.next (output_2, 0)
     else
-      if (byte == 0x25) && (!(Bikeshed2Lean.hasTwoFollowing (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66)) input _idx)) then
-        let output_3 := (output_1 ++ [byte])
+      if (Bikeshed2Lean.isIdentical (byte) (0x25)) && (!(Bikeshed2Lean.hasTwoFollowing (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66)) (Bikeshed2Lean.SeqLike.toList input) _idx)) then
+        let output_3 := (Bikeshed2Lean.SeqLike.push output_1 (byte))
         Bikeshed2Lean.LoopStep.next (output_3, 0)
       else
-        let bytePoint := (Bikeshed2Lean.parseRadixNat 16 (Infra.isomorphicDecode [input[_idx + 1]!, input[_idx + 2]!]).toList)
-        let output_4 := (output_1 ++ [(UInt8.ofNat bytePoint)])
+        let bytePoint := (Bikeshed2Lean.parseRadixNat 16 (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList [(Bikeshed2Lean.SeqLike.toList input)[_idx + 1]!, (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList)
+        let output_4 := (Bikeshed2Lean.SeqLike.push output_1 ((UInt8.ofNat bytePoint)))
         Bikeshed2Lean.LoopStep.next (output_4, 2)
   ) output
   match forRes_5 with
@@ -127,7 +129,7 @@ def percentDecodeBytes (input : Infra.ByteSequence) : Infra.ByteSequence :=
 /-- Compiled from `url.bs`:L461 (`#string-percent-decode`). -/
 def percentDecodeString (input : String) : Infra.ByteSequence :=
   let bytes := (Encoding.utf8Encode (input.toList))
-  (percentDecodeBytes bytes)
+  (percentDecodeBytes (Bikeshed2Lean.SeqLike.ofList bytes))
 
 /-- Compiled from `url.bs`:L478 (`#c0-control-percent-encode-set`). -/
 def inC0EncodeSet (c : Char) : Bool :=
@@ -173,6 +175,8 @@ inductive PercentEncodeSet where
   | formUrlencoded
   deriving DecidableEq, Repr
 
+instance : Bikeshed2Lean.ValueIdentity PercentEncodeSet where
+
 def PercentEncodeSet.contains : PercentEncodeSet → Char → Bool
   | .c0Control => inC0EncodeSet
   | .fragment => inFragmentEncodeSet
@@ -185,7 +189,8 @@ def PercentEncodeSet.contains : PercentEncodeSet → Char → Bool
 
 /-- Compiled from `url.bs`:L524 (`#string-percent-encode-after-encoding`). -/
 def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (percentEncodeSet : PercentEncodeSet) (_h_assert_1 : encoding = Encoding.utf8 ∨ percentEncodeSet = PercentEncodeSet.specialQuery ∨ percentEncodeSet = PercentEncodeSet.formUrlencoded) : Infra.ASCIIString :=
-  let spaceAsPlus := (if (percentEncodeSet == PercentEncodeSet.formUrlencoded) then true else false)
+  let _ := Bikeshed2Lean.isIdentical (encoding) (encoding)
+  let spaceAsPlus := (if (Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded)) then true else false)
   let encoder := (Encoding.getEncoder encoding)
   let inputQueue := (input.toList)
   let output : Infra.ASCIIString := ⟨"", rfl⟩
@@ -198,8 +203,8 @@ def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (
       let potentialError_4 := qRes_2.2.1
       let inputQueue_5 := qRes_2.2.2
       have _h_consumer_prog := (encoder).progress inputQueue_l
-      let forRes_12 := Bikeshed2Lean.forEachLoop (encodeOutput_3) (fun byte output_6 =>
-        if (spaceAsPlus == true) && (byte == 0x20) then
+      let forRes_12 := Bikeshed2Lean.forEachLoop (Bikeshed2Lean.SeqLike.toList (((Bikeshed2Lean.SeqLike.ofList (encodeOutput_3)) : Infra.ByteSequence))) (fun byte output_6 =>
+        if (Bikeshed2Lean.isIdentical (spaceAsPlus) (true)) && (Bikeshed2Lean.isIdentical (byte) (0x20)) then
           let output_7 := ⟨(output_6).val.push ('+'), by have _hv := (output_6).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push, List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at _hv ⊢; refine ⟨_hv, ?_⟩; decide⟩
           Bikeshed2Lean.LoopStep.next output_7
         else
@@ -265,7 +270,7 @@ def domainParser (domain : String) (beStrict : Bool) : Bikeshed2Lean.ParseOutcom
       pure ()
     else do
       pure ()
-    if (beStrict == true) then do
+    if (Bikeshed2Lean.isIdentical (beStrict) (true)) then do
       match strictResult with
       | none => do
         Bikeshed2Lean.MonadParse.fail
@@ -281,7 +286,7 @@ def domainParser (domain : String) (beStrict : Bool) : Bikeshed2Lean.ParseOutcom
           Bikeshed2Lean.MonadParse.fail
         | some result_4 => do
           pure result_4
-      if _h_if_6 : ((result_5.val == "")) then do
+      if _h_if_6 : ((Bikeshed2Lean.isIdentical (result_5.val) (""))) then do
         Bikeshed2Lean.MonadParse.fail
       else do
         if (result_5.toList.any isForbiddenDomainCP) then do
@@ -292,16 +297,16 @@ def domainParser (domain : String) (beStrict : Bool) : Bikeshed2Lean.ParseOutcom
 
 /-- Compiled from `url.bs`:L1320 (`#ipv4-number-parser`). -/
 def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
-  if _h_if_1 : ((input.val == "")) then
+  if _h_if_1 : ((Bikeshed2Lean.isIdentical (input.val) (""))) then
     none
   else
     let validationError := false
     let R := 10
-    if (input.toList.length ≥ 2) && (((String.ofList (input.toList.take 2)) == "0X") || ((String.ofList (input.toList.take 2)) == "0x")) then
+    if (input.toList.length ≥ 2) && ((Bikeshed2Lean.isIdentical ((String.ofList (input.toList.take 2))) ("0X")) || (Bikeshed2Lean.isIdentical ((String.ofList (input.toList.take 2))) ("0x"))) then
       let validationError_2 := true
       let input_3 := (⟨String.ofList (input.val.toList.drop 2), by have _hv := (input).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_ofList] at _hv ⊢; exact Bikeshed2Lean.all_drop _ _ 2 _hv⟩ : Infra.ASCIIString)
       let R_4 := 16
-      if _h_if_5 : ((input_3.val == "")) then
+      if _h_if_5 : ((Bikeshed2Lean.isIdentical (input_3.val) (""))) then
         some ((0, true))
       else
         if (input_3.toList.any (fun _c => !(Bikeshed2Lean.isRadixDigit R_4 _c))) then
@@ -310,11 +315,11 @@ def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
           let output := (Bikeshed2Lean.parseRadixNat R_4 input_3.toList)
           some ((output, validationError_2))
     else
-      if (input.toList.length ≥ 2) && ((input.toList[0]?) == (some ('0'))) then
+      if (input.toList.length ≥ 2) && (Bikeshed2Lean.isIdentical ((input.toList[0]?)) ((some ('0')))) then
         let validationError_6 := true
         let input_7 := (⟨String.ofList (input.val.toList.drop 1), by have _hv := (input).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_ofList] at _hv ⊢; exact Bikeshed2Lean.all_drop _ _ 1 _hv⟩ : Infra.ASCIIString)
         let R_8 := 8
-        if _h_if_9 : ((input_7.val == "")) then
+        if _h_if_9 : ((Bikeshed2Lean.isIdentical (input_7.val) (""))) then
           some ((0, true))
         else
           if (input_7.toList.any (fun _c => !(Bikeshed2Lean.isRadixDigit R_8 _c))) then
@@ -323,7 +328,7 @@ def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
             let output := (Bikeshed2Lean.parseRadixNat R_8 input_7.toList)
             some ((output, validationError_6))
       else
-        if _h_if_10 : ((input.val == "")) then
+        if _h_if_10 : ((Bikeshed2Lean.isIdentical (input.val) (""))) then
           some ((0, true))
         else
           if (input.toList.any (fun _c => !(Bikeshed2Lean.isRadixDigit R _c))) then
@@ -335,10 +340,10 @@ def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
 /-- Compiled from `url.bs`:L1208 (`#ends-in-a-number-checker`). -/
 def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : input.val ≠ "") : Bool :=
   let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
-  if _h_if_1 : (((parts.getLast!).val == "")) then
+  if _h_if_1 : ((Bikeshed2Lean.isIdentical ((parts.getLast!).val) (""))) then
     let parts_2 := parts.dropLast
     let last := (parts_2.getLast!)
-    if (last.val != "") && (last.toList.all Infra.isASCIIDigit) then
+    if (!(Bikeshed2Lean.isIdentical (last.val) (""))) && (last.toList.all Infra.isASCIIDigit) then
       true
     else
       if ((parseIPv4Number last).isSome) then
@@ -347,7 +352,7 @@ def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : input.val ≠ "") : 
         false
   else
     let last := (parts.getLast!)
-    if (last.val != "") && (last.toList.all Infra.isASCIIDigit) then
+    if (!(Bikeshed2Lean.isIdentical (last.val) (""))) && (last.toList.all Infra.isASCIIDigit) then
       true
     else
       if ((parseIPv4Number last).isSome) then
@@ -373,7 +378,7 @@ def isValidDomain (input : Infra.JSString) : Bool :=
 def ipv4Parser (input : Infra.ASCIIString) : Bikeshed2Lean.ParseOutcome ValidationError UInt32 :=
   Bikeshed2Lean.runParseM (do
     let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
-    let parts_3 ← if _h_if_1 : (((parts.getLast!).val == "")) then do
+    let parts_3 ← if _h_if_1 : ((Bikeshed2Lean.isIdentical ((parts.getLast!).val) (""))) then do
       Bikeshed2Lean.MonadParse.recordError .ipv4EmptyPart
       if ((Infra.listSize parts) > 1) then do
         let parts_2 := parts.dropLast
@@ -398,7 +403,7 @@ def ipv4Parser (input : Infra.ASCIIString) : Bikeshed2Lean.ParseOutcome Validati
           Bikeshed2Lean.MonadParse.recordError .ipv4NonNumericPart
           Bikeshed2Lean.MonadParse.fail
         | some result => do
-          if ((result.2) == true) then do
+          if (Bikeshed2Lean.isIdentical ((result.2)) (true)) then do
             Bikeshed2Lean.MonadParse.recordError .ipv4NonDecimalPart
             pure ()
           else do
@@ -442,7 +447,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
     let compress : Option Nat := none
     let _pcs_1 : List Char := input.toList
     let pointer : Int := 0
-    let ⟨(compress_6, pieceIndex_7, pointer_8), _h_sub_9⟩ : { _t : (Option Nat) × Nat × Int // _t.2.1 ≤ 8 } ← if ((if pointer < 0 then none else _pcs_1[pointer.toNat]?) == (some (':'))) then do
+    let ⟨(compress_6, pieceIndex_7, pointer_8), _h_sub_9⟩ : { _t : (Option Nat) × Nat × Int // _t.2.1 ≤ 8 } ← if (Bikeshed2Lean.isIdentical ((if pointer < 0 then none else _pcs_1[pointer.toNat]?)) ((some (':')))) then do
       if _h_if_2 : (!((if pointer < 0 then _pcs_1 else _pcs_1.drop (pointer.toNat + 1)).head? == some ':')) then do
         Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCompression
         Bikeshed2Lean.MonadParse.fail
@@ -455,11 +460,11 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
       pure ⟨(compress, pieceIndex, pointer), by (try simp_all +zetaDelta); try omega⟩
     let rec whileLoop_10 (address_l_11 : List UInt16) (compress_l_12 : Option Nat) (pieceIndex_l_13 : Nat) (pointer_l_14 : Int) (_h_bound_15 : pieceIndex_l_13 ≤ 8) : Bikeshed2Lean.ParseM ValidationError ((List UInt16) × (Option Nat) × Nat × Int) := do
       if _h_while : (((if pointer_l_14 < 0 then none else _pcs_1[pointer_l_14.toNat]?).isSome)) then do
-        if _h_if_16 : ((pieceIndex_l_13 == 8)) then do
+        if _h_if_16 : ((Bikeshed2Lean.isIdentical (pieceIndex_l_13) (8))) then do
           Bikeshed2Lean.MonadParse.recordError .ipv6TooManyPieces
           Bikeshed2Lean.MonadParse.fail
         else do
-          if _h_if_17 : (((if pointer_l_14 < 0 then none else _pcs_1[pointer_l_14.toNat]?) == (some (':')))) then do
+          if _h_if_17 : ((Bikeshed2Lean.isIdentical ((if pointer_l_14 < 0 then none else _pcs_1[pointer_l_14.toNat]?)) ((some (':'))))) then do
             if _h_if_18 : ((compress_l_12.isSome)) then do
               Bikeshed2Lean.MonadParse.recordError .ipv6MultipleCompression
               Bikeshed2Lean.MonadParse.fail
@@ -482,8 +487,8 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
             termination_by 4 - length_l_23
             decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
             let (length_29, pointer_30, value_31) ← whileLoop_22 length pointer_l_14 value
-            if _h_if_32 : (((if pointer_30 < 0 then none else _pcs_1[pointer_30.toNat]?) == (some ('.')))) then do
-              if _h_if_33 : ((length_29 == 0)) then do
+            if _h_if_32 : ((Bikeshed2Lean.isIdentical ((if pointer_30 < 0 then none else _pcs_1[pointer_30.toNat]?)) ((some ('.'))))) then do
+              if _h_if_33 : ((Bikeshed2Lean.isIdentical (length_29) (0))) then do
                 Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
                 Bikeshed2Lean.MonadParse.fail
               else do
@@ -497,7 +502,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                     if _h_while : (((if pointer_l_40 < 0 then none else _pcs_1[pointer_l_40.toNat]?).isSome)) then do
                       let ipv4Piece : Option Nat := none
                       let ⟨pointer_45, _h_sub_46⟩ : { _t : Int // numbersSeen_l_38 < 4 } ← if _h_if_42 : ((numbersSeen_l_38 > 0)) then do
-                        if _h_if_43 : (((if pointer_l_40 < 0 then none else _pcs_1[pointer_l_40.toNat]?) == (some ('.'))) && (numbersSeen_l_38 < 4)) then do
+                        if _h_if_43 : ((Bikeshed2Lean.isIdentical ((if pointer_l_40 < 0 then none else _pcs_1[pointer_l_40.toNat]?)) ((some ('.')))) && (numbersSeen_l_38 < 4)) then do
                           let pointer_44 : Int := pointer_l_40 + (1 : Int)
                           pure ⟨pointer_44, by (try simp_all +zetaDelta); try omega⟩
                         else do
@@ -517,7 +522,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                                 let ipv4Piece_52 := (some (number))
                                 pure ipv4Piece_52
                               else do
-                                if _h_if_53 : ((ipv4Piece_l_49 == (some (0)))) then do
+                                if _h_if_53 : ((Bikeshed2Lean.isIdentical (ipv4Piece_l_49) ((some (0))))) then do
                                   Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
                                   Bikeshed2Lean.MonadParse.fail
                                 else do
@@ -538,7 +543,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                         let (ipv4Piece_58, pointer_59) ← whileLoop_48 ipv4Piece pointer_45
                         let address_60 := address_l_37.set (pieceIndex_l_39) ((UInt16.ofNat ((((address_l_37[pieceIndex_l_39]!).toNat) * 0x100) + (ipv4Piece_58.getD 0))))
                         let numbersSeen_61 := numbersSeen_l_38 + 1
-                        if _h_if_62 : ((numbersSeen_61 == 2) || (numbersSeen_61 == 4)) then do
+                        if _h_if_62 : ((Bikeshed2Lean.isIdentical (numbersSeen_61) (2)) || (Bikeshed2Lean.isIdentical (numbersSeen_61) (4))) then do
                           let pieceIndex_63 := pieceIndex_l_39 + 1
                           whileLoop_36 address_60 numbersSeen_61 pieceIndex_63 pointer_59 (by (try simp_all +zetaDelta); try omega)
                         else do
@@ -548,13 +553,13 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                   termination_by 4 - numbersSeen_l_38
                   decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
                   let (address_64, numbersSeen_65, pieceIndex_66, pointer_67) ← whileLoop_36 address_l_11 numbersSeen pieceIndex_l_13 pointer_34 (by (try simp_all +zetaDelta); try omega)
-                  if _h_if_68 : ((numbersSeen_65 != 4)) then do
+                  if _h_if_68 : (!(Bikeshed2Lean.isIdentical (numbersSeen_65) (4))) then do
                     Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6TooFewParts
                     Bikeshed2Lean.MonadParse.fail
                   else do
                     pure (address_64, compress_l_12, pieceIndex_66, pointer_67)
             else do
-              let pointer_73 ← if _h_if_69 : (((if pointer_30 < 0 then none else _pcs_1[pointer_30.toNat]?) == (some (':')))) then do
+              let pointer_73 ← if _h_if_69 : ((Bikeshed2Lean.isIdentical ((if pointer_30 < 0 then none else _pcs_1[pointer_30.toNat]?)) ((some (':'))))) then do
                 let pointer_70 : Int := pointer_30 + (1 : Int)
                 if _h_if_71 : (((if pointer_70 < 0 then none else _pcs_1[pointer_70.toNat]?).isNone)) then do
                   Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCodePoint
@@ -584,7 +589,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
       let swaps := (pieceIndex_79 - (compress_78.getD 0))
       let pieceIndex_81 := 7
       let rec whileLoop_82 (address_l_83 : List UInt16) (pieceIndex_l_84 : Nat) (swaps_l_85 : Nat) : Bikeshed2Lean.ParseM ValidationError ((List UInt16) × Nat × Nat) := do
-        if _h_while : ((pieceIndex_l_84 != 0) && (swaps_l_85 > 0)) then do
+        if _h_while : ((!(Bikeshed2Lean.isIdentical (pieceIndex_l_84) (0))) && (swaps_l_85 > 0)) then do
           let address_86 := Bikeshed2Lean.swapAt address_l_83 (pieceIndex_l_84) ((((compress_78.getD 0) + swaps_l_85) - 1))
           let pieceIndex_87 := pieceIndex_l_84 - 1
           let swaps_88 := swaps_l_85 - 1
@@ -596,7 +601,7 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
       let (address_89, pieceIndex_90, _) ← whileLoop_82 address_77 pieceIndex_81 swaps
       pure (address_89, pieceIndex_90)
     else do
-      if (compress_78.isNone) && (pieceIndex_79 != 8) then do
+      if (compress_78.isNone) && (!(Bikeshed2Lean.isIdentical (pieceIndex_79) (8))) then do
         Bikeshed2Lean.MonadParse.recordError .ipv6TooFewPieces
         Bikeshed2Lean.MonadParse.fail
       else do
@@ -642,11 +647,11 @@ structure URLRecord where
 
 /-- Compiled from `url.bs`:L2089 (`#single-dot-path-segment`). -/
 def isSingleDotSegment (s : Infra.ASCIIString) : Bool :=
-  (s.val == ".") || (Infra.isASCIICaseInsensitive s.val "%2e")
+  (Bikeshed2Lean.isIdentical (s.val) (".")) || (Infra.isASCIICaseInsensitive s.val "%2e")
 
 /-- Compiled from `url.bs`:L2095 (`#double-dot-path-segment`). -/
 def isDoubleDotSegment (s : Infra.ASCIIString) : Bool :=
-  (s.val == "..") || ((Infra.isASCIICaseInsensitive s.val ".%2e") || (Infra.isASCIICaseInsensitive s.val "%2e.") || (Infra.isASCIICaseInsensitive s.val "%2e%2e"))
+  (Bikeshed2Lean.isIdentical (s.val) ("..")) || ((Infra.isASCIICaseInsensitive s.val ".%2e") || (Infra.isASCIICaseInsensitive s.val "%2e.") || (Infra.isASCIICaseInsensitive s.val "%2e%2e"))
 
 /-- Compiled from `url.bs`:L2108 (`#default-port`). -/
 def defaultPort (key : Infra.ASCIIString) : Option UInt16 :=
@@ -673,7 +678,7 @@ def URLRecord.isNotSpecial (x : URLRecord) : Bool :=
 
 /-- Compiled from `url.bs`:L2124 (`#include-credentials`). -/
 def URLRecord.includesCredentials (x : URLRecord) : Bool :=
-  (x.username.val != "") || (x.password.val != "")
+  (!(Bikeshed2Lean.isIdentical (x.username.val) (""))) || (!(Bikeshed2Lean.isIdentical (x.password.val) ("")))
 
 /-- Compiled from `url.bs`:L2128 (`#url-opaque-path`). -/
 def URLRecord.opaquePath (x : URLRecord) : Bool :=
@@ -681,19 +686,19 @@ def URLRecord.opaquePath (x : URLRecord) : Bool :=
 
 /-- Compiled from `url.bs`:L2131 (`#cannot-have-a-username-password-port`). -/
 def cannotHaveUsernamePasswordPort (x : URLRecord) : Bool :=
-  ((x.host.isNone) || (x.host == (some (URL.Host.empty)))) || (x.scheme.val == "file")
+  ((x.host.isNone) || (match x.host with | some .empty => true | _ => false)) || (Bikeshed2Lean.isIdentical (x.scheme.val) ("file"))
 
 /-- Compiled from `url.bs`:L2142 (`#windows-drive-letter`). -/
 def isWindowsDriveLetter (s : String) : Bool :=
-  (s.toList.length == 2) && ((match (s.toList[0]?) with | some _ch => Infra.isASCIIAlpha _ch | none => false) && (((s.toList[1]?) == (some (':'))) || ((s.toList[1]?) == (some ('|')))))
+  (s.toList.length == 2) && ((match (s.toList[0]?) with | some _ch => Infra.isASCIIAlpha _ch | none => false) && ((Bikeshed2Lean.isIdentical ((s.toList[1]?)) ((some (':')))) || (Bikeshed2Lean.isIdentical ((s.toList[1]?)) ((some ('|'))))))
 
 /-- Compiled from `url.bs`:L2145 (`#normalized-windows-drive-letter`). -/
 def isNormalizedWindowsDriveLetter (s : String) : Bool :=
-  (isWindowsDriveLetter s) && (((s.toList[1]?) == (some (':'))))
+  (isWindowsDriveLetter s) && ((Bikeshed2Lean.isIdentical ((s.toList[1]?)) ((some (':')))))
 
 /-- Compiled from `url.bs`:L2152 (`#start-with-a-windows-drive-letter`). -/
 def startsWithWindowsDriveLetter (s : String) : Bool :=
-  (((Infra.stringLength s) ≥ 2)) && (isWindowsDriveLetter (String.ofList (s.toList.take 2))) && (((Infra.stringLength s) == 2) || (((s.toList[2]?) == '/') || ((s.toList[2]?) == '\\') || ((s.toList[2]?) == '?') || ((s.toList[2]?) == '#')))
+  (((Infra.stringLength s) ≥ 2)) && (isWindowsDriveLetter (String.ofList (s.toList.take 2))) && ((Bikeshed2Lean.isIdentical ((Infra.stringLength s)) (2)) || ((Bikeshed2Lean.isIdentical ((s.toList[2]?)) ('/')) || (Bikeshed2Lean.isIdentical ((s.toList[2]?)) ('\\')) || (Bikeshed2Lean.isIdentical ((s.toList[2]?)) ('?')) || (Bikeshed2Lean.isIdentical ((s.toList[2]?)) ('#'))))
 
 def startsWithWindowsDriveLetterList (cs : List Char) : Bool :=
   startsWithWindowsDriveLetter (String.ofList cs)
@@ -720,7 +725,7 @@ def opaqueHostParser (input : String) : Bikeshed2Lean.ParseOutcome ValidationErr
       else do
         pure ()
       let output := (utf8PercentEncodeSpec input PercentEncodeSet.c0Control)
-      if _h_if_1 : ((output.val == "")) then do
+      if _h_if_1 : ((Bikeshed2Lean.isIdentical (output.val) (""))) then do
         pure (URL.Host.empty)
       else do
         pure ((URL.OpaqueHost.mk output (by simpa using _h_if_1)))
@@ -740,7 +745,7 @@ def hostParser (input : String) (isOpaque : Bool := false) : Bikeshed2Lean.Parse
         | none => Bikeshed2Lean.MonadParse.fail
         | some _v => pure _v
     else do
-      if (isOpaque == true) then do
+      if (Bikeshed2Lean.isIdentical (isOpaque) (true)) then do
         let pRes_2 := (opaqueHostParser input)
         Bikeshed2Lean.recordErrors pRes_2.errors
         match pRes_2.value with
@@ -752,7 +757,7 @@ def hostParser (input : String) (isOpaque : Bool := false) : Bikeshed2Lean.Parse
           pure ()
         else do
           pure ()
-        let domain := (Encoding.utf8DecodeWithoutBOM (percentDecodeString input))
+        let domain := (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList (percentDecodeString input)))
         let pRes_3 := (domainParser (String.ofList domain) false)
         Bikeshed2Lean.recordErrors pRes_3.errors
         match pRes_3.value with
@@ -849,7 +854,7 @@ def URLRecord.shortenPath (url : URLRecord) (_h_assert_1 : URLRecord.opaquePath 
   match _h_sum_1 : url.path with
   | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))
   | .list path =>
-    if (url.scheme.val == "file") && ((Infra.listSize path) == 1) && (isNormalizedWindowsDriveLetter ((path[0]!)).val) then
+    if (Bikeshed2Lean.isIdentical (url.scheme.val) ("file")) && (Bikeshed2Lean.isIdentical ((Infra.listSize path)) (1)) && (isNormalizedWindowsDriveLetter ((path[0]!)).val) then
       url
     else
       let path_2 := path.dropLast
@@ -886,6 +891,8 @@ inductive URLParserState where
   | query
   | fragment
   deriving DecidableEq, Repr, Inhabited
+
+instance : Bikeshed2Lean.ValueIdentity URLParserState where
 
 def URLParserState.rank : URLParserState → Nat
   | .schemeStart => 21
@@ -960,11 +967,11 @@ def basicURLParserFullWith_step_scheme (base : Option URLRecord) (stateOverride 
   let _rem ← Bikeshed2Lean.remaining
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : Infra.isASCIIString env.buffer = true := hinv.2
-  if _h_if_4 : ((match c with | some _ch => Infra.isASCIIAlphanumeric _ch | none => false) || (c == (some ('+'))) || (c == (some ('-'))) || (c == (some ('.')))) then do
+  if _h_if_4 : ((match c with | some _ch => Infra.isASCIIAlphanumeric _ch | none => false) || (Bikeshed2Lean.isIdentical (c) ((some ('+')))) || (Bikeshed2Lean.isIdentical (c) ((some ('-')))) || (Bikeshed2Lean.isIdentical (c) ((some ('.'))))) then do
     let env_5 := { env with buffer := (env.buffer.push ((Infra.asciiLowerChar (c.getD '\x00')))) }
     Bikeshed2Lean.setEnv env_5
   else do
-    if _h_if_6 : ((c == (some (':')))) then do
+    if _h_if_6 : ((Bikeshed2Lean.isIdentical (c) ((some (':'))))) then do
       if _h_if_7 : (stateOverride.isSome) then do
         if _h_if_8 : ((isSpecialScheme env.url.scheme) && (!(isSpecialScheme ⟨env.buffer, _h_sa_1⟩))) then do
           Bikeshed2Lean.finish
@@ -974,11 +981,11 @@ def basicURLParserFullWith_step_scheme (base : Option URLRecord) (stateOverride 
           Bikeshed2Lean.finish
         else do
           pure ()
-        if _h_if_10 : (((URLRecord.includesCredentials env.url) || (env.url.port.isSome)) && (env.buffer == "file")) then do
+        if _h_if_10 : (((URLRecord.includesCredentials env.url) || (env.url.port.isSome)) && (Bikeshed2Lean.isIdentical (env.buffer) ("file"))) then do
           Bikeshed2Lean.finish
         else do
           pure ()
-        if _h_if_11 : ((env.url.scheme.val == "file") && (env.url.host == (some (URL.Host.empty)))) then do
+        if _h_if_11 : ((Bikeshed2Lean.isIdentical (env.url.scheme.val) ("file")) && (match env.url.host with | some .empty => true | _ => false)) then do
           Bikeshed2Lean.finish
         else do
           pure ()
@@ -989,7 +996,7 @@ def basicURLParserFullWith_step_scheme (base : Option URLRecord) (stateOverride 
       let ⟨env_14, _h_join_15⟩ : { _e : URLParserEnv // _e.buffer = env_12.buffer } ←
         if _h_if_13 : (stateOverride.isSome) then do
           let ⟨env_26, _h_join_27⟩ : { _e : URLParserEnv // _e.buffer = env_12.buffer } ←
-            if _h_if_25 : ((env_12.url.port == (defaultPort env_12.url.scheme))) then do
+            if _h_if_25 : ((Bikeshed2Lean.isIdentical (env_12.url.port) ((defaultPort env_12.url.scheme)))) then do
               let env_29 := { env_12 with url := { env_12.url with port := none } }
               Bikeshed2Lean.setEnv env_29
               pure ⟨env_29, rfl⟩
@@ -1002,14 +1009,14 @@ def basicURLParserFullWith_step_scheme (base : Option URLRecord) (stateOverride 
       have _h_j_16 : env_14.buffer = env_12.buffer := _h_join_15
       let env_17 := { env_14 with buffer := "" }
       Bikeshed2Lean.setEnv env_17
-      if _h_if_18 : ((env_17.url.scheme.val == "file")) then do
+      if _h_if_18 : ((Bikeshed2Lean.isIdentical (env_17.url.scheme.val) ("file"))) then do
         if _h_if_19 : (!((("//" : String).toList).isPrefixOf _rem)) then do
           Bikeshed2Lean.MonadParse.recordError .specialSchemeMissingFollowingSolidus
         else do
           pure ()
         Bikeshed2Lean.setState URLParserState.file
       else do
-        if _h_if_20 : ((URLRecord.isSpecial env_17.url) && (base.isSome) && ((base.getD default).scheme == env_17.url.scheme)) then do
+        if _h_if_20 : ((URLRecord.isSpecial env_17.url) && (base.isSome) && (Bikeshed2Lean.isIdentical ((base.getD default).scheme) (env_17.url.scheme))) then do
           have _h_assert_21 : (URLRecord.isSpecial (base.getD default)) = true := by first | (simp_all [URLRecord.isSpecial]; done) | (simp_all [URLRecord.isSpecial, URLRecord.Invariant]; done)
           Bikeshed2Lean.setState URLParserState.specialRelativeOrAuthority
         else do
@@ -1040,11 +1047,11 @@ theorem basicURLParserFullWith_step_scheme_progress (base : Option URLRecord) (s
 
 def basicURLParserFullWith_step_noScheme (base : Option URLRecord) (env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .noScheme env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
-  if _h_if_32 : ((base.isNone) || ((URLRecord.opaquePath (base.getD default)) && (c != (some ('#'))))) then do
+  if _h_if_32 : ((base.isNone) || ((URLRecord.opaquePath (base.getD default)) && (!(Bikeshed2Lean.isIdentical (c) ((some ('#'))))))) then do
     Bikeshed2Lean.MonadParse.recordError .missingSchemeNonRelativeURL
     Bikeshed2Lean.MonadParse.fail
   else do
-    if _h_if_33 : ((URLRecord.opaquePath (base.getD default)) && (c == (some ('#')))) then do
+    if _h_if_33 : ((URLRecord.opaquePath (base.getD default)) && (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
       let env_34 := { env with url := { env.url with scheme := (base.getD default).scheme } }
       Bikeshed2Lean.setEnv env_34
       let env_35 := { env_34 with url := { env_34.url with path := (base.getD default).path } }
@@ -1055,7 +1062,7 @@ def basicURLParserFullWith_step_noScheme (base : Option URLRecord) (env : URLPar
       Bikeshed2Lean.setEnv env_37
       Bikeshed2Lean.setState URLParserState.fragment
     else do
-      if _h_if_38 : (((base.getD default).scheme.val != "file")) then do
+      if _h_if_38 : (!(Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file"))) then do
         Bikeshed2Lean.setState URLParserState.relative
         Bikeshed2Lean.decreasePointer (1)
       else do
@@ -1071,7 +1078,7 @@ theorem basicURLParserFullWith_step_noScheme_progress (base : Option URLRecord) 
 def basicURLParserFullWith_step_specialRelativeOrAuthority (base : Option URLRecord) (_env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .specialRelativeOrAuthority _env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
   let _rem ← Bikeshed2Lean.remaining
-  if _h_if_39 : ((c == (some ('/'))) && (_rem.head? == some '/')) then do
+  if _h_if_39 : ((Bikeshed2Lean.isIdentical (c) ((some ('/')))) && (_rem.head? == some '/')) then do
     Bikeshed2Lean.setState URLParserState.specialAuthorityIgnoreSlashes
     Bikeshed2Lean.increasePointer (1)
   else do
@@ -1087,7 +1094,7 @@ theorem basicURLParserFullWith_step_specialRelativeOrAuthority_progress (base : 
 
 def basicURLParserFullWith_step_pathOrAuthority (base : Option URLRecord) (_env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .pathOrAuthority _env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
-  if _h_if_40 : ((c == (some ('/')))) then do
+  if _h_if_40 : ((Bikeshed2Lean.isIdentical (c) ((some ('/'))))) then do
     Bikeshed2Lean.setState URLParserState.authority
   else do
     Bikeshed2Lean.setState URLParserState.path
@@ -1107,10 +1114,10 @@ def basicURLParserFullWith_step_relative (base : Option URLRecord) (env : URLPar
   have _h_sa_3 : URLRecord.opaquePath (base.getD default) = false := hinv.2.2.2
   let env_41 := { env with url := { env.url with scheme := (base.getD default).scheme } }
   Bikeshed2Lean.setEnv env_41
-  if _h_if_42 : ((c == (some ('/')))) then do
+  if _h_if_42 : ((Bikeshed2Lean.isIdentical (c) ((some ('/'))))) then do
     Bikeshed2Lean.setState URLParserState.relativeSlash
   else do
-    if _h_if_43 : ((URLRecord.isSpecial env_41.url) && (c == (some ('\\')))) then do
+    if _h_if_43 : ((URLRecord.isSpecial env_41.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
       Bikeshed2Lean.setState URLParserState.relativeSlash
     else do
@@ -1126,12 +1133,12 @@ def basicURLParserFullWith_step_relative (base : Option URLRecord) (env : URLPar
       Bikeshed2Lean.setEnv env_48
       let env_49 := { env_48 with url := { env_48.url with query := (base.getD default).query } }
       Bikeshed2Lean.setEnv env_49
-      if _h_if_50 : ((c == (some ('?')))) then do
+      if _h_if_50 : ((Bikeshed2Lean.isIdentical (c) ((some ('?'))))) then do
         let env_51 := { env_49 with url := { env_49.url with query := (some ⟨"", rfl⟩) } }
         Bikeshed2Lean.setEnv env_51
         Bikeshed2Lean.setState URLParserState.query
       else do
-        if _h_if_52 : ((c == (some ('#')))) then do
+        if _h_if_52 : ((Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
           let env_53 := { env_49 with url := { env_49.url with fragment := (some ⟨"", rfl⟩) } }
           Bikeshed2Lean.setEnv env_53
           Bikeshed2Lean.setState URLParserState.fragment
@@ -1156,14 +1163,14 @@ theorem basicURLParserFullWith_step_relative_progress (base : Option URLRecord) 
 
 def basicURLParserFullWith_step_relativeSlash (base : Option URLRecord) (env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .relativeSlash env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
-  if _h_if_59 : ((URLRecord.isSpecial env.url) && ((c == (some ('/'))) || (c == (some ('\\'))))) then do
-    if _h_if_60 : ((c == (some ('\\')))) then do
+  if _h_if_59 : ((URLRecord.isSpecial env.url) && ((Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
+    if _h_if_60 : ((Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
     else do
       pure ()
     Bikeshed2Lean.setState URLParserState.specialAuthorityIgnoreSlashes
   else do
-    if _h_if_61 : ((c == (some ('/')))) then do
+    if _h_if_61 : ((Bikeshed2Lean.isIdentical (c) ((some ('/'))))) then do
       Bikeshed2Lean.setState URLParserState.authority
     else do
       let env_62 := { env with url := { env.url with username := (base.getD default).username } }
@@ -1186,7 +1193,7 @@ theorem basicURLParserFullWith_step_relativeSlash_progress (base : Option URLRec
 def basicURLParserFullWith_step_specialAuthoritySlashes (base : Option URLRecord) (_env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .specialAuthoritySlashes _env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
   let _rem ← Bikeshed2Lean.remaining
-  if _h_if_66 : ((c == (some ('/'))) && (_rem.head? == some '/')) then do
+  if _h_if_66 : ((Bikeshed2Lean.isIdentical (c) ((some ('/')))) && (_rem.head? == some '/')) then do
     Bikeshed2Lean.setState URLParserState.specialAuthorityIgnoreSlashes
     Bikeshed2Lean.increasePointer (1)
   else do
@@ -1202,7 +1209,7 @@ theorem basicURLParserFullWith_step_specialAuthoritySlashes_progress (base : Opt
 
 def basicURLParserFullWith_step_specialAuthorityIgnoreSlashes (base : Option URLRecord) (_env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .specialAuthorityIgnoreSlashes _env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
-  if _h_if_67 : ((c != (some ('/'))) && (c != (some ('\\')))) then do
+  if _h_if_67 : ((!(Bikeshed2Lean.isIdentical (c) ((some ('/'))))) && (!(Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
     Bikeshed2Lean.setState URLParserState.authority
     Bikeshed2Lean.decreasePointer (1)
   else do
@@ -1217,10 +1224,10 @@ theorem basicURLParserFullWith_step_specialAuthorityIgnoreSlashes_progress (base
 def basicURLParserFullWith_step_authority (base : Option URLRecord) (env : URLParserEnv) (hinv : basicURLParserFullWith_inv base .authority env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
-  if _h_if_68 : ((c == (some ('@')))) then do
+  if _h_if_68 : ((Bikeshed2Lean.isIdentical (c) ((some ('@'))))) then do
     Bikeshed2Lean.MonadParse.recordError .invalidCredentials
     let ⟨env_70, _h_join_71⟩ : { _e : URLParserEnv // _e.url = env.url } ←
-      if _h_if_69 : ((env.atSignSeen == true)) then do
+      if _h_if_69 : ((Bikeshed2Lean.isIdentical (env.atSignSeen) (true))) then do
         let env_76 := { env with buffer := (("%40") ++ env.buffer) }
         Bikeshed2Lean.setEnv env_76
         pure ⟨env_76, rfl⟩
@@ -1231,12 +1238,12 @@ def basicURLParserFullWith_step_authority (base : Option URLRecord) (env : URLPa
     Bikeshed2Lean.setEnv env_73
     Bikeshed2Lean.forEachStepM (env_73.buffer.toList) (fun codePoint => do
       let env ← Bikeshed2Lean.getEnv
-      if (codePoint == ':') && (env.passwordTokenSeen == false) then do
+      if (Bikeshed2Lean.isIdentical (codePoint) (':')) && (Bikeshed2Lean.isIdentical (env.passwordTokenSeen) (false)) then do
         Bikeshed2Lean.modifyEnv fun env => { env with passwordTokenSeen := true }
         pure (Bikeshed2Lean.LoopStep.next ())
       else do
         let encodedCodePoints ← pure ((utf8PercentEncodeScalar codePoint PercentEncodeSet.userinfo))
-        if (env.passwordTokenSeen == true) then do
+        if (Bikeshed2Lean.isIdentical (env.passwordTokenSeen) (true)) then do
           Bikeshed2Lean.modifyEnv fun env => { env with url := { env.url with password := ⟨(env.url.password).val ++ (encodedCodePoints).val, by have _h1 := (env.url.password).valid; have _h2 := (encodedCodePoints).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append, List.all_append, Bool.and_eq_true] at _h1 _h2 ⊢; exact ⟨_h1, _h2⟩⟩ } }
           pure (Bikeshed2Lean.LoopStep.next ())
         else do
@@ -1247,8 +1254,8 @@ def basicURLParserFullWith_step_authority (base : Option URLRecord) (env : URLPa
     let env_75 := { env_74 with buffer := "" }
     Bikeshed2Lean.setEnv env_75
   else do
-    if _h_if_77 : (((c.isNone) || (c == (some ('/'))) || (c == (some ('?'))) || (c == (some ('#')))) || ((URLRecord.isSpecial env.url) && (c == (some ('\\'))))) then do
-      if _h_if_78 : ((env.atSignSeen == true) && (env.buffer == "")) then do
+    if _h_if_77 : (((c.isNone) || (Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('?')))) || (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) || ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
+      if _h_if_78 : ((Bikeshed2Lean.isIdentical (env.atSignSeen) (true)) && (Bikeshed2Lean.isIdentical (env.buffer) (""))) then do
         Bikeshed2Lean.MonadParse.recordError .hostMissing
         Bikeshed2Lean.MonadParse.fail
       else do
@@ -1269,17 +1276,17 @@ theorem basicURLParserFullWith_step_authority_progress (base : Option URLRecord)
 
 def basicURLParserFullWith_step_host (hostFn : String → Bool → ParseOutcome ValidationError Host) (base : Option URLRecord) (stateOverride : Option URLParserState) (env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .host env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
-  if _h_if_81 : ((stateOverride.isSome) && (env.url.scheme.val == "file")) then do
+  if _h_if_81 : ((stateOverride.isSome) && (Bikeshed2Lean.isIdentical (env.url.scheme.val) ("file"))) then do
     Bikeshed2Lean.decreasePointer (1)
     Bikeshed2Lean.setState URLParserState.fileHost
   else do
-    if _h_if_82 : ((c == (some (':'))) && (env.insideBrackets == false)) then do
-      if _h_if_83 : ((env.buffer == "")) then do
+    if _h_if_82 : ((Bikeshed2Lean.isIdentical (c) ((some (':')))) && (Bikeshed2Lean.isIdentical (env.insideBrackets) (false))) then do
+      if _h_if_83 : ((Bikeshed2Lean.isIdentical (env.buffer) (""))) then do
         Bikeshed2Lean.MonadParse.recordError .hostMissing
         Bikeshed2Lean.MonadParse.fail
       else do
         pure ()
-      if _h_if_84 : ((stateOverride.isSome) && (stateOverride == (some URLParserState.hostname))) then do
+      if _h_if_84 : ((stateOverride.isSome) && (Bikeshed2Lean.isIdentical (stateOverride) ((some URLParserState.hostname)))) then do
         Bikeshed2Lean.MonadParse.fail
       else do
         pure ()
@@ -1294,13 +1301,13 @@ def basicURLParserFullWith_step_host (hostFn : String → Bool → ParseOutcome 
         Bikeshed2Lean.setEnv env_87
         Bikeshed2Lean.setState URLParserState.port
     else do
-      if _h_if_88 : (((c.isNone) || (c == (some ('/'))) || (c == (some ('?'))) || (c == (some ('#')))) || ((URLRecord.isSpecial env.url) && (c == (some ('\\'))))) then do
+      if _h_if_88 : (((c.isNone) || (Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('?')))) || (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) || ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
         Bikeshed2Lean.decreasePointer (1)
-        if _h_if_89 : ((URLRecord.isSpecial env.url) && (env.buffer == "")) then do
+        if _h_if_89 : ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (env.buffer) (""))) then do
           Bikeshed2Lean.MonadParse.recordError .hostMissing
           Bikeshed2Lean.MonadParse.fail
         else do
-          if _h_if_90 : ((stateOverride.isSome) && (env.buffer == "") && ((URLRecord.includesCredentials env.url) || (env.url.port.isSome))) then do
+          if _h_if_90 : ((stateOverride.isSome) && (Bikeshed2Lean.isIdentical (env.buffer) ("")) && ((URLRecord.includesCredentials env.url) || (env.url.port.isSome))) then do
             Bikeshed2Lean.MonadParse.fail
           else do
             pure ()
@@ -1319,24 +1326,24 @@ def basicURLParserFullWith_step_host (hostFn : String → Bool → ParseOutcome 
           else do
             pure ()
       else do
-        let ⟨env_96, _h_join_97⟩ : { _e : URLParserEnv // _e.url = env.url ∧ (_e.insideBrackets = true ∨ ¬(((c == (some ('[')))) = true)) } ←
-          if _h_if_95 : ((c == (some ('[')))) then do
+        let ⟨env_96, _h_join_97⟩ : { _e : URLParserEnv // _e.url = env.url ∧ (_e.insideBrackets = true ∨ ¬(((Bikeshed2Lean.isIdentical (c) ((some ('['))))) = true)) } ←
+          if _h_if_95 : ((Bikeshed2Lean.isIdentical (c) ((some ('['))))) then do
             let env_107 := { env with insideBrackets := true }
             Bikeshed2Lean.setEnv env_107
             pure ⟨env_107, ⟨rfl, Or.inl rfl⟩⟩
           else do
             pure ⟨env, ⟨rfl, Or.inr _h_if_95⟩⟩
         have _h_j_98 : env_96.url = env.url := _h_join_97.1
-        have _h_j_99 : (env_96.insideBrackets = true ∨ ¬(((c == (some ('[')))) = true)) := _h_join_97.2
-        let ⟨env_101, _h_join_102⟩ : { _e : URLParserEnv // _e.url = env_96.url ∧ (_e.insideBrackets = false ∨ ¬(((c == (some (']')))) = true)) } ←
-          if _h_if_100 : ((c == (some (']')))) then do
+        have _h_j_99 : (env_96.insideBrackets = true ∨ ¬(((Bikeshed2Lean.isIdentical (c) ((some ('['))))) = true)) := _h_join_97.2
+        let ⟨env_101, _h_join_102⟩ : { _e : URLParserEnv // _e.url = env_96.url ∧ (_e.insideBrackets = false ∨ ¬(((Bikeshed2Lean.isIdentical (c) ((some (']'))))) = true)) } ←
+          if _h_if_100 : ((Bikeshed2Lean.isIdentical (c) ((some (']'))))) then do
             let env_106 := { env_96 with insideBrackets := false }
             Bikeshed2Lean.setEnv env_106
             pure ⟨env_106, ⟨rfl, Or.inl rfl⟩⟩
           else do
             pure ⟨env_96, ⟨rfl, Or.inr _h_if_100⟩⟩
         have _h_j_103 : env_101.url = env_96.url := _h_join_102.1
-        have _h_j_104 : (env_101.insideBrackets = false ∨ ¬(((c == (some (']')))) = true)) := _h_join_102.2
+        have _h_j_104 : (env_101.insideBrackets = false ∨ ¬(((Bikeshed2Lean.isIdentical (c) ((some (']'))))) = true)) := _h_join_102.2
         let env_105 := { env_101 with buffer := (env_101.buffer.push ((c.getD '\x00'))) }
         Bikeshed2Lean.setEnv env_105
 
@@ -1359,15 +1366,15 @@ def basicURLParserFullWith_step_port (base : Option URLRecord) (stateOverride : 
     let env_109 := { env with buffer := (env.buffer.push ((c.getD '\x00'))) }
     Bikeshed2Lean.setEnv env_109
   else do
-    if _h_if_110 : (((c.isNone) || (c == (some ('/'))) || (c == (some ('?'))) || (c == (some ('#')))) || ((URLRecord.isSpecial env.url) && (c == (some ('\\')))) || (stateOverride.isSome)) then do
-      if _h_if_111 : ((env.buffer != "")) then do
+    if _h_if_110 : (((c.isNone) || (Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('?')))) || (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) || ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) || (stateOverride.isSome)) then do
+      if _h_if_111 : (!(Bikeshed2Lean.isIdentical (env.buffer) (""))) then do
         let port := (Bikeshed2Lean.parseRadixNat 10 env.buffer.toList)
         if _h_if_114 : ((port ≥ 65536)) then do
           Bikeshed2Lean.MonadParse.recordError .portOutOfRange
           Bikeshed2Lean.MonadParse.fail
         else do
           pure ()
-        let env_115 := { env with url := { env.url with port := (if ((some (UInt16.ofNat port)) == (defaultPort env.url.scheme)) then none else (some (UInt16.ofNat port))) } }
+        let env_115 := { env with url := { env.url with port := (if (Bikeshed2Lean.isIdentical ((some (UInt16.ofNat port))) ((defaultPort env.url.scheme))) then none else (some (UInt16.ofNat port))) } }
         Bikeshed2Lean.setEnv env_115
         let env_116 := { env_115 with buffer := "" }
         Bikeshed2Lean.setEnv env_116
@@ -1401,26 +1408,26 @@ def basicURLParserFullWith_step_file (base : Option URLRecord) (env : URLParserE
   Bikeshed2Lean.setEnv env_118
   let env_119 := { env_118 with url := { env_118.url with host := URL.Host.empty } }
   Bikeshed2Lean.setEnv env_119
-  if _h_if_120 : ((c == (some ('/'))) || (c == (some ('\\')))) then do
-    if _h_if_121 : ((c == (some ('\\')))) then do
+  if _h_if_120 : ((Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
+    if _h_if_121 : ((Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
     else do
       pure ()
     Bikeshed2Lean.setState URLParserState.fileSlash
   else do
-    if _h_if_122 : ((base.isSome) && ((base.getD default).scheme.val == "file")) then do
+    if _h_if_122 : ((base.isSome) && (Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file"))) then do
       let env_123 := { env_119 with url := { env_119.url with host := (base.getD default).host } }
       Bikeshed2Lean.setEnv env_123
       let env_124 := { env_123 with url := { env_123.url with path := (base.getD default).path } }
       Bikeshed2Lean.setEnv env_124
       let env_125 := { env_124 with url := { env_124.url with query := (base.getD default).query } }
       Bikeshed2Lean.setEnv env_125
-      if _h_if_126 : ((c == (some ('?')))) then do
+      if _h_if_126 : ((Bikeshed2Lean.isIdentical (c) ((some ('?'))))) then do
         let env_127 := { env_125 with url := { env_125.url with query := (some ⟨"", rfl⟩) } }
         Bikeshed2Lean.setEnv env_127
         Bikeshed2Lean.setState URLParserState.query
       else do
-        if _h_if_128 : ((c == (some ('#')))) then do
+        if _h_if_128 : ((Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
           let env_129 := { env_125 with url := { env_125.url with fragment := (some ⟨"", rfl⟩) } }
           Bikeshed2Lean.setEnv env_129
           Bikeshed2Lean.setState URLParserState.fragment
@@ -1456,14 +1463,14 @@ def basicURLParserFullWith_step_fileSlash (base : Option URLRecord) (env : URLPa
   let _ms ← Bikeshed2Lean.getMachineState
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : URLRecord.opaquePath env.url = false := hinv.2
-  if _h_if_138 : ((c == (some ('/'))) || (c == (some ('\\')))) then do
-    if _h_if_139 : ((c == (some ('\\')))) then do
+  if _h_if_138 : ((Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
+    if _h_if_139 : ((Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
     else do
       pure ()
     Bikeshed2Lean.setState URLParserState.fileHost
   else do
-    if _h_if_140 : ((base.isSome) && ((base.getD default).scheme.val == "file")) then do
+    if _h_if_140 : ((base.isSome) && (Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file"))) then do
       let env_144 := { env with url := { env.url with host := (base.getD default).host } }
       Bikeshed2Lean.setEnv env_144
       if _h_if_145 : ((!(startsWithWindowsDriveLetter (Infra.codePointSubstringToEnd (_ms.pointer.toNat) (String.ofList _ms.input)))) && (((match _h_sum : (base.getD default).path with | .list _ps => _ps | .opaque _ => False.elim (by cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))).length) > 0) && (isNormalizedWindowsDriveLetter (((match _h_sum : (base.getD default).path with | .list _ps => _ps | .opaque _ => False.elim (by cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done)))[0]!)).val)) then do
@@ -1485,13 +1492,13 @@ theorem basicURLParserFullWith_step_fileSlash_progress (base : Option URLRecord)
 def basicURLParserFullWith_step_fileHost (hostFn : String → Bool → ParseOutcome ValidationError Host) (base : Option URLRecord) (stateOverride : Option URLParserState) (env : URLParserEnv) (hinv : basicURLParserFullWith_inv base .fileHost env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
-  if _h_if_148 : ((c.isNone) || (c == (some ('/'))) || (c == (some ('\\'))) || (c == (some ('?'))) || (c == (some ('#')))) then do
+  if _h_if_148 : ((c.isNone) || (Bikeshed2Lean.isIdentical (c) ((some ('/')))) || (Bikeshed2Lean.isIdentical (c) ((some ('\\')))) || (Bikeshed2Lean.isIdentical (c) ((some ('?')))) || (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
     Bikeshed2Lean.decreasePointer (1)
     if _h_if_149 : ((stateOverride.isNone) && (isWindowsDriveLetter env.buffer)) then do
       Bikeshed2Lean.MonadParse.recordError .fileInvalidWindowsDriveLetterHost
       Bikeshed2Lean.setState URLParserState.path
     else do
-      if _h_if_150 : ((env.buffer == "")) then do
+      if _h_if_150 : ((Bikeshed2Lean.isIdentical (env.buffer) (""))) then do
         let env_151 := { env with url := { env.url with host := URL.Host.empty } }
         Bikeshed2Lean.setEnv env_151
         if _h_if_152 : (stateOverride.isSome) then do
@@ -1505,7 +1512,7 @@ def basicURLParserFullWith_step_fileHost (hostFn : String → Bool → ParseOutc
         match pRes_153.value with
         | none => Bikeshed2Lean.MonadParse.fail
         | some host => do
-          let host_154 ← if (host == (URL.Domain.mk ⟨"localhost", rfl⟩ (by decide))) then pure (URL.Host.empty) else pure host
+          let host_154 ← if (Bikeshed2Lean.isIdentical (host) ((URL.Domain.mk ⟨"localhost", rfl⟩ (by decide)))) then pure (URL.Host.empty) else pure host
           let env_155 := { env with url := { env.url with host := (some (host_154)) } }
           Bikeshed2Lean.setEnv env_155
           if _h_if_156 : (stateOverride.isSome) then do
@@ -1530,29 +1537,29 @@ def basicURLParserFullWith_step_pathStart (base : Option URLRecord) (stateOverri
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : URLRecord.opaquePath env.url = false := hinv.2
   if _h_if_159 : (URLRecord.isSpecial env.url) then do
-    if _h_if_160 : ((c == (some ('\\')))) then do
+    if _h_if_160 : ((Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
     else do
       pure ()
     Bikeshed2Lean.setState URLParserState.path
-    if _h_if_161 : ((c != (some ('/'))) && (c != (some ('\\')))) then do
+    if _h_if_161 : ((!(Bikeshed2Lean.isIdentical (c) ((some ('/'))))) && (!(Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
       Bikeshed2Lean.decreasePointer (1)
     else do
       pure ()
   else do
-    if _h_if_162 : ((stateOverride.isNone) && (c == (some ('?')))) then do
+    if _h_if_162 : ((stateOverride.isNone) && (Bikeshed2Lean.isIdentical (c) ((some ('?'))))) then do
       let env_163 := { env with url := { env.url with query := (some ⟨"", rfl⟩) } }
       Bikeshed2Lean.setEnv env_163
       Bikeshed2Lean.setState URLParserState.query
     else do
-      if _h_if_164 : ((stateOverride.isNone) && (c == (some ('#')))) then do
+      if _h_if_164 : ((stateOverride.isNone) && (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
         let env_165 := { env with url := { env.url with fragment := (some ⟨"", rfl⟩) } }
         Bikeshed2Lean.setEnv env_165
         Bikeshed2Lean.setState URLParserState.fragment
       else do
         if _h_if_166 : ((c.isSome)) then do
           Bikeshed2Lean.setState URLParserState.path
-          if _h_if_167 : ((c != (some ('/')))) then do
+          if _h_if_167 : (!(Bikeshed2Lean.isIdentical (c) ((some ('/'))))) then do
             Bikeshed2Lean.decreasePointer (1)
           else do
             pure ()
@@ -1575,8 +1582,8 @@ def basicURLParserFullWith_step_path (base : Option URLRecord) (stateOverride : 
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : URLRecord.opaquePath env.url = false := hinv.2.1
   have _h_sa_2 : Infra.isASCIIString env.buffer = true := hinv.2.2
-  if _h_if_171 : (((c.isNone) || (c == (some ('/')))) || ((URLRecord.isSpecial env.url) && (c == (some ('\\')))) || ((stateOverride.isNone) && ((c == (some ('?'))) || (c == (some ('#')))))) then do
-    if _h_if_172 : ((URLRecord.isSpecial env.url) && (c == (some ('\\')))) then do
+  if _h_if_171 : (((c.isNone) || (Bikeshed2Lean.isIdentical (c) ((some ('/'))))) || ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) || ((stateOverride.isNone) && ((Bikeshed2Lean.isIdentical (c) ((some ('?')))) || (Bikeshed2Lean.isIdentical (c) ((some ('#'))))))) then do
+    if _h_if_172 : ((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidReverseSolidus
     else do
       pure ()
@@ -1586,21 +1593,21 @@ def basicURLParserFullWith_step_path (base : Option URLRecord) (stateOverride : 
         let env_188 := { env with url := (URLRecord.shortenPath env.url _h_arg_187) }
         Bikeshed2Lean.setEnv env_188
         have _h_pres_189 : URLRecord.opaquePath env_188.url = false := URLRecord.shortenPath_preserves_opaquePath env.url _h_arg_187
-        if _h_if_190 : (!((c == (some ('/')))) && !((URLRecord.isSpecial env_188.url) && (c == (some ('\\'))))) then do
+        if _h_if_190 : (!((Bikeshed2Lean.isIdentical (c) ((some ('/'))))) && !((URLRecord.isSpecial env_188.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\')))))) then do
           let env_192 := { env_188 with url := { env_188.url with path := (match _h_sum_191 : env_188.url.path with | .list _ps => .list (_ps ++ [⟨"", rfl⟩]) | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))) } }
           Bikeshed2Lean.setEnv env_192
           pure ⟨env_192, ⟨_h_sa_2, (by first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dsimp only [env_192, URLRecord.opaquePath]; (try clear env_192); split <;> (first | (simp_all; done) | (exfalso; simp_all; done) | (exfalso; simp_all [URLRecord.opaquePath]; done) | (simp_all [URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done))))⟩⟩
         else do
           pure ⟨env_188, ⟨_h_sa_2, _h_pres_189⟩⟩
       else do
-        if _h_if_193 : ((isSingleDotSegment ⟨env.buffer, _h_sa_2⟩) && (!((c == (some ('/')))) && !((URLRecord.isSpecial env.url) && (c == (some ('\\')))))) then do
+        if _h_if_193 : ((isSingleDotSegment ⟨env.buffer, _h_sa_2⟩) && (!((Bikeshed2Lean.isIdentical (c) ((some ('/'))))) && !((URLRecord.isSpecial env.url) && (Bikeshed2Lean.isIdentical (c) ((some ('\\'))))))) then do
           let env_195 := { env with url := { env.url with path := (match _h_sum_194 : env.url.path with | .list _ps => .list (_ps ++ [⟨"", rfl⟩]) | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))) } }
           Bikeshed2Lean.setEnv env_195
           pure ⟨env_195, ⟨_h_sa_2, (by first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dsimp only [env_195, URLRecord.opaquePath]; (try clear env_195); split <;> (first | (simp_all; done) | (exfalso; simp_all; done) | (exfalso; simp_all [URLRecord.opaquePath]; done) | (simp_all [URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done))))⟩⟩
         else do
           if _h_if_196 : (!(isSingleDotSegment ⟨env.buffer, _h_sa_2⟩)) then do
             let ⟨env_198, _h_join_199⟩ : { _e : URLParserEnv // Infra.isASCIIString _e.buffer = true ∧ _e.url = env.url } ←
-              if _h_if_197 : ((env.url.scheme.val == "file") && ((match _h_sum : env.url.path with | .list _ps => _ps | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))).isEmpty) && (isWindowsDriveLetter env.buffer)) then do
+              if _h_if_197 : ((Bikeshed2Lean.isIdentical (env.url.scheme.val) ("file")) && ((match _h_sum : env.url.path with | .list _ps => _ps | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))).isEmpty) && (isWindowsDriveLetter env.buffer)) then do
                 let env_204 := { env with buffer := String.ofList (Bikeshed2Lean.replaceAt env.buffer.toList 1 ':') }
                 Bikeshed2Lean.setEnv env_204
                 have _h_ref_205 : Infra.isASCIIString env_204.buffer = true := by
@@ -1626,7 +1633,7 @@ def basicURLParserFullWith_step_path (base : Option URLRecord) (stateOverride : 
     let env_178 := { env_174 with buffer := "" }
     Bikeshed2Lean.setEnv env_178
     let ⟨env_180, _h_join_181⟩ : { _e : URLParserEnv // _e.buffer = env_178.buffer ∧ URLRecord.opaquePath _e.url = false } ←
-      if _h_if_179 : ((c == (some ('?')))) then do
+      if _h_if_179 : ((Bikeshed2Lean.isIdentical (c) ((some ('?'))))) then do
         let env_186 := { env_178 with url := { env_178.url with query := (some ⟨"", rfl⟩) } }
         Bikeshed2Lean.setEnv env_186
         Bikeshed2Lean.setState URLParserState.query
@@ -1635,18 +1642,18 @@ def basicURLParserFullWith_step_path (base : Option URLRecord) (stateOverride : 
         pure ⟨env_178, ⟨rfl, _h_j_177⟩⟩
     have _h_j_182 : env_180.buffer = env_178.buffer := _h_join_181.1
     have _h_j_183 : URLRecord.opaquePath env_180.url = false := _h_join_181.2
-    if _h_if_184 : ((c == (some ('#')))) then do
+    if _h_if_184 : ((Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
       let env_185 := { env_180 with url := { env_180.url with fragment := (some ⟨"", rfl⟩) } }
       Bikeshed2Lean.setEnv env_185
       Bikeshed2Lean.setState URLParserState.fragment
     else do
       pure ()
   else do
-    if _h_if_206 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (c != (some ('%')))) then do
+    if _h_if_206 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (!(Bikeshed2Lean.isIdentical (c) ((some ('%')))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
     else do
       pure ()
-    if _h_if_207 : ((c == (some ('%'))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
+    if _h_if_207 : ((Bikeshed2Lean.isIdentical (c) ((some ('%')))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
     else do
       pure ()
@@ -1664,17 +1671,17 @@ def basicURLParserFullWith_step_opaquePath (base : Option URLRecord) (env : URLP
   let _rem ← Bikeshed2Lean.remaining
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : URLRecord.opaquePath env.url = true := hinv.2
-  if _h_if_209 : ((c == (some ('?')))) then do
+  if _h_if_209 : ((Bikeshed2Lean.isIdentical (c) ((some ('?'))))) then do
     let env_210 := { env with url := { env.url with query := (some ⟨"", rfl⟩) } }
     Bikeshed2Lean.setEnv env_210
     Bikeshed2Lean.setState URLParserState.query
   else do
-    if _h_if_211 : ((c == (some ('#')))) then do
+    if _h_if_211 : ((Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
       let env_212 := { env with url := { env.url with fragment := (some ⟨"", rfl⟩) } }
       Bikeshed2Lean.setEnv env_212
       Bikeshed2Lean.setState URLParserState.fragment
     else do
-      if _h_if_213 : ((c == (some (' ')))) then do
+      if _h_if_213 : ((Bikeshed2Lean.isIdentical (c) ((some (' '))))) then do
         Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
         if _h_if_214 : ((_rem.head? == some '?') || (_rem.head? == some '#')) then do
           let env_216 := { env with url := { env.url with path := (match _h_sum_215 : env.url.path with | .opaque _s => .opaque (⟨(_s).val ++ "%20", by have _hv := (_s).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append, List.all_append, Bool.and_eq_true] at _hv ⊢; exact ⟨_hv, by decide⟩⟩) | .list _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); simp_all +zetaDelta; done))) } }
@@ -1684,11 +1691,11 @@ def basicURLParserFullWith_step_opaquePath (base : Option URLRecord) (env : URLP
           Bikeshed2Lean.setEnv env_218
       else do
         if _h_if_219 : ((c.isSome)) then do
-          if _h_if_220 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (c != (some ('%')))) then do
+          if _h_if_220 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (!(Bikeshed2Lean.isIdentical (c) ((some ('%')))))) then do
             Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
           else do
             pure ()
-          if _h_if_221 : ((c == (some ('%'))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
+          if _h_if_221 : ((Bikeshed2Lean.isIdentical (c) ((some ('%')))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
             Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
           else do
             pure ()
@@ -1707,22 +1714,22 @@ def basicURLParserFullWith_step_query (base : Option URLRecord) (stateOverride :
   let c ← Bikeshed2Lean.currentChar
   let _rem ← Bikeshed2Lean.remaining
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
-  let ⟨env_225, _h_join_226⟩ : { _e : URLParserEnv // _e.url = env.url ∧ (_e.encoding = Encoding.utf8 ∨ ¬(((_e.encoding != Encoding.utf8) && ((URLRecord.isNotSpecial _e.url) || ((_e.url.scheme.val == "ws") || (_e.url.scheme.val == "wss")))) = true)) } ←
-    if _h_if_224 : ((env.encoding != Encoding.utf8) && ((URLRecord.isNotSpecial env.url) || ((env.url.scheme.val == "ws") || (env.url.scheme.val == "wss")))) then do
+  let ⟨env_225, _h_join_226⟩ : { _e : URLParserEnv // _e.url = env.url ∧ (_e.encoding = Encoding.utf8 ∨ ¬(((!(Bikeshed2Lean.isIdentical (_e.encoding) (Encoding.utf8))) && ((URLRecord.isNotSpecial _e.url) || ((Bikeshed2Lean.isIdentical (_e.url.scheme.val) ("ws")) || (Bikeshed2Lean.isIdentical (_e.url.scheme.val) ("wss"))))) = true)) } ←
+    if _h_if_224 : ((!(Bikeshed2Lean.isIdentical (env.encoding) (Encoding.utf8))) && ((URLRecord.isNotSpecial env.url) || ((Bikeshed2Lean.isIdentical (env.url.scheme.val) ("ws")) || (Bikeshed2Lean.isIdentical (env.url.scheme.val) ("wss"))))) then do
       let env_238 := { env with encoding := Encoding.utf8 }
       Bikeshed2Lean.setEnv env_238
       pure ⟨env_238, ⟨rfl, Or.inl rfl⟩⟩
     else do
       pure ⟨env, ⟨rfl, Or.inr _h_if_224⟩⟩
   have _h_j_227 : env_225.url = env.url := _h_join_226.1
-  have _h_j_228 : (env_225.encoding = Encoding.utf8 ∨ ¬(((env_225.encoding != Encoding.utf8) && ((URLRecord.isNotSpecial env_225.url) || ((env_225.url.scheme.val == "ws") || (env_225.url.scheme.val == "wss")))) = true)) := _h_join_226.2
-  if _h_if_229 : (((stateOverride.isNone) && (c == (some ('#')))) || (c.isNone)) then do
+  have _h_j_228 : (env_225.encoding = Encoding.utf8 ∨ ¬(((!(Bikeshed2Lean.isIdentical (env_225.encoding) (Encoding.utf8))) && ((URLRecord.isNotSpecial env_225.url) || ((Bikeshed2Lean.isIdentical (env_225.url.scheme.val) ("ws")) || (Bikeshed2Lean.isIdentical (env_225.url.scheme.val) ("wss"))))) = true)) := _h_join_226.2
+  if _h_if_229 : (((stateOverride.isNone) && (Bikeshed2Lean.isIdentical (c) ((some ('#'))))) || (c.isNone)) then do
     let queryPercentEncodeSet := (if URLRecord.isSpecial env_225.url then PercentEncodeSet.specialQuery else PercentEncodeSet.query)
-    let env_230 := { env_225 with url := { env_225.url with query := Bikeshed2Lean.appendOption env_225.url.query ((percentEncodeAfterEncoding env_225.encoding env_225.buffer queryPercentEncodeSet (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done) | ((try simp_all +zetaDelta [URLRecord.isNotSpecial]); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done) | (cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => (first | (simp_all +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); (try simp_all +zetaDelta); done))) | (cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => (first | (simp_all +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); (try simp_all +zetaDelta); done))) | ((cases _hc : env_225.encoding) <;> (try simp_all +zetaDelta) <;> (try split) <;> (first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.isNotSpecial, bne, BEq.beq]; done) | (simp_all +zetaDelta [URLRecord.isNotSpecial]; done) | (simp_all +zetaDelta [bne, BEq.beq]; done)))))) } }
+    let env_230 := { env_225 with url := { env_225.url with query := Bikeshed2Lean.appendOption env_225.url.query ((percentEncodeAfterEncoding env_225.encoding env_225.buffer queryPercentEncodeSet (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done) | ((try simp_all +zetaDelta [URLRecord.isNotSpecial]); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done) | (cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => (first | (simp_all +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, URLRecord.isSpecial, isSpecialScheme] at *); (try simp_all +zetaDelta); done))) | (cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some _b => (first | (simp_all +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.isNotSpecial, URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme] at *); (try simp_all +zetaDelta); done))) | ((cases _hc : env_225.encoding) <;> (try simp_all +zetaDelta) <;> (try split) <;> (first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [BEq.beq]; done) | (simp_all +zetaDelta [URLRecord.isNotSpecial]; done) | (simp_all +zetaDelta [URLRecord.isNotSpecial, BEq.beq]; done) | (simp_all +zetaDelta [bne, BEq.beq]; done) | (simp_all +zetaDelta [URLRecord.isNotSpecial, bne, BEq.beq]; done)))))) } }
     Bikeshed2Lean.setEnv env_230
     let env_231 := { env_230 with buffer := "" }
     Bikeshed2Lean.setEnv env_231
-    if _h_if_232 : ((c == (some ('#')))) then do
+    if _h_if_232 : ((Bikeshed2Lean.isIdentical (c) ((some ('#'))))) then do
       let env_233 := { env_231 with url := { env_231.url with fragment := (some ⟨"", rfl⟩) } }
       Bikeshed2Lean.setEnv env_233
       Bikeshed2Lean.setState URLParserState.fragment
@@ -1730,11 +1737,11 @@ def basicURLParserFullWith_step_query (base : Option URLRecord) (stateOverride :
       pure ()
   else do
     if _h_if_234 : ((c.isSome)) then do
-      if _h_if_235 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (c != (some ('%')))) then do
+      if _h_if_235 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (!(Bikeshed2Lean.isIdentical (c) ((some ('%')))))) then do
         Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
       else do
         pure ()
-      if _h_if_236 : ((c == (some ('%'))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
+      if _h_if_236 : ((Bikeshed2Lean.isIdentical (c) ((some ('%')))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
         Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
       else do
         pure ()
@@ -1753,11 +1760,11 @@ def basicURLParserFullWith_step_fragment (base : Option URLRecord) (env : URLPar
   let c ← Bikeshed2Lean.currentChar
   let _rem ← Bikeshed2Lean.remaining
   if _h_if_239 : ((c.isSome)) then do
-    if _h_if_240 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (c != (some ('%')))) then do
+    if _h_if_240 : ((!(match c with | some _ch => isURLCodePoint _ch | none => false)) && (!(Bikeshed2Lean.isIdentical (c) ((some ('%')))))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
     else do
       pure ()
-    if _h_if_241 : ((c == (some ('%'))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
+    if _h_if_241 : ((Bikeshed2Lean.isIdentical (c) ((some ('%')))) && (!(Bikeshed2Lean.startsWithTwo Infra.isASCIIHexDigit _rem))) then do
       Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
     else do
       pure ()
@@ -1901,7 +1908,7 @@ def setPortWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hos
   if cannotHaveUsernamePasswordPort u0 then
     (u0, [])
   else
-    if _h_if_1 : ((newValue == "")) then
+    if _h_if_1 : ((Bikeshed2Lean.isIdentical (newValue) (""))) then
       let u0_2 := { u0 with port := none }
       (u0_2, [])
     else
@@ -1922,7 +1929,7 @@ def setPathnameWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque =>
 /-- Compiled from `url.bs`:L4177 (`#searchSetter`). -/
 def setSearchWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
   let url := u0
-  if _h_if_1 : ((newValue == "")) then
+  if _h_if_1 : ((Bikeshed2Lean.isIdentical (newValue) (""))) then
     let url_2 := { url with query := none }
     (url_2, [])
   else
@@ -1934,7 +1941,7 @@ def setSearchWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => h
 
 /-- Compiled from `url.bs`:L4216 (`#hashSetter`). -/
 def setHashWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  if _h_if_1 : ((newValue == "")) then
+  if _h_if_1 : ((Bikeshed2Lean.isIdentical (newValue) (""))) then
     let u0_2 := { u0 with fragment := none }
     (u0_2, [])
   else

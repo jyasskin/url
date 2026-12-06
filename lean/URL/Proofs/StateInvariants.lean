@@ -43,8 +43,8 @@ private theorem isASCIIString_of_isWindowsDriveLetter {s : String}
       | cons c1 t1 =>
           cases t1 with
           | nil =>
-              simp only [hcs, List.length_cons, List.length_nil, beq_self_eq_true,
-                Bool.true_and, List.getElem?_cons_zero, List.getElem?_cons_succ,
+              simp only [hcs, List.length_cons, List.length_nil, Bikeshed2Lean.isIdentical,
+                beq_self_eq_true, Bool.true_and, List.getElem?_cons_zero, List.getElem?_cons_succ,
                 Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Option.some.injEq] at h
               simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
                 hcs, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
@@ -424,7 +424,7 @@ private theorem preserve_scheme (base : Option URLRecord) (stateOverride : Optio
           apply stepOutcomeInv_dite
           · intro hsame
             run_stepm
-            simp only [Bool.and_eq_true, beq_iff_eq] at hsame
+            simp only [Bool.and_eq_true, Bikeshed2Lean.isIdentical, beq_iff_eq] at hsame
             rcases hsame with ⟨⟨hsp_new, hbs⟩, hbeq⟩
             have hbne : (base.getD default).scheme.val ≠ "file" := by
               intro hbf
@@ -640,8 +640,7 @@ private theorem preserve_authority (base : Option URLRecord) (stateOverride : Op
             heq ⟨rfl, hurl, hopq⟩
             (fun cp st a st' ⟨hp1, hp2, hp3⟩ hrun => by
               simp only [Bikeshed2Lean.StepM.run_bind, Bikeshed2Lean.StepM.run_getEnv,
-                Bikeshed2Lean.StepM.run_pure, Bikeshed2Lean.StepM.run_ite,
-                Bikeshed2Lean.StepM.run_modifyEnv] at hrun
+                Bikeshed2Lean.isIdentical] at hrun
               by_cases hcolon : ((cp == ':') && (st.env.passwordTokenSeen == false)) = true
               · simp only [hcolon, ↓reduceIte] at hrun
                 cases hrun; exact ⟨hp1, hp2, hp3⟩
@@ -653,8 +652,7 @@ private theorem preserve_authority (base : Option URLRecord) (stateOverride : Op
                   cases hrun; exact ⟨hp1, urlInvariant_of_same_scheme_path hp2 rfl rfl, hp3⟩)
             (fun cp st e st' _ hrun => by
               simp only [Bikeshed2Lean.StepM.run_bind, Bikeshed2Lean.StepM.run_getEnv,
-                Bikeshed2Lean.StepM.run_pure, Bikeshed2Lean.StepM.run_ite,
-                Bikeshed2Lean.StepM.run_modifyEnv] at hrun
+                Bikeshed2Lean.isIdentical] at hrun
               by_cases hcolon : ((cp == ':') && (st.env.passwordTokenSeen == false)) = true
               · simp only [hcolon, ↓reduceIte] at hrun; cases hrun
               · simp only [hcolon] at hrun
@@ -802,7 +800,7 @@ private theorem preserve_file (base : Option URLRecord) (stateOverride : Option 
     apply stepOutcomeInv_dite
     · intro hbfile
       run_stepm
-      simp only [Bool.and_eq_true, beq_iff_eq] at hbfile
+      simp only [Bool.and_eq_true, Bikeshed2Lean.isIdentical, beq_iff_eq] at hbfile
       have hbopq : URLRecord.opaquePath (base.getD default) = false := by
         cases hb : base with
         | none => simp [hb] at hbfile

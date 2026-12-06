@@ -39,6 +39,12 @@ private def ValidPathForURLPriv (u : URLRecord) : Prop :=
       ¬ u.isSpecial ∧ u.host = none ∧ u.username.val = "" ∧ u.password.val = "" ∧ u.port = none
   | .list _ => True
 
+private theorem isEmptyHost_iff (h : Option Host) :
+    (match h with | some .empty => true | _ => false) = true ↔ h = some .empty := by
+  cases h with
+  | none => simp
+  | some x => cases x <;> simp
+
 private theorem urlRecord_invariant_mk (u : URLRecord)
     (hsch : isURLSchemeString u.scheme.val = true ∧ u.scheme.val = asciiLowercase u.scheme.val)
     (hho : ValidSchemeHostPriv u.scheme u.host)
@@ -53,7 +59,11 @@ private theorem urlRecord_invariant_mk (u : URLRecord)
   · intro hc
     simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_true, Option.isNone_iff_eq_none,
       beq_iff_eq] at hc
-    exact hcr (by rcases hc with (h1 | h2) | h3; exact Or.inl h1; exact Or.inr (Or.inl h2); exact Or.inr (Or.inr h3))
+    exact hcr (by
+      rcases hc with (h1 | h2) | h3
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl ((isEmptyHost_iff _).mp h2))
+      · exact Or.inr (Or.inr h3))
   · cases hh : u.host with
     | none => trivial
     | some h =>
@@ -106,13 +116,11 @@ private theorem urlRecord_invariant_mk (u : URLRecord)
     | some p =>
         rcases hpo p hpt with ⟨hhs, hne, hnf, hnop, hnd⟩
         refine ⟨Bool.eq_false_iff.mpr hnop, ?_, fun heq => hnd heq.symm⟩
-        have hnnone : u.host.isNone = false := by
-          cases hh : u.host <;> simp [hh] at hhs ⊢
-        have hneq_e : (u.host == some .empty) = false :=
-          Bool.eq_false_iff.mpr (fun heq => hne (eq_of_beq heq))
         have hneq_f : (u.scheme.val == "file") = false :=
           Bool.eq_false_iff.mpr (fun heq => hnf (eq_of_beq heq))
-        simp [cannotHaveUsernamePasswordPort, hnnone, hneq_e, hneq_f]
+        cases hh : u.host with
+        | none => simp [hh] at hhs
+        | some x => cases x <;> simp [cannotHaveUsernamePasswordPort, hh, hneq_f] at hne ⊢
   · intro hsp
     cases hup : u.path with
     | list _ => rfl
@@ -173,7 +181,7 @@ private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invarian
     simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_true, Option.isNone_iff_eq_none, beq_iff_eq]
     rcases hbad with h1 | h2 | h3
     · exact Or.inl (Or.inl h1)
-    · exact Or.inl (Or.inr h2)
+    · exact Or.inl (Or.inr ((isEmptyHost_iff _).mpr h2))
     · exact Or.inr h3
   · intro p hp
     rcases hport (by simp [hp]) with ⟨hnop, hcan, hnd⟩
@@ -183,7 +191,10 @@ private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invarian
       cases hh : u.host with
       | none => simp [hh] at hcan
       | some _ => rfl
-    refine ⟨hhs, hcan.1.2, hcan.2, by simp [hnop], fun heq => hnd (hp.trans heq.symm)⟩
+    have hne_e : u.host ≠ some .empty := fun h => by
+      rw [h] at hcan
+      simp at hcan
+    refine ⟨hhs, hne_e, hcan.2, by simp [hnop], fun heq => hnd (hp.trans heq.symm)⟩
   · unfold ValidPathForURLPriv
     cases hup : u.path with
     | list _ => trivial
@@ -587,7 +598,7 @@ private theorem hostParser_eq_clean_inv (input : String) (isOpaque : Bool) :
   unfold hostParser Bikeshed2Lean.runParseM hostParserCleanInv
   dsimp only
   simp only [parseM_run_bind, parseM_run_ite, parseM_run_recordError, parseM_run_recordErrors,
-    parseM_run_fail]
+    parseM_run_fail, Bikeshed2Lean.isIdentical]
   by_cases hsw : input.startsWith "[" = true
   · simp only [hsw, ↓reduceIte]
     by_cases hew : input.endsWith "]" = true

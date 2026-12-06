@@ -1041,7 +1041,8 @@ private theorem startsWithWindowsDriveLetterList_eq (cs : List Char) :
               by_cases hwd : isWindowsDriveLetter (String.ofList [c1, c2]) = true
               · have ⟨h1, h2⟩ := isWindowsDriveLetter_bmp hwd
                 have hlen : Infra.stringLength (String.ofList [c1, c2]) = 2 := by
-                  simp only [Infra.stringLength, Infra.JSString.ofString, Bikeshed2Lean.utf16CodeUnits,
+                  simp only [Infra.stringLength, Infra.JSString.ofString, Infra.JSString.length_eq,
+                    Bikeshed2Lean.utf16CodeUnits,
                     String.toList_ofList, List.flatMap_cons, List.flatMap_nil, List.append_nil,
                     List.length_append, charToUTF16Units_len_bmp h1, charToUTF16Units_len_bmp h2]
                 simp only [startsWithWindowsDriveLetterList, startsWithWindowsDriveLetter,
@@ -1057,7 +1058,8 @@ private theorem startsWithWindowsDriveLetterList_eq (cs : List Char) :
               · have ⟨h1, h2⟩ := isWindowsDriveLetter_bmp hwd
                 have h3 := charToUTF16Units_len_pos c3
                 have hlen : 3 ≤ Infra.stringLength (String.ofList (c1 :: c2 :: c3 :: rest3)) := by
-                  simp only [Infra.stringLength, Infra.JSString.ofString, Bikeshed2Lean.utf16CodeUnits,
+                  simp only [Infra.stringLength, Infra.JSString.ofString, Infra.JSString.length_eq,
+                    Bikeshed2Lean.utf16CodeUnits,
                     String.toList_ofList, List.flatMap_cons, List.length_append,
                     charToUTF16Units_len_bmp h1, charToUTF16Units_len_bmp h2]
                   omega
