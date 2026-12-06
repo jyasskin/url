@@ -791,7 +791,7 @@ in the sections that follow.
 realm within a network.
 [[RFC1034]]
 
-<p class=invariant lean>A <a>domain</a> does not contain any <a>forbidden domain code point</a>.
+<p class=invariant>A <a>domain</a> does not contain any <a>forbidden domain code point</a>.
 
 <p>The <dfn export lt="domain label">domain labels</dfn> of a <a>domain</a> <var>domain</var> are
 the result of <a>strictly splitting</a> <var>domain</var> on U+002E (.).
@@ -811,7 +811,7 @@ identifies a network address. This integer is composed of a <a for=/>list</a> of
 <dfn export for="IPv6 address" id=concept-ipv6-piece>pieces</dfn>.
 [[RFC4291]]
 
-<p class=invariant lean>An <a>IPv6 address</a> has 8 <a for="IPv6 address">pieces</a>.
+<p class=invariant>An <a>IPv6 address</a> has 8 <a for="IPv6 address">pieces</a>.
 
 <p class="note">Support for <code>&lt;zone_id></code> is
 <a href="https://www.w3.org/Bugs/Public/show_bug.cgi?id=27234#c2">intentionally omitted</a>.
@@ -819,7 +819,7 @@ identifies a network address. This integer is composed of a <a for=/>list</a> of
 <p>An <dfn export lean-kind="type" lean-manual="URL.OpaqueHost">opaque host</dfn> is a non-empty <a>ASCII string</a> that can be used for further
 processing.
 
-<p class=invariant lean>An <a>opaque host</a> does not contain any <a>forbidden host code point</a>.
+<p class=invariant>An <a>opaque host</a> does not contain any <a>forbidden host code point</a>.
 
 <p>An <dfn export lean-kind="const" lean-manual="URL.Host.empty">empty host</dfn> is the empty string.
 
@@ -1914,7 +1914,7 @@ returns true if <var>A</var> <a for=url>equals</a> <var>B</var>; otherwise false
 dispatch a <a for=/>URL</a> for further processing after <a lt="URL parser">parsing</a>.
 It is initially the empty string.
 
-<p class=invariant lean>A <a for=/>URL</a>'s <a for=url>scheme</a> is an <a>ASCII lowercase</a>
+<p class=invariant>A <a for=/>URL</a>'s <a for=url>scheme</a> is an <a>ASCII lowercase</a>
 <a>URL-scheme string</a>.
 
 <p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-username>username</dfn> is an
@@ -1923,20 +1923,20 @@ It is initially the empty string.
 <p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-password>password</dfn> is an
 <a>ASCII string</a> identifying a password. It is initially the empty string.
 
-<p class=invariant lean>If a <a for=/>URL</a> <a>cannot have a username/password/port</a>, its
+<p class=invariant>If a <a for=/>URL</a> <a>cannot have a username/password/port</a>, its
 <a for=url>username</a> and <a for=url>password</a> are the empty string.
 
 <p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-host>host</dfn> is null or a
 <a for=/>host</a>. It is initially null.
 
-<p class=invariant lean>If a <a for=/>URL</a>'s <a for=url>host</a> is non-null, it satisfies the
+<p class=invariant>If a <a for=/>URL</a>'s <a for=url>host</a> is non-null, it satisfies the
 <a for=/>host</a> invariants.
 
-<p class=invariant lean>A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>host</a> is
+<p class=invariant>A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>host</a> is
 non-null, is not an <a>opaque host</a>, and is an <a>empty host</a> only when the <a for=/>URL</a>'s
 <a for=url>scheme</a> is "<code>file</code>".
 
-<p class=invariant lean>A <a lt="is not special">non-special</a> <a for=/>URL</a>'s
+<p class=invariant>A <a lt="is not special">non-special</a> <a for=/>URL</a>'s
 <a for=url>host</a> is not a <a>domain</a> or an <a>IPv4 address</a>.
 
 <div class="note">
@@ -1984,7 +1984,7 @@ non-null, is not an <a>opaque host</a>, and is an <a>empty host</a> only when th
 <p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-port>port</dfn> is either null or a
 <a for=/>16-bit unsigned integer</a> that identifies a networking port. It is initially null.
 
-<p class=invariant lean>If a <a for=/>URL</a>'s <a for=url>port</a> is non-null, it does not have
+<p class=invariant>If a <a for=/>URL</a>'s <a for=url>port</a> is non-null, it does not have
 an <a for=url>opaque path</a>, does not satisfy <a>cannot have a username/password/port</a>, and its
 <a for=url>port</a> is not the <a>default port</a> for its <a for=url>scheme</a>.
 
@@ -1992,10 +1992,10 @@ an <a for=url>opaque path</a>, does not satisfy <a>cannot have a username/passwo
 <dfn export for=url id=concept-url-path oldids=non-relative-flag,url-cannot-be-a-base-url-flag>path</dfn>
 is a <a for=/>URL path</a>, usually identifying a location. It is initially « ».
 
-<p class=invariant lean>A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>path</a> is always a
+<p class=invariant>A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>path</a> is always a
 <a for=/>list</a>, i.e., it is never <a for=url lt="opaque path">opaque</a>.
 
-<p class=invariant lean>If a <a for=/>URL</a> has an <a for=url>opaque path</a>, its
+<p class=invariant>If a <a for=/>URL</a> has an <a for=url>opaque path</a>, its
 <a for=url>host</a> is null, its <a for=url>username</a> and <a for=url>password</a> are the empty
 string, and its <a for=url>port</a> is null.
 
