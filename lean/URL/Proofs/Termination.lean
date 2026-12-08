@@ -2011,7 +2011,7 @@ private theorem shortenPath_list_eq (sch us pw : Infra.ASCIIString) (ho : Option
     URLRecord.shortenPath ⟨sch, us, pw, ho, po, .list ps, sq, sf⟩ h =
       ⟨sch, us, pw, ho, po, .list (if ((sch.val == "file") && (ps.length == 1) && isNormalizedWindowsDriveLetter ps[0]!.val) = true then ps else ps.dropLast), sq, sf⟩ := by
   unfold URLRecord.shortenPath Infra.listSize
-  dsimp only
+  simp only [Infra.listRemove_last_snd]
   split <;> rfl
 
 private theorem shortenPathModel_list_eq (sch us pw : Infra.ASCIIString) (ho : Option Host) (po : Option UInt16)

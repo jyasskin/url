@@ -11,6 +11,7 @@ Required IDs: application/x-www-form-urlencoded,urlencoded-parsing
 Lean-Namespace: URL
 Lean-Import: Infra https://github.com/jyasskin/infra bikeshed2lean lean
 Lean-Import: Encoding https://github.com/jyasskin/encoding bikeshed2lean lean
+Lean-Aliasing: no-aliasing
 </pre>
 
 <pre class=anchors>
@@ -61,6 +62,10 @@ might increase in scope somewhat.
 <h2 id=infrastructure>Infrastructure</h2>
 
 <p>This specification depends on <cite>Infra</cite>. [[!INFRA]]
+
+<p lean-aliasing-note>In this specification, mutable lists, maps, and structs are never shared
+between variables or struct fields: modifying one cannot implicitly modify another, and they are
+never compared by object identity.
 
 <p>Some terms used in this specification are defined in the following standards and specifications:
 
@@ -1909,7 +1914,7 @@ unified model would be, please file an issue.
 
 <h3 id=url-representation>URL representation</h3>
 
-<p>A <dfn export id=concept-url lt="URL|URL record" lean-name="URLRecord" lean-deriving="DecidableEq, Repr, Inhabited">URL</dfn> is a <a for=/>struct</a> that
+<p>A <dfn export id=concept-url lt="URL|URL record" lean-name="URLRecord">URL</dfn> is a <a for=/>struct</a> that
 represents a universal identifier. To disambiguate from a <a>valid URL string</a> it can also be
 referred to as a <a for=/>URL record</a>.
 

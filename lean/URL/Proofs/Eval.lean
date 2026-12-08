@@ -57,7 +57,7 @@ theorem shortenPath_eq_model (url : URLRecord) (h : url.opaquePath = false) :
   rcases url with ⟨sch, u, pw, ho, po, path, q, f⟩
   cases path with
   | «opaque» _ => simp [URLRecord.opaquePath] at h
-  | list _ => rfl
+  | list _ => simp only [Infra.listRemove_last_snd]; rfl
 
 private theorem utf8PercentEncodeByte_isASCII_of_superset {set : Char → Bool}
     (hsup : ∀ b : UInt8, b.toNat > 0x7E → set (Char.ofNat b.toNat) = true) (b : UInt8) :

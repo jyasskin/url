@@ -6,6 +6,7 @@
   ],
   "module": "URL.Generated",
   "namespace": "URL",
+  "aliasing": "no-aliasing",
   "imports": [
     "Bikeshed2Lean",
     "Infra",

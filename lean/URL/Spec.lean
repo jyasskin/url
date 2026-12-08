@@ -668,7 +668,7 @@ inductive ValidRelativeBody (base : Option URLRecord) where
       (body : ValidSchemeRelativeFile)
   | schemeRelative (b : URLRecord) (hb : base = some b) (hnsp : isSpecialScheme b.scheme = false)
       (body : ValidSchemeRelative)
-  deriving DecidableEq, Repr
+  deriving Repr
 
 def ValidRelativeBody.render {base : Option URLRecord} :
     ValidRelativeBody base → String
@@ -685,7 +685,7 @@ inductive ValidRelativeURLWithFragment (requireBase : Bool) (base : Option URLRe
       (hbase : if requireBase then base.isSome = true ∧ ∀ b, base = some b → ¬ b.opaquePath
                else ∀ b, base = some b → ¬ b.opaquePath)
       (body : ValidRelativeBody base) (query? : Option ValidURLQuery) (frag? : Option ValidURLFragment)
-  deriving DecidableEq, Repr
+  deriving Repr
 
 def ValidRelativeURLWithFragment.render {req : Bool} {base : Option URLRecord} :
     ValidRelativeURLWithFragment req base → String
@@ -697,7 +697,7 @@ def ValidRelativeURLWithFragment.render {req : Bool} {base : Option URLRecord} :
 inductive ValidURLDerivation (base : Option URLRecord) where
   | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
   | relative (rel : ValidRelativeURLWithFragment true base)
-  deriving DecidableEq, Repr
+  deriving Repr
 
 def renderURLGrammar {base : Option URLRecord} :
     ValidURLDerivation base → String

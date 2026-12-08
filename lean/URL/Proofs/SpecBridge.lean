@@ -700,7 +700,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
     ipv4Parser s = ipv4ParserClean s.val := by
   unfold ipv4Parser Bikeshed2Lean.runParseM ipv4ParserClean
   dsimp only
-  simp only [Bikeshed2Lean.isIdentical]
+  simp only [Bikeshed2Lean.isIdentical, Infra.listRemove_last_snd]
   have hdot : (Bikeshed2Lean.CharLike.ofChar '.' : Infra.ASCIICodePoint).val = '.' := by decide
   have hmap0 : (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')).map Infra.ASCIIString.val =
       (splitOnChar '.' s.val.toList).map String.ofList := by

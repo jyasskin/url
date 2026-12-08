@@ -99,7 +99,7 @@ theorem basicURLParser_unmodified_eq_phasedParser (enc : QueryEncoder)
 inductive ValidURLDerivation_unmodified (base : Option URLRecord) where
   | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
   | relative (rel : ValidRelativeURLWithFragment false base)
-  deriving DecidableEq, Repr
+  deriving Repr
 
 /-- Render function for `ValidURLDerivation_unmodified`. -/
 def renderURLGrammar_unmodified {base : Option URLRecord} :

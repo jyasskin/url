@@ -16,6 +16,9 @@ namespace URL.Proofs
 
 open URL
 
+-- `URLRecord` intentionally omits `DecidableEq` in the generated spec; keep structural equality local to this example check.
+deriving instance DecidableEq for URLRecord
+
 private def hostRoundtrip (inp : String) (isOpaque : Bool) : Option String :=
   (hostParser_patched inp isOpaque).value.map (fun h => (hostSerializer h).val)
 
