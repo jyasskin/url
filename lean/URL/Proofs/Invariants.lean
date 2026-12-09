@@ -586,7 +586,7 @@ private def hostParserCleanInv (input : String) (isOpaque : Bool) : ParseOutcome
     match pRes3.value with
     | none => ⟨none, errs1⟩
     | some asciiDomain =>
-        if endsInNumber asciiDomain.val asciiDomain.nonEmpty then
+        if endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical then
           let errs2 := if !isASCIIString input then errs1 ++ [.ipv4NonASCIIInput] else errs1
           let pRes4 := ipv4Parser asciiDomain.val
           ⟨pRes4.value.map Host.ipv4, errs2 ++ pRes4.errors⟩
@@ -623,7 +623,7 @@ private theorem hostParser_eq_clean_inv (input : String) (isOpaque : Bool) :
          | none => rfl
          | some asciiDomain =>
              dsimp only
-             by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty = true
+             by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = true
              · simp only [hend, ↓reduceIte, parseM_run_bind, parseM_run_dite,
                  parseM_run_recordError, parseM_run_recordErrors]
                by_cases hasc : Infra.isASCIIString input = true

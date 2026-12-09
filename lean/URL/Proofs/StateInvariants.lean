@@ -156,7 +156,7 @@ theorem strongInv_weaken (base : Option URLRecord) (stateOverride : Option URLPa
   refine ⟨hbase, ?_⟩
   cases st <;> simp only [basicURLParserFullWith_stateAssert] at *
   · exact hst.1
-  · exact ⟨hst.2.2.1, hst.2.2.2.1, hst.2.2.2.2⟩
+  · exact ⟨hst.2.2.1, by simpa [Bikeshed2Lean.isIdentical] using hst.2.2.2.1, hst.2.2.2.2⟩
   · exact hst
   · exact hst
   · exact hst.2
@@ -181,6 +181,7 @@ theorem strongInv_init (base : Option URLRecord) (url : Option URLRecord)
         rw [henvurl]
         exact urlSpecialNonOpaque_of_invariant hurl_opt
   refine ⟨hurl, hbase, ?_⟩
+  simp only [Bikeshed2Lean.isIdentical, beq_iff_eq] at hov
   rcases hov with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · have hu : url = none := hnone rfl
     subst hu
@@ -1296,10 +1297,14 @@ abbrev defaultHostFn : String → Bool → Bikeshed2Lean.ParseOutcome Validation
 def basicURLParserFull (input : String)
     (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8)
     (url : Option URLRecord := none) (stateOverride : Option URLParserState := none)
-    (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
-      stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨
-      stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨
-      stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment := by simp)
+    (h_assert_1 : stateOverride = none ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true := by simp)
     (h_assert_2 : (stateOverride = none) → (url = none) := by simp)
     (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial)
     (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial)
@@ -1317,10 +1322,14 @@ theorem basicURLParserFullWith_post_invariant
     (w : basicURLParserFullWith_InvBundle hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
     (url : Option URLRecord) (stateOverride : Option URLParserState)
-    (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
-      stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨
-      stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨
-      stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment)
+    (h_assert_1 : stateOverride = none ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true)
     (h_assert_2 : (stateOverride = none) → (url = none))
     (h_base_inv : Option.elim base True URLRecord.Invariant)
     (h_url_inv : Option.elim url True URLRecord.Invariant)
@@ -1347,10 +1356,14 @@ theorem basicURLParserFull_post_invariant
     (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
     (stateOverride : Option URLParserState := none)
-    (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨
-      stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨
-      stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨
-      stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment := by simp)
+    (h_assert_1 : stateOverride = none ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨
+      Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true := by simp)
     (h_assert_2 : (stateOverride = none) → (url = none) := by simp)
     (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial)
     (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial)

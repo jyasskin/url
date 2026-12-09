@@ -422,7 +422,9 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
   by_cases hf : set = .formUrlencoded <;> simp [hf]
 
 theorem percentEncodeAfterEncoding_isASCII (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
-    (h_assert : encoding = Encoding.utf8 ∨ set = PercentEncodeSet.specialQuery ∨ set = PercentEncodeSet.formUrlencoded) :
+    (h_assert : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨
+      Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.specialQuery) = true ∨
+      Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.formUrlencoded) = true) :
     isASCIIString (percentEncodeAfterEncoding encoding input set h_assert).val = true :=
   (percentEncodeAfterEncoding encoding input set h_assert).valid
 
@@ -1791,9 +1793,9 @@ theorem validDomainString_iff (s : String) :
         simp [hto, parseM_run_bind, parseM_run_recordError, parseM_run_fail] at h
     | some ascii =>
         simp only [hto, ↓reduceIte, Option.isNone_some, Bool.false_eq_true] at h
-        by_cases hend : endsInNumber ascii.val ascii.nonEmpty = true
+        by_cases hend : endsInNumber ascii.val ascii.nonEmpty_isIdentical = true
         · simp [hend] at h
-        · have hendf : endsInNumber ascii.val ascii.nonEmpty = false := Bool.eq_false_iff.mpr hend
+        · have hendf : endsInNumber ascii.val ascii.nonEmpty_isIdentical = false := Bool.eq_false_iff.mpr hend
           exact ⟨⟨s, ascii, hto, hendf⟩, rfl⟩
   · rintro ⟨⟨raw, ascii, hto, hend⟩, rfl⟩
     simp [hto, hend]

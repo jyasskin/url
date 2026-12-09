@@ -2437,9 +2437,9 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
       rcases henc with rfl | ⟨_, _, hforce⟩
       · left; rfl
       · rw [hff] at hforce; cases hforce
-  have heff_query : ∀ (h_assert : effEnc = .utf8 ∨
-        (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) = .specialQuery ∨
-        (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) = .formUrlencoded),
+  have heff_query : ∀ (h_assert : Bikeshed2Lean.isIdentical (effEnc) (Encoding.utf8) = true ∨
+        Bikeshed2Lean.isIdentical (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) (PercentEncodeSet.specialQuery) = true ∨
+        Bikeshed2Lean.isIdentical (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) (PercentEncodeSet.formUrlencoded) = true),
       percentEncodeAfterEncoding effEnc (String.ofList s.buffer)
         (if s.url.isSpecial then .specialQuery else .query) h_assert =
       encodeQueryForSchemeRaw enc0.toQueryEncoder s.url.scheme (String.ofList s.buffer) := by

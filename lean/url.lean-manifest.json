@@ -1995,7 +1995,7 @@
       "local_name": "percentEncodeAfterEncoding",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(encoding : Encoding.Encoding) \u2192 String \u2192 (percentEncodeSet : PercentEncodeSet) \u2192 (encoding = Encoding.utf8 \u2228 percentEncodeSet = PercentEncodeSet.specialQuery \u2228 percentEncodeSet = PercentEncodeSet.formUrlencoded) \u2192 Infra.ASCIIString",
+      "type": "(encoding : Encoding.Encoding) \u2192 String \u2192 (percentEncodeSet : PercentEncodeSet) \u2192 (Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true) \u2192 Infra.ASCIIString",
       "params": [
         {
           "name": "encoding",
@@ -2011,7 +2011,7 @@
         },
         {
           "name": "h_assert_1",
-          "type": "encoding = Encoding.utf8 \u2228 percentEncodeSet = PercentEncodeSet.specialQuery \u2228 percentEncodeSet = PercentEncodeSet.formUrlencoded"
+          "type": "Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true"
         }
       ],
       "return_type": "Infra.ASCIIString",
@@ -2946,7 +2946,7 @@
       "local_name": "endsInNumber",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(input : Infra.ASCIIString) \u2192 (input.val \u2260 \"\") \u2192 Bool",
+      "type": "(input : Infra.ASCIIString) \u2192 (Bikeshed2Lean.isIdentical (input.val) (\"\") = false) \u2192 Bool",
       "params": [
         {
           "name": "input",
@@ -2954,7 +2954,7 @@
         },
         {
           "name": "h_assert_1",
-          "type": "input.val \u2260 \"\""
+          "type": "Bikeshed2Lean.isIdentical (input.val) (\"\") = false"
         }
       ],
       "return_type": "Bool",
@@ -6015,7 +6015,7 @@
         "inv_pre_params": [
           {
             "name": "h_assert_1",
-            "type": "stateOverride = none \u2228 stateOverride = some URLParserState.schemeStart \u2228 stateOverride = some URLParserState.host \u2228 stateOverride = some URLParserState.hostname \u2228 stateOverride = some URLParserState.port \u2228 stateOverride = some URLParserState.pathStart \u2228 stateOverride = some URLParserState.query \u2228 stateOverride = some URLParserState.fragment",
+            "type": "stateOverride = none \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true",
             "default": "by simp"
           },
           {

@@ -430,7 +430,7 @@ theorem _root_.URL.ValidIPv4Derivation.render_ne_empty (d : ValidIPv4Derivation)
   simp [splitOnChar] at hsp
 
 theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivation) :
-    endsInNumber ⟨d.render, d.isASCIIString⟩ d.render_ne_empty = true := by
+    endsInNumber ⟨d.render, d.isASCIIString⟩ (by simpa [Bikeshed2Lean.isIdentical] using d.render_ne_empty) = true := by
   unfold endsInNumber
   have hdot : (Bikeshed2Lean.CharLike.ofChar '.' : Infra.ASCIICodePoint).val = '.' := by decide
   have hmap : (Infra.strictlySplit (⟨d.render, d.isASCIIString⟩ : Infra.ASCIIString)
@@ -4136,7 +4136,7 @@ private def hostParserClean (input : String) (isOpaque : Bool) : ParseOutcome Ho
     match pRes3.value with
     | none => ⟨none, errs1⟩
     | some asciiDomain =>
-        if endsInNumber asciiDomain.val asciiDomain.nonEmpty then
+        if endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical then
           let errs2 := if !isASCIIString input then errs1 ++ [.ipv4NonASCIIInput] else errs1
           let pRes4 := ipv4Parser asciiDomain.val
           ⟨pRes4.value.map Host.ipv4, errs2 ++ pRes4.errors⟩
@@ -4173,7 +4173,7 @@ private theorem hostParser_eq_clean (input : String) (isOpaque : Bool) :
          | none => rfl
          | some asciiDomain =>
              dsimp only
-             by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty = true
+             by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = true
              · simp only [hend, ↓reduceIte, parseM_run_bind, parseM_run_dite,
                  parseM_run_recordError, parseM_run_recordErrors]
                by_cases hasc : Infra.isASCIIString input = true
@@ -4318,13 +4318,13 @@ theorem hostGrammar_complete {inp : String} {h : Host}
         | none => simp at hp
         | some asciiDomain =>
             have hdom_err : domErrs = [] := by
-              by_cases hend0 : endsInNumber asciiDomain.val asciiDomain.nonEmpty = true
+              by_cases hend0 : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = true
               · simp only [hend0, ↓reduceIte, Bikeshed2Lean.ParseOutcome.mk.injEq] at hp
                 have h1 := (List.append_eq_nil_iff.mp hp.2).1
                 split at h1
                 · exact False.elim (List.append_ne_nil_of_right_ne_nil _ (by simp) h1)
                 · exact h1
-              · have hend0_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty = false := Bool.eq_false_iff.mpr hend0
+              · have hend0_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = false := Bool.eq_false_iff.mpr hend0
                 simp only [hend0_f, Bool.false_eq_true, ↓reduceIte, Bikeshed2Lean.ParseOutcome.mk.injEq] at hp
                 exact hp.2
             have hdom_eq : domainParser domain false = ⟨some asciiDomain, []⟩ := by
@@ -4340,7 +4340,7 @@ theorem hostGrammar_complete {inp : String} {h : Host}
             have hinp_st : domainParserToASCII inp true = some asciiDomain := by
               rw [← hdom_eq_inp]; exact hstrict
             dsimp only at hp
-            by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty = true
+            by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = true
             · simp only [hend, ↓reduceIte] at hp
               have hasc_inp : isASCIIString inp = true := by
                 by_cases ha : isASCIIString inp = true
@@ -4371,7 +4371,7 @@ theorem hostGrammar_complete {inp : String} {h : Host}
                   exact domainParserToASCII_strict_ascii_eq_lower domain asciiDomain (by rwa [hdom_eq_inp]) hstrict
                 have hinp_eq : inp = v4.render := asciiLowercase_eq_ipv4_imp (hlower.symm.trans hv4_render.symm)
                 exact ⟨.ipv4 v4, hinp_eq.symm, by simp [evalHostGrammar, hv4_eval]⟩
-            · have hend_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty = false := Bool.eq_false_iff.mpr hend
+            · have hend_f : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = false := Bool.eq_false_iff.mpr hend
               simp only [hend_f, Bool.false_eq_true, ↓reduceIte,
                 Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at hp
               rcases hp with ⟨rfl, _⟩

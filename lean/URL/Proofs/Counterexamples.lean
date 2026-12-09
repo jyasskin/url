@@ -73,7 +73,7 @@ def hostParser_unmodified (inp : String) (isOpaque : Bool) : ParseOutcome Host :
       match domRes.value with
       | none => ⟨none, errs2⟩
       | some asciiDomain =>
-          if endsInNumber asciiDomain.val asciiDomain.nonEmpty then
+          if endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical then
             let errs3 := if !isASCIIString domain then errs2 ++ [.ipv4NonASCIIInput] else errs2
             let v4Res := ipv4Parser asciiDomain.val
             ⟨v4Res.value.map .ipv4, errs3 ++ v4Res.errors⟩
@@ -164,7 +164,7 @@ theorem no_valid_host_bom_ipv4 :
       rcases domainParserToASCII_strict_ipv4 "1.2.3.4" (by decide) with ⟨r1234, h1234, hrval⟩
       rw [h1234] at hta
       simp only [Option.some.injEq] at hta
-      have hbad : endsInNumber r1234.val r1234.nonEmpty = false := by
+      have hbad : endsInNumber r1234.val r1234.nonEmpty_isIdentical = false := by
         rw [hta]
         exact dom.noEndsInNumber
       rcases r1234 with ⟨⟨rv, hva⟩, hne⟩

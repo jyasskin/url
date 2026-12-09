@@ -188,8 +188,7 @@ def PercentEncodeSet.contains : PercentEncodeSet → Char → Bool
   | .formUrlencoded => inFormUrlencodedEncodeSet
 
 /-- Compiled from `url.bs`:L529 (`#string-percent-encode-after-encoding`). -/
-def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (percentEncodeSet : PercentEncodeSet) (_h_assert_1 : encoding = Encoding.utf8 ∨ percentEncodeSet = PercentEncodeSet.specialQuery ∨ percentEncodeSet = PercentEncodeSet.formUrlencoded) : Infra.ASCIIString :=
-  let _ := Bikeshed2Lean.isIdentical (encoding) (encoding)
+def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (percentEncodeSet : PercentEncodeSet) (_h_assert_1 : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true) : Infra.ASCIIString :=
   let spaceAsPlus := (if (Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded)) then true else false)
   let encoder := (Encoding.getEncoder encoding)
   let inputQueue := (input.toList)
@@ -338,7 +337,7 @@ def parseIPv4Number (input : Infra.ASCIIString) : Option (Nat × Bool) :=
             some ((output, validationError))
 
 /-- Compiled from `url.bs`:L1213 (`#ends-in-a-number-checker`). -/
-def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : input.val ≠ "") : Bool :=
+def endsInNumber (input : Infra.ASCIIString) (_h_assert_1 : Bikeshed2Lean.isIdentical (input.val) ("") = false) : Bool :=
   let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
   if _h_if_1 : ((Bikeshed2Lean.isIdentical ((parts.getLast!).val) (""))) then
     let parts_2 := (Infra.listRemove parts (fun _i _ => _i == parts.length - 1)).2
@@ -369,7 +368,7 @@ def isValidDomain (input : Infra.JSString) : Bool :=
     match pRes_1.value with
     | none => false
     | some domain =>
-      if (endsInNumber domain.val (domain.nonEmpty)) then
+      if (endsInNumber domain.val (by simpa [Bikeshed2Lean.isIdentical] using domain.nonEmpty)) then
         false
       else
         true
@@ -764,7 +763,7 @@ def hostParser (input : String) (isOpaque : Bool := false) : Bikeshed2Lean.Parse
         | none => do
           Bikeshed2Lean.MonadParse.fail
         | some asciiDomain => do
-          if endsInNumber asciiDomain.val (asciiDomain.nonEmpty) then do
+          if endsInNumber asciiDomain.val (by simpa [Bikeshed2Lean.isIdentical] using asciiDomain.nonEmpty) then do
             if _h_if_4 : (!(Infra.isASCIIString input)) then do
               Bikeshed2Lean.MonadParse.recordError .ipv4NonASCIIInput
               pure ()
@@ -928,7 +927,7 @@ structure URLParserEnv where
 
 def basicURLParserFullWith_stateAssert (base : Option URLRecord) : URLParserState → URLParserEnv → Prop
   | .scheme, env => Infra.isASCIIString env.buffer = true
-  | .relative, _ => base.isSome = true ∧ (base.getD default).scheme.val ≠ "file" ∧ URLRecord.opaquePath (base.getD default) = false
+  | .relative, _ => base.isSome = true ∧ Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file") = false ∧ URLRecord.opaquePath (base.getD default) = false
   | .host, env => URLRecord.opaquePath env.url = false
   | .hostname, env => URLRecord.opaquePath env.url = false
   | .fileSlash, env => URLRecord.opaquePath env.url = false
@@ -941,7 +940,7 @@ def basicURLParserFullWith_inv (base : Option URLRecord) (st : URLParserState) (
   Option.elim base True URLRecord.Invariant ∧ basicURLParserFullWith_stateAssert base st env
 
 def basicURLParserFullWith_initPre (base : Option URLRecord) (url : Option URLRecord) (stateOverride : Option URLParserState) (st : URLParserState) (env : URLParserEnv) : Prop :=
-  basicURLParserFullWith_inv base st env ∧ Option.elim url True URLRecord.Invariant ∧ (stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨ stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨ stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨ stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment) ∧ ((stateOverride = none) → (url = none)) ∧ st = (stateOverride.getD URLParserState.schemeStart) ∧ env.url = url.getD ({} : URLRecord) ∧ env.buffer = "" ∧ env.atSignSeen = false ∧ env.insideBrackets = false ∧ env.passwordTokenSeen = false
+  basicURLParserFullWith_inv base st env ∧ Option.elim url True URLRecord.Invariant ∧ (stateOverride = none ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true) ∧ ((stateOverride = none) → (url = none)) ∧ st = (stateOverride.getD URLParserState.schemeStart) ∧ env.url = url.getD ({} : URLRecord) ∧ env.buffer = "" ∧ env.atSignSeen = false ∧ env.insideBrackets = false ∧ env.passwordTokenSeen = false
 
 def basicURLParserFullWith_step_schemeStart (base : Option URLRecord) (stateOverride : Option URLParserState) (env : URLParserEnv) (_hinv : basicURLParserFullWith_inv base .schemeStart env) : Bikeshed2Lean.StepM URLParserState ValidationError URLParserEnv Unit := do
   let c ← Bikeshed2Lean.currentChar
@@ -1110,7 +1109,7 @@ def basicURLParserFullWith_step_relative (base : Option URLRecord) (env : URLPar
   let c ← Bikeshed2Lean.currentChar
   have _h_ro_inv_base : Option.elim base True URLRecord.Invariant := hinv.1
   have _h_sa_1 : base.isSome = true := hinv.2.1
-  have _h_sa_2 : (base.getD default).scheme.val ≠ "file" := hinv.2.2.1
+  have _h_sa_2 : Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file") = false := hinv.2.2.1
   have _h_sa_3 : URLRecord.opaquePath (base.getD default) = false := hinv.2.2.2
   let env_41 := { env with url := { env.url with scheme := (base.getD default).scheme } }
   Bikeshed2Lean.setEnv env_41
@@ -1834,7 +1833,7 @@ abbrev basicURLParserFullWith_InvBundle (hostFn : String → Bool → ParseOutco
     Bikeshed2Lean.InvWitness (basicURLParserFullWith_initPre base url stateOverride) (basicURLParserFullWith_inv base) (fun _ => True) (basicURLParserFullWith_dispatch hostFn base stateOverride)
 
 /-- State-indexed invariant-carrying driver compiled from `url.bs`:L2428 (`#concept-basic-url-parser`). -/
-def basicURLParserFullWith (hostFn : String → Bool → ParseOutcome ValidationError Host) (w : basicURLParserFullWith_InvBundle hostFn) (input : String) (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none) (stateOverride : Option URLParserState := none) (h_assert_1 : stateOverride = none ∨ stateOverride = some URLParserState.schemeStart ∨ stateOverride = some URLParserState.host ∨ stateOverride = some URLParserState.hostname ∨ stateOverride = some URLParserState.port ∨ stateOverride = some URLParserState.pathStart ∨ stateOverride = some URLParserState.query ∨ stateOverride = some URLParserState.fragment := by simp) (h_assert_2 : (stateOverride = none) → (url = none) := by simp) (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial) (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial) (h_entry : Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) : Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv :=
+def basicURLParserFullWith (hostFn : String → Bool → ParseOutcome ValidationError Host) (w : basicURLParserFullWith_InvBundle hostFn) (input : String) (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none) (stateOverride : Option URLParserState := none) (h_assert_1 : stateOverride = none ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true := by simp) (h_assert_2 : (stateOverride = none) → (url = none) := by simp) (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial) (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial) (h_entry : Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) : Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv :=
   let _preErrs0 : List ValidationError := []
   let _pre_8 :=
     if url.isNone then
@@ -1881,7 +1880,7 @@ def setHrefWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hos
 
 /-- Compiled from `url.bs`:L4027 (`#protocolSetter`). -/
 def setProtocolWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) (u0 : URLRecord) (newValue : String) (hinv_u0 : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  let smRes_1 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w (newValue ++ ":") none Encoding.utf8 (some (u0)) (some (URLParserState.schemeStart)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+  let smRes_1 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w (newValue ++ ":") none Encoding.utf8 (some (u0)) (some (URLParserState.schemeStart)) (Or.inr (Or.inl rfl)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
   let u0_2 := smRes_1.env.url
   (u0_2, smRes_1.errors)
 
@@ -1890,7 +1889,7 @@ def setHostWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hos
   if _h_if_1 : (URLRecord.opaquePath u0) then
     (u0, [])
   else
-    let smRes_2 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.host)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+    let smRes_2 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.host)) (Or.inr (Or.inr (Or.inl rfl))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
     let u0_3 := smRes_2.env.url
     (u0_3, smRes_2.errors)
 
@@ -1899,7 +1898,7 @@ def setHostnameWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque =>
   if _h_if_1 : (URLRecord.opaquePath u0) then
     (u0, [])
   else
-    let smRes_2 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.hostname)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+    let smRes_2 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.hostname)) (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
     let u0_3 := smRes_2.env.url
     (u0_3, smRes_2.errors)
 
@@ -1912,7 +1911,7 @@ def setPortWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hos
       let u0_2 := { u0 with port := none }
       (u0_2, [])
     else
-      let smRes_3 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.port)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+      let smRes_3 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0)) (some (URLParserState.port)) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial hinv_u0 (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
       let u0_4 := smRes_3.env.url
       (u0_4, smRes_3.errors)
 
@@ -1922,7 +1921,7 @@ def setPathnameWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque =>
     (u0, [])
   else
     let u0_2 := { u0 with path := .list [] }
-    let smRes_3 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0_2)) (some (URLParserState.pathStart)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+    let smRes_3 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w newValue none Encoding.utf8 (some (u0_2)) (some (URLParserState.pathStart)) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
     let u0_4 := smRes_3.env.url
     (u0_4, smRes_3.errors)
 
@@ -1935,7 +1934,7 @@ def setSearchWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => h
   else
     let input := (Bikeshed2Lean.stripLeadingChar '?' newValue)
     let url_3 := { url with query := (some ⟨"", rfl⟩) }
-    let smRes_4 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w input none Encoding.utf8 (some (url_3)) (some (URLParserState.query)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+    let smRes_4 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w input none Encoding.utf8 (some (url_3)) (some (URLParserState.query)) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
     let url_5 := smRes_4.env.url
     (url_5, smRes_4.errors)
 
@@ -1947,7 +1946,7 @@ def setHashWith (w : basicURLParserFullWith_InvBundle (fun input isOpaque => hos
   else
     let input := (Bikeshed2Lean.stripLeadingChar '#' newValue)
     let u0_3 := { u0 with fragment := (some ⟨"", rfl⟩) }
-    let smRes_4 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w input none Encoding.utf8 (some (u0_3)) (some (URLParserState.fragment)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
+    let smRes_4 := (basicURLParserFullWith (fun input isOpaque => hostParser input isOpaque) w input none Encoding.utf8 (some (u0_3)) (some (URLParserState.fragment)) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl)))))))) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) trivial (by have _ := hinv_u0; first | (simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.Invariant]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isSpecialScheme]; done)) (by first | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, URLRecord.opaquePath]; done) | (simp_all +zetaDelta [basicURLParserFullWith_stateAssert, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string]; done) | decide))
     let u0_5 := smRes_4.env.url
     (u0_5, smRes_4.errors)
 

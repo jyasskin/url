@@ -454,11 +454,15 @@ def ValidIPv6Derivation.renderList : ValidIPv6Derivation → List Char
 def ValidIPv6Derivation.render (d : ValidIPv6Derivation) : String :=
   String.ofList d.renderList
 
+theorem Domain.nonEmpty_isIdentical (d : Domain) :
+    Bikeshed2Lean.isIdentical d.val.val "" = false := by
+  simpa [Bikeshed2Lean.isIdentical] using d.nonEmpty
+
 structure ValidDomainDerivation where
   raw : String
   ascii : Domain
   strictValid : domainParserToASCII raw true = some ascii
-  noEndsInNumber : endsInNumber ascii.val ascii.nonEmpty = false
+  noEndsInNumber : endsInNumber ascii.val ascii.nonEmpty_isIdentical = false
   deriving DecidableEq, Repr
 
 inductive ValidHostDerivation where
