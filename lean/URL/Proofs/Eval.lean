@@ -222,8 +222,8 @@ def _root_.URL.ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
   | .fullPiecesAndIPv4 pv4 _ => pv4.vals
   | .compressed pre post _ =>
       let preVals := pre.map (·.vals) |>.getD []
-      let preLen := pre.map (·.effLen) |>.getD 0
-      preVals ++ List.replicate (8 - preLen - post.effLen) 0 ++ post.vals
+      let preLen := pre.map (·.effectivePieceCount) |>.getD 0
+      preVals ++ List.replicate (8 - preLen - post.effectivePieceCount) 0 ++ post.vals
 
 def evalHostGrammar : ValidHostDerivation → Host
   | .domain d => .domain d.ascii

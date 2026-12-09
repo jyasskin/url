@@ -91,7 +91,7 @@ private def evalRequest (req : Json) : Except String Json := do
   match setter? with
   | none =>
       let res := URLStepResult.toParseOutcome
-        (basicURLParserFull input base? (h_base_inv := h_base_inv))
+        (basicURLParserFull input base? (baseValid := h_base_inv))
       pure (outcomeToJson res)
   | some setter =>
       let newValue ← req.getObjValAs? String "newValue"
@@ -100,7 +100,7 @@ private def evalRequest (req : Json) : Except String Json := do
          "port", "pathname", "search", "hash", "href"]
       if !validSetters.contains setter then
         throw s!"Unknown URL setter '{setter}'"
-      let initRaw := basicURLParserFull input base? (h_base_inv := h_base_inv)
+      let initRaw := basicURLParserFull input base? (baseValid := h_base_inv)
       if hsuc : initRaw.succeeded then
         have h_out : URLStepResult.toParseOutcome (basicURLParserFull input base? Encoding.utf8 none none
             (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some initRaw.env.url, initRaw.errors⟩ := by

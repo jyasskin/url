@@ -100,7 +100,7 @@ private theorem hexDigitVal_char_ofNat_eq_hexByteVal (b : UInt8) :
 
 private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx : Nat)
     (acc : Infra.ByteSequence) (hi : idx ≤ input.toList.length) :
-    Bikeshed2Lean.forEachSkipLoopAux (ρ := Infra.ByteSequence)
+    Bikeshed2Lean.forEachSkipLoopAux (Ret := Infra.ByteSequence)
       (fun _idx byte output_1 =>
         if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
           Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
@@ -118,10 +118,10 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                    (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
             Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
       (input.toList.drop idx) idx 0 acc =
-      .ok (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
+      .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
   have wf : ∀ n (idx : Nat) (acc : Infra.ByteSequence),
       n = input.toList.length - idx → idx ≤ input.toList.length →
-      Bikeshed2Lean.forEachSkipLoopAux (ρ := Infra.ByteSequence)
+      Bikeshed2Lean.forEachSkipLoopAux (Ret := Infra.ByteSequence)
         (fun _idx byte output_1 =>
           if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
             Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
@@ -139,7 +139,7 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                      (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
               Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
         (input.toList.drop idx) idx 0 acc =
-        .ok (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
+        .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
@@ -322,7 +322,7 @@ private theorem forEachLoop_percentEncode_bytes (spaceAsPlus : Bool) (set : Perc
         if spaceAsPlus && b == 0x20 then o.val.push '+'
         else if !(set.contains (Char.ofNat b.toNat)) then o.val.push (Char.ofNat b.toNat)
         else o.val ++ (percentEncodeByte b).val) :
-    ∃ out, @Bikeshed2Lean.forEachLoop UInt8 Infra.ASCIIString Infra.ASCIIString bs f acc = .ok out ∧
+    ∃ out, @Bikeshed2Lean.forEachLoop UInt8 Infra.ASCIIString Infra.ASCIIString bs f acc = .completed out ∧
       out.val = acc.val ++ String.ofList (bs.flatMap fun b =>
         if spaceAsPlus && b == 0x20 then ['+'] else utf8PercentEncodeByte set.contains b) := by
   induction bs generalizing acc with
@@ -351,14 +351,14 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
       percentEncodeAfterEncodingUTF8 input set.contains (set == .formUrlencoded) := by
   unfold percentEncodeAfterEncoding percentEncodeAfterEncodingUTF8 utf8EncodeString
   dsimp only
-  rw [percentEncodeAfterEncoding.whileLoop_1]
+  rw [percentEncodeAfterEncoding.loop]
   simp only [Option.isSome_some, ↓reduceIte, Encoding.getEncoder_utf8_run,
     Encoding.utf8Encode_eq_utf8EncodeList, List.nil_append,
     Infra.SeqLike.toList_byteSequence,
     Infra.SeqLike.ofList_byteSequence, Infra.ByteSequence.toList_ofList]
   have hstep : ∀ b (o : Infra.ASCIIString), ∃ o' : Infra.ASCIIString,
       (if (Bikeshed2Lean.isIdentical (if (Bikeshed2Lean.isIdentical set PercentEncodeSet.formUrlencoded) = true then true else false) true && Bikeshed2Lean.isIdentical b 32) = true then
-        Bikeshed2Lean.LoopStep.next (ρ := Infra.ASCIIString)
+        Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
           { val := o.val.push '+', valid := by
               have _hv := o.valid
               simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
@@ -366,7 +366,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
               refine ⟨_hv, ?_⟩; decide }
       else
         if _h_if_9 : (!set.contains (Char.ofNat (Infra.byteValue b))) = true then
-          Bikeshed2Lean.LoopStep.next (ρ := Infra.ASCIIString)
+          Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
             { val := o.val.push (Char.ofNat (Infra.byteValue b)), valid := by
                 have _hv := o.valid
                 simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
@@ -380,7 +380,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
                       Bikeshed2Lean.CharLike.toNat_char] at _h_nc ⊢ <;> omega
                   simp_all }
         else
-          Bikeshed2Lean.LoopStep.next (ρ := Infra.ASCIIString)
+          Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
             { val := o.val ++ (percentEncodeByte b).val, valid := by
                 have _h1 := o.valid; have _h2 := (percentEncodeByte b).valid
                 simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append,
@@ -412,7 +412,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
   rw [hfor]
   dsimp only
   simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
-  rw [percentEncodeAfterEncoding.whileLoop_1]
+  rw [percentEncodeAfterEncoding.loop]
   simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
   rw [hout_val]
   simp only [String.empty_append]
@@ -568,10 +568,10 @@ private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List 
         | some (n, true) => (Except.ok (.next (acc ++ [n])), { st with errors := st.errors ++ [.ipv4NonDecimalPart] })
         | some (n, false) => (Except.ok (.next (acc ++ [n])), st))
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (ρ := UInt32) ps f nums).run).run st =
+    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (Ret := UInt32) ps f nums).run).run st =
       match parseIPv4Parts qs nums st.errors with
       | (none, e) => (Except.error (), { st with errors := e })
-      | (some ns, e) => (Except.ok (Except.ok ns), { st with errors := e }) := by
+      | (some ns, e) => (Except.ok (Bikeshed2Lean.LoopOutcome.completed ns), { st with errors := e }) := by
   induction ps generalizing qs nums st with
   | nil =>
       cases qs with
@@ -600,13 +600,13 @@ private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List 
 
 private theorem forEachLoopM_ipv4Fold (xs : List Nat) (counter acc : Nat)
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (ρ := UInt32) xs
+    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (Ret := UInt32) xs
       (fun n (counter_8, ipv4_9) => do
         let ipv4_10 := ipv4_9 + n * 256 ^ (3 - counter_8)
         let counter_11 := counter_8 + 1
         pure (Bikeshed2Lean.LoopStep.next (counter_11, ipv4_10)))
       (counter, acc)).run).run st =
-      (Except.ok (Except.ok (counter + xs.length,
+      (Except.ok (Bikeshed2Lean.LoopOutcome.completed (counter + xs.length,
         (xs.zipIdx counter).foldl (fun a (n, c) => a + n * pow256 (3 - c)) acc)), st) := by
   induction xs generalizing counter acc with
   | nil => simp [Bikeshed2Lean.forEachLoopM]
@@ -738,7 +738,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
             | cons _ _ => simp
       have hgt1' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) > 1 := by
         simpa only [Infra.listSize, hlen0] using hgt1
-      simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, ↓reduceDIte, parseM_run_bind, parseM_run_recordError,
+      simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, parseM_run_bind, parseM_run_recordError,
         parseM_run_pure, List.nil_append]
       by_cases hlt4 : (splitOnChar '.' s.val.toList).dropLast.length < 4
       · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')).dropLast < 4 := by
@@ -760,7 +760,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
         solve_ipv4_tail aps ps hmap_sub hps_ne [ValidationError.ipv4EmptyPart]
     · have hgt1' : ¬ Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) > 1 := by
         simpa only [Infra.listSize, hlen0] using hgt1
-      simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, ↓reduceDIte, parseM_run_bind, parseM_run_recordError,
+      simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, parseM_run_bind, parseM_run_recordError,
         parseM_run_pure, List.nil_append]
       by_cases hlt4 : (splitOnChar '.' s.val.toList).length < 4
       · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) < 4 := by
@@ -783,7 +783,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
   · have hglf : ((splitOnChar '.' s.val.toList).getLast? == some []) = false := Bool.eq_false_iff.mpr hgl
     have hgl1f : (((Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')).getLast!).val == "") = false := by
       rw [hlast]; exact hglf
-    simp only [hglf, hgl1f, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte, parseM_run_bind, parseM_run_pure]
+    simp only [hglf, hgl1f, Bool.false_eq_true, ↓reduceIte, parseM_run_bind, parseM_run_pure]
     by_cases hlt4 : (splitOnChar '.' s.val.toList).length < 4
     · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) < 4 := by
         simpa only [Infra.listSize, hlen0] using hlt4
@@ -901,18 +901,18 @@ private theorem list_getElem!_uint16 (xs : List UInt16) (i : Nat) :
 private theorem scanHex4_rec_eq (s : String) (len ptr val : Nat)
     (hlen : len ≤ 4) (hptr : ptr ≤ s.toList.length)
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((ipv6Parser.whileLoop_10.whileLoop_22 s len (ptr : Int) val).run).run st =
+    ((ipv6Parser.loop.innerLoop s len (ptr : Int) val).run).run st =
       let r := scanHex4Aux s.toList ptr val len
       (.ok (r.2.1, (r.2.2 : Int), r.1), st) := by
   have wf : ∀ k (len ptr val : Nat), k = 4 - len → len ≤ 4 → ptr ≤ s.toList.length →
-      ((ipv6Parser.whileLoop_10.whileLoop_22 s len (ptr : Int) val).run).run st =
+      ((ipv6Parser.loop.innerLoop s len (ptr : Int) val).run).run st =
         let r := scanHex4Aux s.toList ptr val len
         (.ok (r.2.1, (r.2.2 : Int), r.1), st) := by
     intro k
     induction k using Nat.strongRecOn with
     | ind k ih =>
         intro len ptr val hk hlen hptr
-        rw [ipv6Parser.whileLoop_10.whileLoop_22]
+        rw [ipv6Parser.loop.innerLoop]
         unfold scanHex4Aux
         by_cases hl : len < 4
         · simp only [hl, decide_true, Bool.true_and, ↓reduceDIte, int_ptr_get?]
@@ -991,7 +991,7 @@ private theorem scanIPv4InIPv6Octet_rec_eq (s : String) (acc : Option Nat) (ptr 
     (hnonempty : acc = none → ∃ ch, s.toList[ptr]? = some ch ∧ isASCIIDigit ch = true)
     (hptr : ptr ≤ s.toList.length)
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((ipv6Parser.whileLoop_10.whileLoop_36.whileLoop_48 s acc (ptr : Int)).run).run st =
+    ((ipv6Parser.loop.innerLoop2.nestedLoop s acc (ptr : Int)).run).run st =
       match scanIPv4InIPv6Octet s.toList ptr acc with
       | (some (v, nextPtr), _) => (.ok (some v, (nextPtr : Int)), st)
       | (none, some e) => (.error (), { st with errors := st.errors ++ [e] })
@@ -1000,7 +1000,7 @@ private theorem scanIPv4InIPv6Octet_rec_eq (s : String) (acc : Option Nat) (ptr 
       k = s.toList.length - ptr →
       (acc = none → ∃ ch, s.toList[ptr]? = some ch ∧ isASCIIDigit ch = true) →
       ptr ≤ s.toList.length →
-      ((ipv6Parser.whileLoop_10.whileLoop_36.whileLoop_48 s acc (ptr : Int)).run).run st =
+      ((ipv6Parser.loop.innerLoop2.nestedLoop s acc (ptr : Int)).run).run st =
         match scanIPv4InIPv6Octet s.toList ptr acc with
         | (some (v, nextPtr), _) => (.ok (some v, (nextPtr : Int)), st)
         | (none, some e) => (.error (), { st with errors := st.errors ++ [e] })
@@ -1009,7 +1009,7 @@ private theorem scanIPv4InIPv6Octet_rec_eq (s : String) (acc : Option Nat) (ptr 
     induction k using Nat.strongRecOn with
     | ind k ih =>
         intro acc ptr hk hnonempty hptr
-        rw [ipv6Parser.whileLoop_10.whileLoop_36.whileLoop_48]
+        rw [ipv6Parser.loop.innerLoop2.nestedLoop]
         unfold scanIPv4InIPv6Octet
         by_cases hp : ptr < s.toList.length
         · have hpInt : (0 : Int) ≤ (ptr : Int) ∧ (ptr : Int) < (s.toList.length : Int) := by omega
@@ -1100,7 +1100,7 @@ private theorem ipv4InIPv6Loop_rec_eq (s : String)
     (let (res, st') :=
       (((do
           let (address_64, numbersSeen_65, pieceIndex_66, _) ←
-            ipv6Parser.whileLoop_10.whileLoop_36 s sub a b c addr numbersSeen pieceIndex (ptr : Int) hbd
+            ipv6Parser.loop.innerLoop2 s sub a b c addr numbersSeen pieceIndex (ptr : Int) hbd
           if _h_if_68 : (!(Bikeshed2Lean.isIdentical numbersSeen_65 4)) then do
             Bikeshed2Lean.MonadParse.recordError ValidationError.ipv4InIPv6TooFewParts
             Bikeshed2Lean.MonadParse.fail
@@ -1116,7 +1116,7 @@ private theorem ipv4InIPv6Loop_rec_eq (s : String)
       (let (res, st') :=
         (((do
             let (address_64, numbersSeen_65, pieceIndex_66, _) ←
-              ipv6Parser.whileLoop_10.whileLoop_36 s sub a b c addr numbersSeen pieceIndex (ptr : Int) hbd
+              ipv6Parser.loop.innerLoop2 s sub a b c addr numbersSeen pieceIndex (ptr : Int) hbd
             if _h_if_68 : (!(Bikeshed2Lean.isIdentical numbersSeen_65 4)) then do
               Bikeshed2Lean.MonadParse.recordError ValidationError.ipv4InIPv6TooFewParts
               Bikeshed2Lean.MonadParse.fail
@@ -1130,7 +1130,7 @@ private theorem ipv4InIPv6Loop_rec_eq (s : String)
     induction k using Nat.strongRecOn with
     | ind k ih =>
         intro addr numbersSeen pieceIndex ptr hbd st hk hptr
-        rw [ipv6Parser.whileLoop_10.whileLoop_36]
+        rw [ipv6Parser.loop.innerLoop2]
         unfold ipv4InIPv6Loop
         by_cases hp : ptr < s.toList.length
         · have hget : s.toList[ptr]? = some s.toList[ptr] := List.getElem?_eq_getElem hp
@@ -1273,16 +1273,16 @@ private theorem ipv4InIPv6Loop_rec_eq (s : String)
 private theorem ipv6CompressSwap_rec_eq (cIdx : Nat) (addr : List UInt16) (pieceIndex swaps : Nat)
     (st : Bikeshed2Lean.ParseState ValidationError) :
     ∃ p' s',
-      ((ipv6Parser.whileLoop_82 (some cIdx) addr pieceIndex swaps).run).run st =
+      ((ipv6Parser.loop2 (some cIdx) addr pieceIndex swaps).run).run st =
         (.ok (ipv6CompressSwapLoop addr cIdx pieceIndex swaps, p', s'), st) := by
   induction swaps generalizing addr pieceIndex with
   | zero =>
-      rw [ipv6Parser.whileLoop_82]
+      rw [ipv6Parser.loop2]
       unfold ipv6CompressSwapLoop
       refine ⟨pieceIndex, 0, ?_⟩
       simp
   | succ k ih =>
-      rw [ipv6Parser.whileLoop_82]
+      rw [ipv6Parser.loop2]
       unfold ipv6CompressSwapLoop
       by_cases hpi : pieceIndex = 0
       · subst hpi; refine ⟨0, k + 1, ?_⟩; simp
@@ -1298,7 +1298,7 @@ private theorem ipv6Loop_rec_eq (s : String)
     (ptr : Nat) (addr : List UInt16) (pieceIndex : Nat) (compress : Option Nat)
     (hptr : ptr ≤ s.toList.length) (hbd : pieceIndex ≤ 8)
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    (let (res, st') := ((ipv6Parser.whileLoop_10 s sub a addr compress pieceIndex (ptr : Int) hbd).run).run st
+    (let (res, st') := ((ipv6Parser.loop s sub a addr compress pieceIndex (ptr : Int) hbd).run).run st
      match res with
      | .error () => ((none, st'.errors) : Option (List UInt16 × Nat × Option Nat) × List ValidationError)
      | .ok (addr1, comp1, pi1, _) => (some (addr1, pi1, comp1), st'.errors)) =
@@ -1306,7 +1306,7 @@ private theorem ipv6Loop_rec_eq (s : String)
   have wf : ∀ k (ptr : Nat) (addr : List UInt16) (pieceIndex : Nat) (compress : Option Nat)
       (hbd : pieceIndex ≤ 8) (st : Bikeshed2Lean.ParseState ValidationError),
       k = s.toList.length - ptr → ptr ≤ s.toList.length →
-      (let (res, st') := ((ipv6Parser.whileLoop_10 s sub a addr compress pieceIndex (ptr : Int) hbd).run).run st
+      (let (res, st') := ((ipv6Parser.loop s sub a addr compress pieceIndex (ptr : Int) hbd).run).run st
        match res with
        | .error () => ((none, st'.errors) : Option (List UInt16 × Nat × Option Nat) × List ValidationError)
        | .ok (addr1, comp1, pi1, _) => (some (addr1, pi1, comp1), st'.errors)) =
@@ -1315,7 +1315,7 @@ private theorem ipv6Loop_rec_eq (s : String)
     induction k using Nat.strongRecOn with
     | ind k ih =>
         intro ptr addr pieceIndex compress hbd st hk hptr
-        rw [ipv6Parser.whileLoop_10]
+        rw [ipv6Parser.loop]
         unfold ipv6Loop
         by_cases hp : ptr < s.toList.length
         · have hget : s.toList[ptr]? = some s.toList[ptr] := List.getElem?_eq_getElem hp
@@ -1368,7 +1368,7 @@ private theorem ipv6Loop_rec_eq (s : String)
                     · simp only [hgt6, ↓reduceDIte, ↓reduceIte, hsub]
                       have hv4 := ipv4InIPv6Loop_rec_eq s sub a pieceIndex (ptr2 : Int) addr 0 pieceIndex ptr hptr (by omega) st
                       simp only [parseM_run_bind] at hv4 ⊢
-                      cases hres : ((ipv6Parser.whileLoop_10.whileLoop_36 s sub a pieceIndex (ptr2 : Int) addr 0 pieceIndex (ptr : Int) (by omega)).run).run st with
+                      cases hres : ((ipv6Parser.loop.innerLoop2 s sub a pieceIndex (ptr2 : Int) addr 0 pieceIndex (ptr : Int) (by omega)).run).run st with
                       | mk r3 st3 =>
                           rw [hres] at hv4
                           cases r3 with
@@ -1457,12 +1457,12 @@ private theorem ipv6Parser_sub (s : String)
     (let (res, st') :=
       (((do
           let (address_77, compress_78, pieceIndex_79, _) ←
-            ipv6Parser.whileLoop_10 s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd
+            ipv6Parser.loop s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd
           let (address_92, _) ←
             if compress_78.isSome then do
               let swaps := pieceIndex_79 - compress_78.getD 0
               let (address_89, pieceIndex_90, _) ←
-                ipv6Parser.whileLoop_82 compress_78 address_77 7 swaps
+                ipv6Parser.loop2 compress_78 address_77 7 swaps
               pure (address_89, pieceIndex_90)
             else do
               if compress_78.isNone && !(Bikeshed2Lean.isIdentical pieceIndex_79 8) then do
@@ -1486,7 +1486,7 @@ private theorem ipv6Parser_sub (s : String)
   have hloop := ipv6Loop_rec_eq s sub a ptr0 (List.replicate 8 0) pi0 comp0 hptr0 hbd st
   rw [herr] at hloop
   simp only [parseM_run_bind]
-  cases hres : ((ipv6Parser.whileLoop_10 s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd).run).run st with
+  cases hres : ((ipv6Parser.loop s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd).run).run st with
   | mk r1 st1 =>
       rw [hres] at hloop
       cases r1 with
@@ -1579,7 +1579,7 @@ theorem ipv6Parser_eq_clean (s : String) :
       simp only [h02, ← h2eq]
       simp only [parseM_run_bind, ← h2eq, Bikeshed2Lean.isIdentical] at hsub
       rw [← hsub]
-      cases ((ipv6Parser.whileLoop_10 s ⟨(some 1, 1, (2 : Int)), by decide⟩ 1 (List.replicate 8 0) (some 1) 1 (2 : Int) (by omega)).run).run { input := s.toList } with
+      cases ((ipv6Parser.loop s ⟨(some 1, 1, (2 : Int)), by decide⟩ 1 (List.replicate 8 0) (some 1) 1 (2 : Int) (by omega)).run).run { input := s.toList } with
       | mk r st1 =>
           cases r with
           | error e => cases e; rfl
@@ -1587,7 +1587,7 @@ theorem ipv6Parser_eq_clean (s : String) :
               dsimp only
               by_cases hs : a.2.1.isSome = true
               · simp [hs, id_map_eq]
-                cases StateT.run (ExceptT.run (ipv6Parser.whileLoop_82 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
+                cases StateT.run (ExceptT.run (ipv6Parser.loop2 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
                 | mk r2 st2 => cases r2 <;> rfl
               · by_cases hn : (a.2.1.isNone && !(a.2.2.1 == 8)) = true <;> simp [hs, hn, id_map_eq, Except.map]
     · have h1f : ((s.toList.drop 1).head? == some ':') = false := Bool.eq_false_iff.mpr h1
@@ -1600,7 +1600,7 @@ theorem ipv6Parser_eq_clean (s : String) :
     have h0eq : (0 : Int) = ((0 : Nat) : Int) := rfl
     simp only [parseM_run_bind, ← h0eq, Bikeshed2Lean.isIdentical] at hsub
     rw [← hsub]
-    cases ((ipv6Parser.whileLoop_10 s ⟨(none, 0, (0 : Int)), by decide⟩ 0 (List.replicate 8 0) none 0 (0 : Int) (by omega)).run).run { input := s.toList } with
+    cases ((ipv6Parser.loop s ⟨(none, 0, (0 : Int)), by decide⟩ 0 (List.replicate 8 0) none 0 (0 : Int) (by omega)).run).run { input := s.toList } with
     | mk r st1 =>
         cases r with
         | error e => cases e; rfl
@@ -1608,7 +1608,7 @@ theorem ipv6Parser_eq_clean (s : String) :
             dsimp only
             by_cases hs : a.2.1.isSome = true
             · simp [hs, id_map_eq]
-              cases StateT.run (ExceptT.run (ipv6Parser.whileLoop_82 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
+              cases StateT.run (ExceptT.run (ipv6Parser.loop2 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
               | mk r2 st2 => cases r2 <;> rfl
             · by_cases hn : (a.2.1.isNone && !(a.2.2.1 == 8)) = true <;> simp [hs, hn, id_map_eq, Except.map]
 
@@ -1858,50 +1858,50 @@ private theorem list_all_validIPv6Piece_iff (parts : List String) :
 
 theorem validIPv6PiecesString_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesString effLen s ↔
-      ∃ d : ValidIPv6PiecesDerivation, d.effLen = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesDerivation, d.effectivePieceCount = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesString
   constructor
   · rintro ⟨hge, parts, hlen, hall, hs⟩
     rcases (list_all_validIPv6Piece_iff parts).mp hall with ⟨ps, rfl⟩
     have hne : ps ≠ [] := by
       intro hempty; subst hempty; simp at hlen; omega
-    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesDerivation.effLen] using hlen, ?_⟩
+    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesDerivation.effectivePieceCount] using hlen, ?_⟩
     simpa [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def] using hs.symm
   · rintro ⟨d, hlen, rfl⟩
     have hge : effLen ≥ 1 := by
-      rw [← hlen]; unfold ValidIPv6PiecesDerivation.effLen
+      rw [← hlen]; unfold ValidIPv6PiecesDerivation.effectivePieceCount
       cases hp : d.pieces with
       | nil => exact False.elim (d.nonEmpty hp)
       | cons _ _ => simp
     refine ⟨hge, d.pieces.map (fun p => String.ofList p.chars),
-      by simpa [ValidIPv6PiecesDerivation.effLen] using hlen,
+      by simpa [ValidIPv6PiecesDerivation.effectivePieceCount] using hlen,
       (list_all_validIPv6Piece_iff _).mpr ⟨d.pieces, rfl⟩, ?_⟩
     simp [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def]
 
 theorem validIPv6PiecesAndIPv4String_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesAndIPv4String effLen s ↔
-      ∃ d : ValidIPv6PiecesAndIPv4Derivation, d.effLen = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesAndIPv4Derivation, d.effectivePieceCount = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesAndIPv4String
   constructor
   · rintro (⟨hge, s5, s6, hp, hv4, hs⟩ | ⟨heq, hv4⟩)
     · rcases (validIPv6PiecesString_iff (effLen - 2) s5).mp hp with ⟨pre, hpre, rfl⟩
       rcases (validIPv4AddressString_iff s6).mp hv4 with ⟨v4, rfl⟩
-      refine ⟨.piecesAndIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effLen]; omega, ?_⟩
+      refine ⟨.piecesAndIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]; omega, ?_⟩
       rw [hs]
       apply String.ext
       simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
     · rcases (validIPv4AddressString_iff s).mp hv4 with ⟨v4, rfl⟩
-      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effLen, heq], rfl⟩
+      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, heq], rfl⟩
   · rintro ⟨d, hlen, rfl⟩
     cases d with
     | piecesAndIPv4 pre v4 =>
         left
-        have hpre_pos : pre.effLen ≥ 1 := by
-          unfold ValidIPv6PiecesDerivation.effLen
+        have hpre_pos : pre.effectivePieceCount ≥ 1 := by
+          unfold ValidIPv6PiecesDerivation.effectivePieceCount
           cases hp : pre.pieces with
           | nil => exact False.elim (pre.nonEmpty hp)
           | cons _ _ => simp
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effLen] at hlen
+        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at hlen
         refine ⟨by omega, String.ofList pre.renderList, v4.render,
           (validIPv6PiecesString_iff (effLen - 2) _).mpr ⟨pre, by omega, rfl⟩,
           (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩, ?_⟩
@@ -1909,7 +1909,7 @@ theorem validIPv6PiecesAndIPv4String_iff (effLen : Nat) (s : String) :
         simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
     | ipv4Only v4 =>
         right
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effLen] at hlen
+        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at hlen
         exact ⟨hlen.symm, (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩⟩
 
 theorem validIPv6AddressString_iff (s : String) :
@@ -1922,13 +1922,13 @@ theorem validIPv6AddressString_iff (s : String) :
     · rcases (validIPv6PiecesAndIPv4String_iff 8 s).mp hv4 with ⟨pv4, hlen, rfl⟩
       exact ⟨.fullPiecesAndIPv4 pv4 hlen, rfl⟩
     · have hpre' : ∃ pre : Option ValidIPv6PiecesDerivation,
-          (pre.map (·.effLen) |>.getD 0) = n ∧ String.ofList (pre.map (·.renderList) |>.getD []) = preStr := by
+          (pre.map (·.effectivePieceCount) |>.getD 0) = n ∧ String.ofList (pre.map (·.renderList) |>.getD []) = preStr := by
         rcases hpre with ⟨rfl, rfl⟩ | hp
         · exact ⟨none, rfl, rfl⟩
         · rcases (validIPv6PiecesString_iff n preStr).mp hp with ⟨p, hlen, rfl⟩
           exact ⟨some p, hlen, rfl⟩
       have hpost' : ∃ post : IPv6CompressedTail,
-          post.effLen = m ∧ String.ofList post.renderList = postStr := by
+          post.effectivePieceCount = m ∧ String.ofList post.renderList = postStr := by
         rcases hpost with ⟨rfl, rfl⟩ | hp | hpv4
         · exact ⟨.none, rfl, rfl⟩
         · rcases (validIPv6PiecesString_iff m postStr).mp hp with ⟨p, hlen, rfl⟩
@@ -1951,15 +1951,15 @@ theorem validIPv6AddressString_iff (s : String) :
         right; right
         refine ⟨String.ofList (pre.map (·.renderList) |>.getD []),
           String.ofList post.renderList,
-          pre.map (·.effLen) |>.getD 0, post.effLen, hle, ?_, ?_, ?_⟩
+          pre.map (·.effectivePieceCount) |>.getD 0, post.effectivePieceCount, hle, ?_, ?_, ?_⟩
         · cases pre with
           | none => exact Or.inl ⟨rfl, rfl⟩
-          | some p => exact Or.inr ((validIPv6PiecesString_iff p.effLen _).mpr ⟨p, rfl, rfl⟩)
+          | some p => exact Or.inr ((validIPv6PiecesString_iff p.effectivePieceCount _).mpr ⟨p, rfl, rfl⟩)
         · cases post with
           | none => exact Or.inl ⟨rfl, rfl⟩
-          | pieces p => exact Or.inr (Or.inl ((validIPv6PiecesString_iff p.effLen _).mpr ⟨p, rfl, rfl⟩))
+          | pieces p => exact Or.inr (Or.inl ((validIPv6PiecesString_iff p.effectivePieceCount _).mpr ⟨p, rfl, rfl⟩))
           | piecesAndIPv4 pv4 =>
-              exact Or.inr (Or.inr ((validIPv6PiecesAndIPv4String_iff pv4.effLen _).mpr ⟨pv4, rfl, rfl⟩))
+              exact Or.inr (Or.inr ((validIPv6PiecesAndIPv4String_iff pv4.effectivePieceCount _).mpr ⟨pv4, rfl, rfl⟩))
         · apply String.ext
           simp [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, List.append_assoc]
 

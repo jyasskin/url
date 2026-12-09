@@ -5,7 +5,7 @@ public import URL.Spec
 /-!
 # State-Indexed Invariant Preservation Proofs (`InvWitness`) for `basicURLParserFullWith`
 
-Proves `urlMachineInvWitness : basicURLParserFullWith_InvBundle hostFn` over the
+Proves `urlMachineInvWitness : basicURLParserFullWith_Invariants hostFn` over the
 Bikeshed-compiled state-machine handlers in `URL.Generated` without duplicating any
 specification algorithm logic, and defines the unparameterized `basicURLParserFull`,
 `basicURLParserFull_post_invariant`, and URL attribute setters (`setHref`..`setHash`).
@@ -395,7 +395,7 @@ private theorem preserve_scheme (base : Option URLRecord) (stateOverride : Optio
         intro _; run_stepm
         apply stepOutcomeInv_dite; · intro _; exact hurl
         intro _; run_stepm
-        simp only [hsov, ↓reduceDIte]
+        simp only [hsov, ↓reduceIte]
         run_stepm
         have hsp_eq : isSpecialScheme ⟨env.buffer, hasc⟩ = isSpecialScheme env.url.scheme := by
           cases h1 : isSpecialScheme env.url.scheme <;>
@@ -409,7 +409,7 @@ private theorem preserve_scheme (base : Option URLRecord) (stateOverride : Optio
         · intro _; run_stepm; exact hinv12
       · intro hsov
         run_stepm
-        simp only [hsov, ↓reduceDIte]
+        simp only [hsov, ↓reduceIte]
         run_stepm
         have hnone : stateOverride = none := by
           cases hso : stateOverride with
@@ -686,7 +686,7 @@ private theorem preserve_host_or_hostname
   unfold basicURLParserFullWith_step_host
   rw [Bikeshed2Lean.StepM.run_bind, Bikeshed2Lean.StepM.run_currentChar]
   dsimp only
-  simp only [Bikeshed2Lean.StepM.run_dite]
+  simp only [Bikeshed2Lean.StepM.run_ite]
   apply stepOutcomeInv_dite
   · intro _; run_stepm; exact ⟨hurl, hbase, hopq⟩
   · intro _
@@ -1173,7 +1173,7 @@ private theorem dispatch_step_outcome_inv
 /-- Complete state-invariant witness bundle for `basicURLParserFullWith` parameterized by any `hostFn`. -/
 def urlMachineInvWitness
     (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host) :
-    basicURLParserFullWith_InvBundle hostFn :=
+    basicURLParserFullWith_Invariants hostFn :=
   fun base stateOverride url =>
     { StrongInv := URLMachineStrongInv base stateOverride
       init := strongInv_init base url stateOverride
@@ -1297,7 +1297,7 @@ abbrev defaultHostFn : String → Bool → Bikeshed2Lean.ParseOutcome Validation
 def basicURLParserFull (input : String)
     (base : Option URLRecord := none) (encoding : Encoding.Encoding := Encoding.utf8)
     (url : Option URLRecord := none) (stateOverride : Option URLParserState := none)
-    (h_assert_1 : stateOverride = none ∨
+    (precondition1 : stateOverride = none ∨
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨
@@ -1305,21 +1305,21 @@ def basicURLParserFull (input : String)
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨
       Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true := by simp)
-    (h_assert_2 : (stateOverride = none) → (url = none) := by simp)
-    (h_base_inv : Option.elim base True URLRecord.Invariant := by trivial)
-    (h_url_inv : Option.elim url True URLRecord.Invariant := by trivial)
-    (h_entry : Option.elim stateOverride True (fun _st =>
-      basicURLParserFullWith_stateAssert base _st
+    (precondition2 : (stateOverride = none) → (url = none) := by simp)
+    (baseValid : Option.elim base True URLRecord.Invariant := by trivial)
+    (urlValid : Option.elim url True URLRecord.Invariant := by trivial)
+    (entryStateValid : Option.elim stateOverride True (fun overrideState =>
+      basicURLParserFullWith_stateAssert base overrideState
         ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := "",
            atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv)) := by trivial) :
     Bikeshed2Lean.StateMachineResult ValidationError URLParserEnv :=
   basicURLParserFullWith defaultHostFn (urlMachineInvWitness defaultHostFn)
-    input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
+    input base encoding url stateOverride precondition1 precondition2 baseValid urlValid entryStateValid
 
 /-- Every execution of `basicURLParserFullWith` preserves that a special URL's path is a list. -/
 theorem basicURLParserFullWith_post_invariant
     (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
-    (w : basicURLParserFullWith_InvBundle hostFn)
+    (w : basicURLParserFullWith_Invariants hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
     (url : Option URLRecord) (stateOverride : Option URLParserState)
     (h_assert_1 : stateOverride = none ∨
@@ -1378,37 +1378,37 @@ theorem basicURLParserFull_post_invariant
   basicURLParserFullWith_post_invariant defaultHostFn (urlMachineInvWitness defaultHostFn)
     input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
-def setHref (u0 : URLRecord) (newValue : String) :
+def setHref (targetURL : URLRecord) (newValue : String) :
     Except (List ValidationError) (URLRecord × List ValidationError) :=
-  setHrefWith (urlMachineInvWitness defaultHostFn) u0 newValue
+  setHrefWith (urlMachineInvWitness defaultHostFn) targetURL newValue
 
-def setProtocol (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setProtocolWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setProtocol (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setProtocolWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setHost (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHostWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setHost (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setHostWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setHostname (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHostnameWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setHostname (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setHostnameWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setPort (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setPortWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setPort (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setPortWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setPathname (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setPathnameWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setPathname (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setPathnameWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setSearch (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setSearchWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setSearch (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setSearchWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
-def setHash (u0 : URLRecord) (newValue : String)
-    (hinv : URLRecord.Invariant u0) : URLRecord × List ValidationError :=
-  setHashWith (urlMachineInvWitness defaultHostFn) u0 newValue hinv
+def setHash (targetURL : URLRecord) (newValue : String)
+    (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+  setHashWith (urlMachineInvWitness defaultHostFn) targetURL newValue targetURLValid
 
 end
 

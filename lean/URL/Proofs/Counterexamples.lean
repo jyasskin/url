@@ -222,7 +222,7 @@ theorem hostParser_bom_ipv4_records_error :
       show (false == true) = false from rfl, Bool.false_eq_true, ↓reduceIte,
       hpct, show String.ofList (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList (percentDecodeString "\uFEFF1.2.3.4"))) = "\uFEFF1.2.3.4" from hdec,
       hdom, hend, show Infra.isASCIIString "\uFEFF1.2.3.4" = false from hasc2,
-      hv4, Bool.not_false, ↓reduceDIte, List.nil_append, List.append_nil]
+      hv4, Bool.not_false, List.nil_append, List.append_nil]
 
 private theorem nonIPv6Host_no_auth_delims
     (h : ValidHostDerivation) (hn6 : ∀ ps, h ≠ .ipv6 ps) :

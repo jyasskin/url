@@ -41,9 +41,9 @@ theorem startsWithXN_eq_true (lbl : List Char) (h : startsWithXN lbl = true) :
   · rename_i t; exact ⟨t, rfl⟩
   · simp at h
 
-theorem hasHyphensAt34_eq_true (lbl : List Char) (h : hasHyphensAt34 lbl = true) :
+theorem hasHyphensAtPositions3And4_eq_true (lbl : List Char) (h : hasHyphensAtPositions3And4 lbl = true) :
     ∃ a b t, lbl = a :: b :: '-' :: '-' :: t := by
-  unfold hasHyphensAt34 at h
+  unfold hasHyphensAtPositions3And4 at h
   split at h
   · rename_i a b t; exact ⟨a, b, t, rfl⟩
   · simp at h
@@ -386,19 +386,19 @@ theorem fullDecomp_ascii (c : Char) (h : c.toNat < 0x80) : fullDecomp c = [c] :=
   unfold fullDecomp
   simp [h]
 
-theorem decompAll_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80) :
-    decompAll cs = cs := by
+theorem decomposeAll_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80) :
+    decomposeAll cs = cs := by
   induction cs with
   | nil => rfl
   | cons c cs ih =>
-      unfold decompAll
+      unfold decomposeAll
       simp only [List.flatMap_cons]
       rw [fullDecomp_ascii c (h c List.mem_cons_self)]
       exact congrArg (c :: ·) (ih (fun x hx => h x (List.mem_cons_of_mem _ hx)))
 
-theorem decompAll_preserves_ascii (cs : List Char) (c : Char)
-    (hlt : c.toNat < 0x80) (hmem : c ∈ cs) : c ∈ decompAll cs := by
-  unfold decompAll
+theorem decomposeAll_preserves_ascii (cs : List Char) (c : Char)
+    (hlt : c.toNat < 0x80) (hmem : c ∈ cs) : c ∈ decomposeAll cs := by
+  unfold decomposeAll
   rw [List.mem_flatMap]
   exact ⟨c, hmem, by rw [fullDecomp_ascii c hlt]; exact List.mem_cons_self⟩
 
@@ -423,12 +423,12 @@ theorem composePair_nonComposing_left (a b : Char) (ha : isNonComposingNonSTD3AS
   · simp [hb]
   · simp [hb, hlt, h1, h2, h3, hna]
 
-theorem insertByCCC_mem (c x : Char) (xs : List Char) :
-    x ∈ insertByCCC c xs ↔ x = c ∨ x ∈ xs := by
+theorem insertByCombiningClass_mem (c x : Char) (xs : List Char) :
+    x ∈ insertByCombiningClass c xs ↔ x = c ∨ x ∈ xs := by
   induction xs with
-  | nil => simp [insertByCCC]
+  | nil => simp [insertByCombiningClass]
   | cons y ys ih =>
-      unfold insertByCCC
+      unfold insertByCombiningClass
       split
       · simp [List.mem_cons]
       · simp only [List.mem_cons, ih]
@@ -442,21 +442,21 @@ theorem insertByCCC_mem (c x : Char) (xs : List Char) :
           · exact Or.inl rfl
           · exact Or.inr (Or.inr h)
 
-theorem sortRunByCCC_mem (x : Char) (xs : List Char) :
-    x ∈ sortRunByCCC xs ↔ x ∈ xs := by
+theorem sortRunByCombiningClass_mem (x : Char) (xs : List Char) :
+    x ∈ sortRunByCombiningClass xs ↔ x ∈ xs := by
   induction xs with
-  | nil => simp [sortRunByCCC]
+  | nil => simp [sortRunByCombiningClass]
   | cons y ys ih =>
-      simp [sortRunByCCC, insertByCCC_mem, ih]
+      simp [sortRunByCombiningClass, insertByCombiningClass_mem, ih]
 
 theorem canonicalOrderAux_mem (run cs : List Char) (x : Char) :
     x ∈ canonicalOrderAux run cs ↔ x ∈ run ∨ x ∈ cs := by
   induction cs generalizing run with
-  | nil => simp [canonicalOrderAux, sortRunByCCC_mem]
+  | nil => simp [canonicalOrderAux, sortRunByCombiningClass_mem]
   | cons c cs ih =>
       rw [canonicalOrderAux]
       split
-      · simp only [List.mem_append, sortRunByCCC_mem, List.mem_cons, ih, List.not_mem_nil, false_or]
+      · simp only [List.mem_append, sortRunByCombiningClass_mem, List.mem_cons, ih, List.not_mem_nil, false_or]
       · simp only [ih, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
         constructor
         · rintro ((h | rfl) | h)
@@ -480,7 +480,7 @@ theorem canonicalOrder_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80)
   | cons c cs ih =>
       rw [canonicalOrderAux]
       have hc : canonicalCombiningClass c = 0 := ccc_ascii c (h c List.mem_cons_self)
-      simp only [hc, beq_self_eq_true, ↓reduceIte, sortRunByCCC, List.nil_append]
+      simp only [hc, beq_self_eq_true, ↓reduceIte, sortRunByCombiningClass, List.nil_append]
       exact congrArg (c :: ·) (ih (fun x hx => h x (List.mem_cons_of_mem _ hx)))
 
 theorem canonicalComposeFrom_ascii (starter : Char) (rest : List Char)
@@ -507,7 +507,7 @@ theorem canonicalCompose_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x8
 theorem nfc_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80) :
     nfc cs = cs := by
   unfold nfc
-  rw [decompAll_ascii cs h, canonicalOrder_ascii cs h, canonicalCompose_ascii cs h]
+  rw [decomposeAll_ascii cs h, canonicalOrder_ascii cs h, canonicalCompose_ascii cs h]
 
 theorem canonicalComposeFrom_preserves_starter (c : Char)
     (hnc : isNonComposingNonSTD3ASCII c = true) (marksRev rest : List Char) (lastCC : UInt8) :
@@ -587,7 +587,7 @@ theorem nfc_preserves_nonComposing (cs : List Char) (c : Char)
   unfold nfc
   apply canonicalCompose_preserves_nonComposing _ c hnc
   rw [canonicalOrder_mem]
-  exact decompAll_preserves_ascii cs c hlt hmem
+  exact decomposeAll_preserves_ascii cs c hlt hmem
 
 /-! ## Punycode Character & Membership Lemmas -/
 
@@ -1389,7 +1389,7 @@ theorem checkContextJAux_ascii (revPrev cs : List Char)
       simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Bool.true_and]
       exact ih (c :: revPrev) (fun x hx => hcs x (List.mem_cons_of_mem _ hx))
 
-theorem strict_ipv4 (domain : String)
+theorem strict_alphanumeric_labels (domain : String)
     (hnonempty : domain ≠ "")
     (hlen : domain.toList.length ≤ 253)
     (hlabels : ∀ lbl ∈ splitDot domain.toList,
@@ -1426,11 +1426,11 @@ theorem strict_ipv4 (domain : String)
       · exfalso
         obtain ⟨t, rfl⟩ := startsWithXN_eq_true lbl hxn
         exact hno_dash '-' (by simp) rfl
-    have hno_h34 : hasHyphensAt34 lbl = false := by
-      cases hh : hasHyphensAt34 lbl
+    have hno_h34 : hasHyphensAtPositions3And4 lbl = false := by
+      cases hh : hasHyphensAtPositions3And4 lbl
       · rfl
       · exfalso
-        obtain ⟨a, b, t, rfl⟩ := hasHyphensAt34_eq_true lbl hh
+        obtain ⟨a, b, t, rfl⟩ := hasHyphensAtPositions3And4_eq_true lbl hh
         exact hno_dash '-' (by simp) rfl
     have hhead : (lbl.head? != some '-') = true := by
       cases lbl with

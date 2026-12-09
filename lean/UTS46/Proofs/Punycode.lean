@@ -678,7 +678,7 @@ theorem punycodeEncodeLoop_decode (cps : List Char) (b : Nat) :
         simp only [hnil, List.nil_append, hout_m] at hpass
         obtain ⟨i_end, hr1, hr2, hr3, hr4, hr5, hr6⟩ := hpass
         have hm_lt' : minCodePointGe cps n_enc < 0x110000 := hm_lt
-        simp only [hm_lt', ↓reduceDIte]
+        simp only [hm_lt', ↓reduceIte]
         have hinc : out.length < (punycodeEncodePass (minCodePointGe cps n_enc) b cps out.length
             (delta + (minCodePointGe cps n_enc - n_enc) * (out.length + 1)) bias []).2.1 := hr2
         simp only [hinc, ↓reduceDIte]
@@ -810,7 +810,7 @@ theorem validateLabel_not_xn (lbl : List Char) (fp : Bool)
     startsWithXN lbl = false := by
   unfold validateLabel at h
   simp only [Bool.and_eq_true] at h
-  have hh34 : hasHyphensAt34 lbl = false := by
+  have hh34 : hasHyphensAtPositions3And4 lbl = false := by
     have h1 := h.1.1.1.1.2
     simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true'] at h1
     exact h1.1.1
@@ -818,7 +818,7 @@ theorem validateLabel_not_xn (lbl : List Char) (fp : Bool)
   · rfl
   · exfalso
     obtain ⟨t, rfl⟩ := startsWithXN_eq_true lbl hxn
-    simp [hasHyphensAt34] at hh34
+    simp [hasHyphensAtPositions3And4] at hh34
 
 theorem validateLabel_fp_true_of_strict (lbl : List Char) (fp : Bool)
     (h : validateLabel lbl true true fp = true) :

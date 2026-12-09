@@ -531,7 +531,7 @@ private theorem loop_fragment (hostFn : String → Bool → ParseOutcome Host)
           ⟨utf8PercentEncodeString (String.ofList (ch :: cs.drop (s.ptr + 1))) inFragmentEncodeSet,
             utf8PercentEncodeString_fragment_isASCII _⟩ := by
         apply Infra.ASCIIString.ext
-        simp only [Infra.ASCIIString.happend_val, piece, utf8PercentEncodeString, String.toList_ofList,
+        simp only [Infra.ASCIIString.append_val, piece, utf8PercentEncodeString, String.toList_ofList,
           utf8PercentEncodeList_cons, string_ofList_append]
       rw [← henc]
       have hassoc : ∀ a b c : Infra.ASCIIString, (a ++ b) ++ c = a ++ (b ++ c) := fun a b c =>

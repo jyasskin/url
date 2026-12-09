@@ -9,7 +9,7 @@
     "UTS46.strict_ascii_eq_lower",
     "UTS46.strict_implies_relaxed",
     "UTS46.strict_idempotent",
-    "UTS46.strict_ipv4",
+    "UTS46.strict_alphanumeric_labels",
     "UTS46.leading_bom_ignored"
   ],
   "permitted_axioms": [

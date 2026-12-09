@@ -33,46 +33,50 @@ structure Domain where
   val : Infra.ASCIIString
   nonEmpty : val.val ≠ ""
 
-@[ext] theorem Domain.ext {a b : Domain} (h : a.val = b.val) : a = b := by
-  cases a; cases b; cases h; rfl
+/-- Two domains are equal when their underlying ASCII strings are equal. -/
+@[ext] theorem Domain.ext {left right : Domain} (sameVal : left.val = right.val) : left = right := by
+  cases left; cases right; cases sameVal; rfl
 
-instance : DecidableEq Domain := fun a b =>
-  match decEq a.val b.val with
-  | isTrue h => isTrue (Domain.ext h)
-  | isFalse h => isFalse (fun heq => h (congrArg Domain.val heq))
+instance : DecidableEq Domain := fun left right =>
+  match decEq left.val right.val with
+  | isTrue sameVal => isTrue (Domain.ext sameVal)
+  | isFalse diffVal => isFalse (fun eqDomain => diffVal (congrArg Domain.val eqDomain))
 
 instance : Bikeshed2Lean.ValueIdentity Domain where
 
 instance : Repr Domain where
-  reprPrec d prec := reprPrec d.val prec
+  reprPrec domain prec := reprPrec domain.val prec
 
 instance : Coe Domain Infra.ASCIIString := ⟨Domain.val⟩
 
-@[simp] def Domain.toList (d : Domain) : List Char :=
-  d.val.toList
+/-- Code-point list of a domain's ASCII string. -/
+@[simp] def Domain.toList (domain : Domain) : List Char :=
+  domain.val.toList
 
 /-- Non-empty ASCII opaque host (`url.bs` `#opaque-host`). -/
 structure OpaqueHost where
   val : Infra.ASCIIString
   nonEmpty : val.val ≠ ""
 
-@[ext] theorem OpaqueHost.ext {a b : OpaqueHost} (h : a.val = b.val) : a = b := by
-  cases a; cases b; cases h; rfl
+/-- Two opaque hosts are equal when their underlying ASCII strings are equal. -/
+@[ext] theorem OpaqueHost.ext {left right : OpaqueHost} (sameVal : left.val = right.val) : left = right := by
+  cases left; cases right; cases sameVal; rfl
 
-instance : DecidableEq OpaqueHost := fun a b =>
-  match decEq a.val b.val with
-  | isTrue h => isTrue (OpaqueHost.ext h)
-  | isFalse h => isFalse (fun heq => h (congrArg OpaqueHost.val heq))
+instance : DecidableEq OpaqueHost := fun left right =>
+  match decEq left.val right.val with
+  | isTrue sameVal => isTrue (OpaqueHost.ext sameVal)
+  | isFalse diffVal => isFalse (fun eqHost => diffVal (congrArg OpaqueHost.val eqHost))
 
 instance : Bikeshed2Lean.ValueIdentity OpaqueHost where
 
 instance : Repr OpaqueHost where
-  reprPrec h prec := reprPrec h.val prec
+  reprPrec host prec := reprPrec host.val prec
 
 instance : Coe OpaqueHost Infra.ASCIIString := ⟨OpaqueHost.val⟩
 
-@[simp] def OpaqueHost.toList (h : OpaqueHost) : List Char :=
-  h.val.toList
+/-- Code-point list of an opaque host's ASCII string. -/
+@[simp] def OpaqueHost.toList (host : OpaqueHost) : List Char :=
+  host.val.toList
 
 /-- Host representation (`url.bs` `#concept-host`). -/
 inductive Host where
@@ -93,9 +97,10 @@ instance : Coe (List UInt16) Host := ⟨Host.ipv6⟩
 /-! ## External Spec Bridges (`QueryEncoder` & Pure-Lean UTS #46 `domainParserToASCII`) -/
 
 /-- Pure computational interface for document query encoding (`percent-encode after encoding`),
-    returning a proof-carrying `Infra.ASCIIString`. -/
+    selecting the special-query vs. query percent-encode set via `isSpecial` and returning
+    a proof-carrying `Infra.ASCIIString`. -/
 structure QueryEncoder where
-  encodeQuery : Bool → String → Infra.ASCIIString
+  encodeQuery : (isSpecial : Bool) → (query : String) → Infra.ASCIIString
 
 /-- WHATWG URL `domain parser ToASCII` backed directly by the standalone pure-Lean
     Unicode 18.0.0 `UTS46.toASCII` specification:
@@ -103,12 +108,12 @@ structure QueryEncoder where
     relaxed mode yields an `Infra.ASCIIString`. -/
 def domainParserToASCII (domain : String) (beStrict : Bool) :
     Option (if beStrict then Domain else Infra.ASCIIString) :=
-  match h : UTS46.toASCII domain beStrict with
+  match toASCIIResult : UTS46.toASCII domain beStrict with
   | none => none
-  | some s =>
-      let ascii : Infra.ASCIIString := ⟨s, UTS46.toASCII_isASCII domain beStrict s h⟩
-      match beStrict, h with
-      | true, h => some ⟨ascii, UTS46.strict_nonempty domain s h⟩
+  | some asciiStr =>
+      let ascii : Infra.ASCIIString := ⟨asciiStr, UTS46.toASCII_isASCII domain beStrict asciiStr toASCIIResult⟩
+      match beStrict, toASCIIResult with
+      | true, toASCIIResult => some ⟨ascii, UTS46.strict_nonempty domain asciiStr toASCIIResult⟩
       | false, _ => some ascii
 
 end

@@ -807,7 +807,7 @@ private theorem forEachLoop_range'_push (cs : List Char) (start len : Nat) (acc 
     (hle : start + len ≤ cs.length) :
     @Bikeshed2Lean.forEachLoop Nat String String (List.range' start len)
       (fun i result_1 => Bikeshed2Lean.LoopStep.next (result_1.push cs[i]!)) acc =
-      .ok (String.ofList (acc.toList ++ (cs.drop start).take len)) := by
+      .completed (String.ofList (acc.toList ++ (cs.drop start).take len)) := by
   induction len generalizing start acc with
   | zero =>
       simp [Bikeshed2Lean.forEachLoop, String.ofList_toList]
@@ -1142,9 +1142,9 @@ private theorem stepSchemeStart_matches_clean (enc0 : Encoding.Encoding) (cs : L
   | some ch =>
       have _ := getElem?_some_lt' h0
       by_cases hα : Infra.isASCIIAlpha ch = true
-      · simp only [isASCIIAlpha, hα, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+      · simp only [isASCIIAlpha, hα, ↓reduceIte]; close_next_enc enc0
       · have hαf : Infra.isASCIIAlpha ch = false := Bool.eq_false_iff.mpr hα
-        simp only [isASCIIAlpha, hαf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [isASCIIAlpha, hαf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
@@ -1174,14 +1174,14 @@ private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List C
           by_cases hfile : (String.ofList s.buffer == "file") = true
           · simp only [hfile, ↓reduceDIte, ↓reduceIte]
             by_cases hsl : (cs[s.ptr + 1]? == some '/' && cs[s.ptr + 2]? == some '/') = true
-            · simp only [hsl, Bool.not_true, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+            · simp only [hsl, Bool.not_true, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
             · have hslf : (cs[s.ptr + 1]? == some '/' && cs[s.ptr + 2]? == some '/') = false :=
                 Bool.eq_false_iff.mpr hsl
-              simp only [hslf, Bool.not_false, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+              simp only [hslf, Bool.not_false, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
           · have hfilef : (String.ofList s.buffer == "file") = false := Bool.eq_false_iff.mpr hfile
             simp only [hfilef, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
             by_cases hsp : ({ s.url with scheme := ⟨String.ofList s.buffer, hbuf_asc⟩ } : URLRecord).isSpecial = true
-            · simp only [hsp, ↓reduceDIte, ↓reduceIte]
+            · simp only [hsp, ↓reduceIte]
               cases base with
               | none => close_next_enc enc0
               | some b =>
@@ -1192,12 +1192,12 @@ private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List C
                     simp only [hbsf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
             · have hspf : ({ s.url with scheme := ⟨String.ofList s.buffer, hbuf_asc⟩ } : URLRecord).isSpecial = false :=
                 Bool.eq_false_iff.mpr hsp
-              simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+              simp only [hspf, Bool.false_eq_true, ↓reduceIte]
               by_cases hnxt : (cs[s.ptr + 1]? == some '/') = true
               · have _ : s.ptr + 1 < cs.length := getElem?_some_lt' (eq_of_beq hnxt)
-                simp only [hnxt, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+                simp only [hnxt, ↓reduceIte]; close_next_enc enc0
               · have hnxtf : (cs[s.ptr + 1]? == some '/') = false := Bool.eq_false_iff.mpr hnxt
-                simp only [hnxtf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+                simp only [hnxtf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
         · have hcolf : (ch == ':') = false := beq_false_of_ne hcol
           simp only [hcolf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
 
@@ -1225,14 +1225,14 @@ private theorem stepNoScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List
             by_cases hh : ch = '#'
             · subst hh; close_next_enc enc0
             · have hhne : (ch != '#') = true := by simp [bne, beq_false_of_ne hh]
-              simp_stepm; simp only [hhne, ↓reduceDIte]
+              simp_stepm; simp only [hhne, ↓reduceIte]; simp_stepm
               simp [hh, stepRunMatchesClean]
       · have hopf : b.opaquePath = false := Bool.eq_false_iff.mpr hop
         simp only [hopf, Bool.false_eq_true, ↓reduceIte]; simp_stepm
         by_cases hbf : (b.scheme.val != "file") = true
-        · simp only [hbf, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        · simp only [hbf, ↓reduceIte]; close_next_enc enc0
         · have hbff : (b.scheme.val != "file") = false := Bool.eq_false_iff.mpr hbf
-          simp only [hbff, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+          simp only [hbff, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepSpecialRelativeOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
@@ -1252,9 +1252,9 @@ private theorem stepSpecialRelativeOrAuthority_matches_clean (enc0 : Encoding.En
       by_cases hsl : (ch == '/' && cs[s.ptr + 1]? == some '/') = true
       · have h1 : cs[s.ptr + 1]? = some '/' := eq_of_beq (Bool.and_eq_true _ _ |>.mp hsl).2
         have _ := getElem?_some_lt' h1
-        simp only [hsl, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hsl, ↓reduceIte]; close_next_enc enc0
       · have hslf : (ch == '/' && cs[s.ptr + 1]? == some '/') = false := Bool.eq_false_iff.mpr hsl
-        simp only [hslf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hslf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepPathOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
@@ -1274,7 +1274,7 @@ private theorem stepPathOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs
       by_cases hsl : ch = '/'
       · subst hsl; close_next_enc enc0
       · have hslf : (ch == '/') = false := beq_false_of_ne hsl
-        simp only [hslf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hslf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepRelative_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
@@ -1337,20 +1337,20 @@ private theorem stepRelativeSlash_matches_clean (enc0 : Encoding.Encoding) (cs :
       · subst h1
         simp_stepm
         by_cases hsp : s.url.isSpecial = true
-        · simp only [hsp, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        · simp only [hsp, ↓reduceIte]; close_next_enc enc0
         · have hspf : s.url.isSpecial = false := Bool.eq_false_iff.mpr hsp
-          simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+          simp only [hspf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
       · by_cases h2 : ch = '\\'
         · subst h2
           simp_stepm
           by_cases hsp : s.url.isSpecial = true
-          · simp only [hsp, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+          · simp only [hsp, ↓reduceIte]; close_next_enc enc0
           · have hspf : s.url.isSpecial = false := Bool.eq_false_iff.mpr hsp
-            simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+            simp only [hspf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
         · have hf1 : (ch == '/') = false := beq_false_of_ne h1
           have hf2 : (ch == '\\') = false := beq_false_of_ne h2
           (try simp_stepm)
-          simp only [hf1, hf2, Bool.or_self, Bool.and_false, Bool.false_eq_true, ↓reduceDIte]
+          simp only [hf1, hf2, Bool.or_self, Bool.and_false, Bool.false_eq_true]
           (try simp_stepm)
           split
           · next heq => cases heq; contradiction
@@ -1375,9 +1375,9 @@ private theorem stepSpecialAuthoritySlashes_matches_clean (enc0 : Encoding.Encod
       by_cases hsl : (ch == '/' && cs[s.ptr + 1]? == some '/') = true
       · have h1 : cs[s.ptr + 1]? = some '/' := eq_of_beq (Bool.and_eq_true _ _ |>.mp hsl).2
         have _ := getElem?_some_lt' h1
-        simp only [hsl, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hsl, ↓reduceIte]; close_next_enc enc0
       · have hslf : (ch == '/' && cs[s.ptr + 1]? == some '/') = false := Bool.eq_false_iff.mpr hsl
-        simp only [hslf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hslf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepSpecialAuthorityIgnoreSlashes_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
@@ -1395,9 +1395,9 @@ private theorem stepSpecialAuthorityIgnoreSlashes_matches_clean (enc0 : Encoding
       have _ := getElem?_some_lt' h0
       simp_stepm
       by_cases hns : (ch != '/' && ch != '\\') = true
-      · simp only [hns, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+      · simp only [hns, ↓reduceIte]; close_next_enc enc0
       · have hnsf : (ch != '/' && ch != '\\') = false := Bool.eq_false_iff.mpr hns
-        simp only [hnsf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+        simp only [hnsf, Bool.false_eq_true, ↓reduceIte]; close_next_enc enc0
 
 private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState)
@@ -1413,11 +1413,11 @@ private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
       have _ := getElem?_none_ge h0
       simp_stepm
       by_cases hem : (s.atSignSeen && s.buffer.isEmpty) = true
-      · simp only [hem, ↓reduceDIte, ↓reduceIte]
+      · simp only [hem, ↓reduceIte]
         (try simp_stepm)
         simp [stepRunMatchesClean]
       · have hemf : (s.atSignSeen && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hem
-        simp only [hemf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+        simp only [hemf, Bool.false_eq_true, ↓reduceIte]
         close_next_enc enc0
   | some ch =>
       have _ := getElem?_some_lt' h0
@@ -1442,17 +1442,17 @@ private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
         (try simp_stepm)
         by_cases hdelim : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true
         · simp only [Bool.or_assoc] at hdelim ⊢
-          simp only [hdelim, ↓reduceDIte, ↓reduceIte]
+          simp only [hdelim, ↓reduceIte]
           by_cases hem : (s.atSignSeen && s.buffer.isEmpty) = true
-          · simp only [hem, ↓reduceDIte, ↓reduceIte]
+          · simp only [hem, ↓reduceIte]
             (try simp_stepm); simp [stepRunMatchesClean]
           · have hemf : (s.atSignSeen && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hem
-            simp only [hemf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+            simp only [hemf, Bool.false_eq_true, ↓reduceIte]
             close_next_enc enc0
         · have hdelimf : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = false :=
             Bool.eq_false_iff.mpr hdelim
           simp only [Bool.or_assoc] at hdelimf ⊢
-          simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+          simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
           close_next_enc enc0
 
 private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcome Host)
@@ -1469,9 +1469,9 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
       rw [run_bind_currentChar_none h0 _ _ rfl rfl]
       simp_stepm
       by_cases hsp : (s.url.isSpecial && s.buffer.isEmpty) = true
-      · simp only [hsp, ↓reduceDIte, ↓reduceIte]; (try simp_stepm); simp [stepRunMatchesClean]
+      · simp only [hsp, ↓reduceIte]; (try simp_stepm); simp [stepRunMatchesClean]
       · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
-        simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+        simp only [hspf, Bool.false_eq_true, ↓reduceIte]
         (try simp_stepm)
         cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
         | none =>
@@ -1487,9 +1487,9 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
       · subst hcol
         cases hib : s.insideBrackets
         · simp_stepm
-          simp only [hib, Bool.not_false, ↓reduceDIte]
+          simp only [hib, Bool.not_false]
           cases hbuf : s.buffer.isEmpty
-          · simp only [Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+          · simp only [Bool.false_eq_true, ↓reduceIte]
             (try simp_stepm)
             cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
@@ -1498,21 +1498,21 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
             | some h =>
                 simp only [URLRecord.isNotSpecial, hv]
                 close_next_enc enc0
-          · simp only [↓reduceDIte, ↓reduceIte]
+          · simp only [↓reduceIte]
             (try simp_stepm); simp [stepRunMatchesClean]
         · simp_stepm
-          simp only [hib, Bool.not_true, Bool.false_eq_true, ↓reduceDIte]
+          simp only [hib, Bool.not_true, Bool.false_eq_true]
           close_next_enc enc0
       · have hcolf : (ch == ':') = false := beq_false_of_ne hcol
         simp_stepm
-        simp only [hcolf, Bool.false_and, Bool.false_eq_true, ↓reduceDIte]
+        simp only [hcolf, Bool.false_and, Bool.false_eq_true]
         by_cases hdelim : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true
-        · simp only [hdelim, ↓reduceDIte, ↓reduceIte]
+        · simp only [hdelim, ↓reduceIte]
           (try simp_stepm)
           by_cases hsp : (s.url.isSpecial && s.buffer.isEmpty) = true
-          · simp only [hsp, ↓reduceDIte, ↓reduceIte]; (try simp_stepm); simp [stepRunMatchesClean]
+          · simp only [hsp, ↓reduceIte]; (try simp_stepm); simp [stepRunMatchesClean]
           · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
-            simp only [hspf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+            simp only [hspf, Bool.false_eq_true, ↓reduceIte]
             (try simp_stepm)
             cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
@@ -1523,14 +1523,14 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
                 close_next_enc enc0
         · have hdelimf : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = false :=
             Bool.eq_false_iff.mpr hdelim
-          simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+          simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
           by_cases hlb : ch = '['
           · subst hlb; close_next_enc enc0
           · by_cases hrb : ch = ']'
             · subst hrb; close_next_enc enc0
             · have hlf : (ch == '[') = false := beq_false_of_ne hlb
               have hrf : (ch == ']') = false := beq_false_of_ne hrb
-              simp only [hlf, hrf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+              simp only [hlf, hrf, Bool.false_eq_true, ↓reduceIte]
               close_next_enc enc0
 
 local macro "solve_port_flush" enc0:ident "," s:ident : tactic => `(tactic| (
@@ -1566,16 +1566,16 @@ private theorem stepPort_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
       have _ := getElem?_some_lt' h0
       (try simp_stepm)
       by_cases hdig : Infra.isASCIIDigit ch = true
-      · simp only [isASCIIDigit, hdig, ↓reduceDIte, ↓reduceIte]; close_next_enc enc0
+      · simp only [isASCIIDigit, hdig, ↓reduceIte]; close_next_enc enc0
       · have hdigf : Infra.isASCIIDigit ch = false := Bool.eq_false_iff.mpr hdig
-        simp only [isASCIIDigit, hdigf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+        simp only [isASCIIDigit, hdigf, Bool.false_eq_true, ↓reduceIte]
         (try simp_stepm)
         by_cases hdelim : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true
-        · simp only [hdelim, ↓reduceDIte, ↓reduceIte]
+        · simp only [hdelim, ↓reduceIte]
           solve_port_flush enc0, s
         · have hdelimf : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = false :=
             Bool.eq_false_iff.mpr hdelim
-          simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+          simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
           (try simp_stepm); simp [stepRunMatchesClean]
 
 private theorem stepFileClean_other {cs : List Char} {base : Option URLRecord} {s : URLMachineState} {ch : Char}
@@ -1971,7 +1971,7 @@ private theorem stepPathStart_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
             have hf2 : (ch != '\\') = true := by simp [bne, beq_false_of_ne h2]
             have hf2eq : (ch == '\\') = false := beq_false_of_ne h2
             (try simp_stepm)
-            simp only [hf1, hf2, hf2eq, Bool.and_self, Bool.false_eq_true, ↓reduceDIte]
+            simp only [hf1, hf2, hf2eq, Bool.and_self, Bool.false_eq_true]
             close_next_enc enc0
   · have hspf : s.url.isSpecial = false := Bool.eq_false_iff.mpr hsp
     simp only [hspf, Bool.false_eq_true, ↓reduceDIte]
@@ -2283,27 +2283,27 @@ private theorem stepPath_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
         rw [henc]
         by_cases hc1 : (!isURLCodePoint ch && ch != '%') = true <;>
           by_cases hc2 : (ch == '%' && !hasTwoHexAfter cs s.ptr) = true
-        · simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-          simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+        · simp only [hc1]; (try simp_stepm)
+          simp only [hc2]; (try simp_stepm)
           have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
           simp only [hc1, hc2, ↓reduceIte] at herr
           rw [herr]; close_next_enc enc0
         · have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-          simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-          simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+          simp only [hc1]; (try simp_stepm)
+          simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
           have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
           simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
           rw [herr]; close_next_enc enc0
         · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
-          simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-          simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+          simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+          simp only [hc2]; (try simp_stepm)
           have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
           simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceIte] at herr
           rw [herr]; close_next_enc enc0
         · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
           have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-          simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-          simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+          simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+          simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
           have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
           simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
           rw [← herr]; close_next_enc enc0
@@ -2375,27 +2375,27 @@ private theorem stepOpaquePath_matches_clean (enc0 : Encoding.Encoding) (cs : Li
                 simp only [appendOpaquePath]
                 by_cases hc1 : (!isURLCodePoint ch && ch != '%') = true <;>
                   by_cases hc2 : (ch == '%' && !hasTwoHexAfter cs ptr) = true
-                · simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-                  simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+                · simp only [hc1]; (try simp_stepm)
+                  simp only [hc2]; (try simp_stepm)
                   have herr := validateURLUnit_step_errors cs ptr ch errs
                   simp only [hc1, hc2, ↓reduceIte] at herr
                   rw [herr, hcat]; close_next_enc enc0
                 · have hc2f : (ch == '%' && !hasTwoHexAfter cs ptr) = false := Bool.eq_false_iff.mpr hc2
-                  simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-                  simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+                  simp only [hc1]; (try simp_stepm)
+                  simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
                   have herr := validateURLUnit_step_errors cs ptr ch errs
                   simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
                   rw [herr, hcat]; close_next_enc enc0
                 · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
-                  simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-                  simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+                  simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+                  simp only [hc2]; (try simp_stepm)
                   have herr := validateURLUnit_step_errors cs ptr ch errs
                   simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceIte] at herr
                   rw [herr, hcat]; close_next_enc enc0
                 · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
                   have hc2f : (ch == '%' && !hasTwoHexAfter cs ptr) = false := Bool.eq_false_iff.mpr hc2
-                  simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-                  simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+                  simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+                  simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
                   have herr := validateURLUnit_step_errors cs ptr ch errs
                   simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
                   rw [← herr, hcat]; close_next_enc enc0
@@ -2511,26 +2511,26 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
           (try simp_stepm)
           by_cases hc1 : (!isURLCodePoint ch && ch != '%') = true <;>
             by_cases hc2 : (ch == '%' && !hasTwoHexAfter cs s.ptr) = true
-          · simp only [hc1, hc2, ↓reduceDIte]; (try simp_stepm)
+          · simp only [hc1, hc2]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1, hc2, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, Encoding.utf8, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-            simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1, hc2f, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, Encoding.utf8, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
-            simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1f, hc2, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, Encoding.utf8, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
             have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-            simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1f, hc2f, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
             rw [← herr]; simp only [stepRunMatchesClean]
@@ -2564,26 +2564,26 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
           (try simp_stepm)
           by_cases hc1 : (!isURLCodePoint ch && ch != '%') = true <;>
             by_cases hc2 : (ch == '%' && !hasTwoHexAfter cs s.ptr) = true
-          · simp only [hc1, hc2, ↓reduceDIte]; (try simp_stepm)
+          · simp only [hc1, hc2]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1, hc2, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, actualEnc, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-            simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1, hc2f, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, actualEnc, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
-            simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1f, hc2, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceIte] at herr
             rw [herr]; simp only [stepRunMatchesClean]
             exact ⟨by (try dsimp only); omega, actualEnc, heff_match .query _ (by simp) hst rfl, by congr 1⟩
           · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
             have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-            simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+            simp only [hc1f, hc2f, Bool.false_eq_true]; (try simp_stepm)
             have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
             simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
             rw [← herr]; simp only [stepRunMatchesClean]
@@ -2626,24 +2626,24 @@ private theorem stepFragment_matches_clean (enc0 actualEnc : Encoding.Encoding) 
         · right; exact ⟨rfl, by simp [hst], hforce⟩
       by_cases hc1 : (!isURLCodePoint ch && ch != '%') = true <;>
         by_cases hc2 : (ch == '%' && !hasTwoHexAfter cs s.ptr) = true
-      · simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-        simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+      · simp only [hc1]; (try simp_stepm)
+        simp only [hc2]; (try simp_stepm)
         have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
         simp only [hc1, hc2, ↓reduceIte] at herr
         rw [herr]
         simp only [stepRunMatchesClean]
         exact ⟨by omega, actualEnc, henc' _, by congr 1⟩
       · have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-        simp only [hc1, ↓reduceDIte]; (try simp_stepm)
-        simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+        simp only [hc1]; (try simp_stepm)
+        simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
         have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
         simp only [hc1, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
         rw [herr]
         simp only [stepRunMatchesClean]
         exact ⟨by omega, actualEnc, henc' _, by congr 1⟩
       · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
-        simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-        simp only [hc2, ↓reduceDIte]; (try simp_stepm)
+        simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+        simp only [hc2]; (try simp_stepm)
         have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
         simp only [hc1f, hc2, Bool.false_eq_true, ↓reduceIte] at herr
         rw [herr]
@@ -2651,8 +2651,8 @@ private theorem stepFragment_matches_clean (enc0 actualEnc : Encoding.Encoding) 
         exact ⟨by omega, actualEnc, henc' _, by congr 1⟩
       · have hc1f : (!isURLCodePoint ch && ch != '%') = false := Bool.eq_false_iff.mpr hc1
         have hc2f : (ch == '%' && !hasTwoHexAfter cs s.ptr) = false := Bool.eq_false_iff.mpr hc2
-        simp only [hc1f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
-        simp only [hc2f, Bool.false_eq_true, ↓reduceDIte]; (try simp_stepm)
+        simp only [hc1f, Bool.false_eq_true]; (try simp_stepm)
+        simp only [hc2f, Bool.false_eq_true]; (try simp_stepm)
         have herr := validateURLUnit_step_errors cs s.ptr ch s.errors
         simp only [hc1f, hc2f, Bool.false_eq_true, ↓reduceIte] at herr
         rw [← herr]
@@ -3385,7 +3385,7 @@ private theorem urlStepClean_machineInv
 
 private theorem runStateMachineInv_eq_basicURLParserLoop
     (hostFn : String → Bool → ParseOutcome Host)
-    (w : basicURLParserFullWith_InvBundle hostFn)
+    (w : basicURLParserFullWith_Invariants hostFn)
     (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hinv : machineInv base s)
@@ -3487,7 +3487,7 @@ theorem base_invariant_of_all {base : Option URLRecord}
     any non-null base URL satisfies `URLRecord.Invariant`. -/
 theorem basicURLParserFull_no_override
     (hostFn : String → Bool → ParseOutcome Host)
-    (w : basicURLParserFullWith_InvBundle hostFn)
+    (w : basicURLParserFullWith_Invariants hostFn)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (h_base_inv : Option.elim base True URLRecord.Invariant) :
     URLStepResult.toParseOutcome (basicURLParserFullWith hostFn w input base encoding none none

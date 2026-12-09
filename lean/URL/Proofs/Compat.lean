@@ -276,13 +276,13 @@ private theorem splitOnChar_eq_takeWhile (sep : Char) (cs : List Char) :
 
 private theorem strictlySplit_whileLoop_eq (input : String) (delimiter : Char)
     (pos : Nat) (acc : List String) (_hpos : pos ≤ input.toList.length) :
-    Infra.strictlySplit.whileLoop_3 input delimiter pos acc =
+    Infra.strictlySplit.loop input delimiter pos acc =
       if pos < input.toList.length then
-        Except.ok (input.toList.length,
+        Bikeshed2Lean.LoopOutcome.completed (input.toList.length,
           acc ++ (splitOnChar delimiter (input.toList.drop (pos + 1))).map String.ofList)
       else
-        Except.ok (pos, acc) := by
-  unfold Infra.strictlySplit.whileLoop_3
+        Bikeshed2Lean.LoopOutcome.completed (pos, acc) := by
+  unfold Infra.strictlySplit.loop
   split
   · rename_i hlt
     simp only [Bikeshed2Lean.StringLike.toChars_string] at hlt
@@ -606,7 +606,7 @@ theorem domainParserToASCII_strict_ipv4 (s : String)
                 omega
   have hne : s ≠ "" := by
     intro hemp; subst hemp; simp at hlen_bounds
-  have hto := UTS46.strict_ipv4 s hne hlen_bounds.2 hlabels
+  have hto := UTS46.strict_alphanumeric_labels s hne hlen_bounds.2 hlabels
   refine ⟨⟨⟨s, UTS46.toASCII_isASCII s true s hto⟩, UTS46.strict_nonempty s s hto⟩, ?_, rfl⟩
   unfold domainParserToASCII
   split

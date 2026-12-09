@@ -1428,7 +1428,7 @@
       "type": "String \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "str",
           "type": "String"
         }
       ],
@@ -1475,7 +1475,7 @@
       "type": "UInt8 \u2192 Infra.ASCIIString",
       "params": [
         {
-          "name": "b",
+          "name": "byte",
           "type": "UInt8"
         }
       ],
@@ -1676,7 +1676,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1716,7 +1716,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1756,7 +1756,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1796,7 +1796,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1836,7 +1836,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1876,7 +1876,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1916,7 +1916,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -1956,7 +1956,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -2010,7 +2010,7 @@
           "type": "PercentEncodeSet"
         },
         {
-          "name": "h_assert_1",
+          "name": "precondition",
           "type": "Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true \u2228 Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true"
         }
       ],
@@ -2364,7 +2364,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -2402,7 +2402,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -2516,7 +2516,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2592,7 +2592,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2630,7 +2630,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2668,7 +2668,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2710,7 +2710,7 @@
           "type": "Nat"
         },
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2752,7 +2752,7 @@
           "type": "Nat"
         },
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2790,7 +2790,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2828,7 +2828,7 @@
       "type": "",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "Bool"
         }
       ],
@@ -2866,7 +2866,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -2953,7 +2953,7 @@
           "type": "Infra.ASCIIString"
         },
         {
-          "name": "h_assert_1",
+          "name": "precondition",
           "type": "Bikeshed2Lean.isIdentical (input.val) (\"\") = false"
         }
       ],
@@ -3643,7 +3643,7 @@
       "type": "Infra.ASCIIString \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "Infra.ASCIIString"
         }
       ],
@@ -3681,7 +3681,7 @@
       "type": "Infra.ASCIIString \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "Infra.ASCIIString"
         }
       ],
@@ -3795,7 +3795,7 @@
       "type": "URLRecord \u2192 Bool",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "URLRecord"
         }
       ],
@@ -3833,7 +3833,7 @@
       "type": "URLRecord \u2192 Bool",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "URLRecord"
         }
       ],
@@ -3872,7 +3872,7 @@
       "type": "URLRecord \u2192 Bool",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "URLRecord"
         }
       ],
@@ -3912,7 +3912,7 @@
       "type": "URLRecord \u2192 Bool",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "URLRecord"
         }
       ],
@@ -3950,7 +3950,7 @@
       "type": "URLRecord \u2192 Bool",
       "params": [
         {
-          "name": "x",
+          "name": "value",
           "type": "URLRecord"
         }
       ],
@@ -4020,7 +4020,7 @@
       "type": "String \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4058,7 +4058,7 @@
       "type": "String \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4097,7 +4097,7 @@
       "type": "String \u2192 Bool",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4141,7 +4141,7 @@
           "type": "URLRecord"
         },
         {
-          "name": "h_assert_1",
+          "name": "precondition",
           "type": "URLRecord.opaquePath url = false"
         }
       ],
@@ -4190,7 +4190,7 @@
           "type": "Option URLRecord"
         },
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4233,7 +4233,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4271,7 +4271,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4309,7 +4309,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4351,7 +4351,7 @@
           "type": "Option URLRecord"
         },
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4398,7 +4398,7 @@
           "type": "Option URLRecord"
         },
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4441,7 +4441,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4479,7 +4479,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4517,7 +4517,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4555,7 +4555,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4593,7 +4593,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4631,7 +4631,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4669,7 +4669,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4707,7 +4707,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4745,7 +4745,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4783,7 +4783,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4821,7 +4821,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4859,7 +4859,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4897,7 +4897,7 @@
       "type": "String \u2192 Prop",
       "params": [
         {
-          "name": "s",
+          "name": "input",
           "type": "String"
         }
       ],
@@ -4936,7 +4936,7 @@
       "type": "Char \u2192 Bool",
       "params": [
         {
-          "name": "c",
+          "name": "char",
           "type": "Char"
         }
       ],
@@ -4978,7 +4978,7 @@
           "type": "Char \u2192 Bool"
         },
         {
-          "name": "cs",
+          "name": "chars",
           "type": "List Char"
         }
       ],
@@ -5983,7 +5983,7 @@
         "primary_env_field": "url",
         "has_inv_witness": true,
         "inv_driver_name": "basicURLParserFullWith",
-        "inv_bundle_name": "basicURLParserFullWith_InvBundle",
+        "inv_bundle_name": "basicURLParserFullWith_Invariants",
         "inv_bundle_outer_ro": [
           {
             "name": "hostFn",
@@ -6014,28 +6014,28 @@
         ],
         "inv_pre_params": [
           {
-            "name": "h_assert_1",
+            "name": "precondition1",
             "type": "stateOverride = none \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true \u2228 Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true",
             "default": "by simp"
           },
           {
-            "name": "h_assert_2",
+            "name": "precondition2",
             "type": "(stateOverride = none) \u2192 (url = none)",
             "default": "by simp"
           },
           {
-            "name": "h_base_inv",
+            "name": "baseValid",
             "type": "Option.elim base True URLRecord.Invariant",
             "default": "by trivial"
           },
           {
-            "name": "h_url_inv",
+            "name": "urlValid",
             "type": "Option.elim url True URLRecord.Invariant",
             "default": "by trivial"
           },
           {
-            "name": "h_entry",
-            "type": "Option.elim stateOverride True (fun _st => basicURLParserFullWith_stateAssert base _st ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := \"\", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))",
+            "name": "entryStateValid",
+            "type": "Option.elim stateOverride True (fun overrideState => basicURLParserFullWith_stateAssert base overrideState ({ encoding := encoding, url := url.getD ({} : URLRecord), buffer := \"\", atSignSeen := false, insideBrackets := false, passwordTokenSeen := false } : URLParserEnv))",
             "default": "by trivial"
           }
         ],
@@ -6146,8 +6146,8 @@
       "dfn_for": [
         "URL"
       ],
-      "lean_name": "u0",
-      "local_name": "u0",
+      "lean_name": "targetURL",
+      "local_name": "targetURL",
       "module": null,
       "kind": "const",
       "type": "",
@@ -6155,7 +6155,7 @@
       "return_type": "",
       "effect": "pure",
       "error_type": null,
-      "manual": "u0",
+      "manual": "targetURL",
       "member_of": null,
       "ctor": null,
       "field_name": null,
@@ -6166,7 +6166,7 @@
       "context_params": [],
       "data_lean_attrs": {
         "data-lean-kind": "const",
-        "data-lean-name": "u0"
+        "data-lean-name": "targetURL"
       }
     },
     "hrefSetter": {
@@ -6182,14 +6182,14 @@
       "local_name": "setHref",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6228,14 +6228,14 @@
       "local_name": "setProtocol",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6243,8 +6243,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6281,7 +6281,7 @@
       "type": "URLRecord \u2192 String \u2192 URLRecord",
       "params": [
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6323,7 +6323,7 @@
       "type": "URLRecord \u2192 String \u2192 URLRecord",
       "params": [
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6362,14 +6362,14 @@
       "local_name": "setHost",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6377,8 +6377,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6412,14 +6412,14 @@
       "local_name": "setHostname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6427,8 +6427,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6462,14 +6462,14 @@
       "local_name": "setPort",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6477,8 +6477,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6512,14 +6512,14 @@
       "local_name": "setPathname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6527,8 +6527,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6562,14 +6562,14 @@
       "local_name": "setSearch",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6577,8 +6577,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",
@@ -6612,14 +6612,14 @@
       "local_name": "setHash",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)) \u2192 (u0 : URLRecord) \u2192 String \u2192 URLRecord.Invariant u0 \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
-          "name": "w",
-          "type": "basicURLParserFullWith_InvBundle (fun input isOpaque => hostParser input isOpaque)"
+          "name": "invariants",
+          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
         },
         {
-          "name": "u0",
+          "name": "targetURL",
           "type": "URLRecord"
         },
         {
@@ -6627,8 +6627,8 @@
           "type": "String"
         },
         {
-          "name": "hinv_u0",
-          "type": "URLRecord.Invariant u0"
+          "name": "targetURLValid",
+          "type": "URLRecord.Invariant targetURL"
         }
       ],
       "return_type": "URLRecord \u00d7 List ValidationError",

@@ -459,7 +459,7 @@ theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivatio
         simpa [Infra.ASCIIString.toList, ha4] using hdig4
       have hlast : [a1, a2, a3, a4].getLast! = a4 := rfl
       simp only [hlast, Bikeshed2Lean.isIdentical, hne4b, Bool.not_false, Bool.false_eq_true,
-        ↓reduceDIte, ↓reduceIte, hdig4', Bool.and_self]
+        ↓reduceIte, hdig4', Bool.and_self]
 
 theorem _root_.URL.ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by
@@ -1916,14 +1916,14 @@ private theorem ipv6Loop_of_pieces_prefix :
 private theorem ipv6Loop_of_piecesAndIPv4 (pv4 : ValidIPv6PiecesAndIPv4Derivation)
     (cs pre : List Char) (addr : List UInt16) (pIdx : Nat) (compress : Option Nat)
     (hcs : cs = pre ++ pv4.renderList)
-    (hlen : pIdx + pv4.effLen ≤ 8)
-    (haddr : pIdx + pv4.effLen ≤ addr.length)
-    (hz1 : ∀ k, pIdx ≤ k → k < pIdx + pv4.effLen → addr[k]? = some 0) :
+    (hlen : pIdx + pv4.effectivePieceCount ≤ 8)
+    (haddr : pIdx + pv4.effectivePieceCount ≤ addr.length)
+    (hz1 : ∀ k, pIdx ≤ k → k < pIdx + pv4.effectivePieceCount → addr[k]? = some 0) :
     ipv6Loop cs pre.length addr pIdx compress [] =
       (some (writePieces addr pIdx (match pv4 with | .piecesAndIPv4 prePs _ => prePs.pieces | .ipv4Only _ => [])
-              |>.set (pIdx + pv4.effLen - 2) (match pv4 with | .piecesAndIPv4 _ v4 => v4.highPiece | .ipv4Only v4 => v4.highPiece)
-              |>.set (pIdx + pv4.effLen - 1) (match pv4 with | .piecesAndIPv4 _ v4 => v4.lowPiece | .ipv4Only v4 => v4.lowPiece),
-            pIdx + pv4.effLen, compress), []) := by
+              |>.set (pIdx + pv4.effectivePieceCount - 2) (match pv4 with | .piecesAndIPv4 _ v4 => v4.highPiece | .ipv4Only v4 => v4.highPiece)
+              |>.set (pIdx + pv4.effectivePieceCount - 1) (match pv4 with | .piecesAndIPv4 _ v4 => v4.lowPiece | .ipv4Only v4 => v4.lowPiece),
+            pIdx + pv4.effectivePieceCount, compress), []) := by
   have ipv4Only_step : ∀ (v4 : ValidIPv4Derivation) (cs' pre' : List Char) (addr' : List UInt16) (pIdx' : Nat) (comp' : Option Nat),
       cs' = pre' ++ v4.renderList →
       pIdx' + 2 ≤ 8 →
@@ -1999,12 +1999,12 @@ private theorem ipv6Loop_of_piecesAndIPv4 (pv4 : ValidIPv6PiecesAndIPv4Derivatio
       hlen_nz, Bool.false_eq_true, hnot_gt6, hv4_res]
   cases pv4 with
   | ipv4Only v4 =>
-      simp only [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv6PiecesAndIPv4Derivation.effLen] at hcs hlen haddr hz1 ⊢
+      simp only [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at hcs hlen haddr hz1 ⊢
       simpa [writePieces] using ipv4Only_step v4 cs pre addr pIdx compress hcs hlen (by omega)
         (hz1 pIdx (by omega) (by omega)) (hz1 (pIdx + 1) (by omega) (by omega))
   | piecesAndIPv4 prePs v4 =>
-      simp only [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv6PiecesAndIPv4Derivation.effLen,
-        ValidIPv6PiecesDerivation.renderList, ValidIPv6PiecesDerivation.effLen] at hcs hlen haddr hz1 ⊢
+      simp only [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+        ValidIPv6PiecesDerivation.renderList, ValidIPv6PiecesDerivation.effectivePieceCount] at hcs hlen haddr hz1 ⊢
       have hv4_ne : v4.renderList ≠ [] := by
         intro hEq
         have hsp := congrArg (splitOnChar '.') hEq
@@ -2119,7 +2119,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
   | fullPieces ps h8 =>
       simp only [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, ValidIPv6Derivation.eval,
         ValidIPv6PiecesDerivation.renderList, ValidIPv6PiecesDerivation.vals,
-        ValidIPv6PiecesDerivation.effLen] at h8 ⊢
+        ValidIPv6PiecesDerivation.effectivePieceCount] at h8 ⊢
       have hhead_ne : (List.intercalate [':'] (ps.pieces.map (·.chars))).head? ≠ some ':' := by
         rcases hps : ps.pieces with _ | ⟨p0, rest⟩
         · exact False.elim (ps.nonEmpty hps)
@@ -2198,10 +2198,10 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
         Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq, and_true]
       cases pv4 with
       | ipv4Only v4 =>
-          simp only [ValidIPv6PiecesAndIPv4Derivation.effLen] at h8
+          simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at h8
           cases h8
       | piecesAndIPv4 ps v4 =>
-          simp only [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen,
+          simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
             ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals] at h8 ⊢
           have hlen_ps : ps.pieces.length = 6 := by omega
           have hwp := writePieces_props (List.replicate 8 0) 0 ps.pieces (by simp [hlen_ps])
@@ -2237,7 +2237,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
       have handle_tail : ∀ (tail : IPv6CompressedTail) (cs' preStr : List Char) (addr' : List UInt16) (cIdx : Nat),
           cs' = preStr ++ tail.renderList →
           1 ≤ cIdx →
-          cIdx + tail.effLen ≤ 8 →
+          cIdx + tail.effectivePieceCount ≤ 8 →
           addr'.length = 8 →
           (∀ k, cIdx ≤ k → k < 8 → addr'[k]? = some 0) →
           ipv6Loop cs' preStr.length addr' cIdx (some cIdx) [] =
@@ -2246,26 +2246,26 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
               | .pieces ps => writePieces addr' cIdx ps.pieces
               | .piecesAndIPv4 pv4 =>
                   writePieces addr' cIdx (match pv4 with | .piecesAndIPv4 pps _ => pps.pieces | .ipv4Only _ => [])
-                    |>.set (cIdx + pv4.effLen - 2) (match pv4 with | .piecesAndIPv4 _ v4 => v4.highPiece | .ipv4Only v4 => v4.highPiece)
-                    |>.set (cIdx + pv4.effLen - 1) (match pv4 with | .piecesAndIPv4 _ v4 => v4.lowPiece | .ipv4Only v4 => v4.lowPiece),
-              cIdx + tail.effLen, some cIdx), []) := by
+                    |>.set (cIdx + pv4.effectivePieceCount - 2) (match pv4 with | .piecesAndIPv4 _ v4 => v4.highPiece | .ipv4Only v4 => v4.highPiece)
+                    |>.set (cIdx + pv4.effectivePieceCount - 1) (match pv4 with | .piecesAndIPv4 _ v4 => v4.lowPiece | .ipv4Only v4 => v4.lowPiece),
+              cIdx + tail.effectivePieceCount, some cIdx), []) := by
         intro tail cs' preStr addr' cIdx hcs' hc1 hc8 had8 hz_tail
         cases tail with
         | none =>
             simp only [IPv6CompressedTail.renderList, List.append_nil] at hcs'
-            simp only [IPv6CompressedTail.effLen, Nat.add_zero]
+            simp only [IPv6CompressedTail.effectivePieceCount, Nat.add_zero]
             rw [ipv6Loop.eq_def]
             have hnot : ¬ (preStr.length < cs'.length) := by rw [hcs']; omega
             simp [hnot]
         | pieces ps =>
             simp only [IPv6CompressedTail.renderList, ValidIPv6PiecesDerivation.renderList] at hcs'
-            simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]
+            simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
             have hcs_p : cs' = preStr ++ List.intercalate [':'] (ps.pieces.map (·.chars)) ++ [] := by
               rw [hcs']; simp
             exact (ipv6Loop_of_pieces_prefix ps.pieces ps.nonEmpty cs' preStr [] addr' cIdx (some cIdx) hcs_p).1 rfl hc8
         | piecesAndIPv4 pv4 =>
             simp only [IPv6CompressedTail.renderList] at hcs'
-            simp only [IPv6CompressedTail.effLen] at hc8 hz_tail ⊢
+            simp only [IPv6CompressedTail.effectivePieceCount] at hc8 hz_tail ⊢
             cases pv4 with
             | ipv4Only v4 =>
                 exact ipv6Loop_of_piecesAndIPv4 (.ipv4Only v4) cs' preStr addr' cIdx (some cIdx) hcs' hc8 (by omega)
@@ -2276,29 +2276,29 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
       have swap_check : ∀ (addr' : List UInt16) (cIdx : Nat) (preVals : List UInt16),
           addr'.length = 8 →
           1 ≤ cIdx →
-          (pre.map (·.effLen) |>.getD 0) ≤ cIdx →
-          cIdx + post.effLen ≤ 8 →
-          preVals.length = (pre.map (·.effLen) |>.getD 0) →
-          (∀ k, k < (pre.map (·.effLen) |>.getD 0) → addr'[k]? = preVals[k]?) →
-          (∀ k, (pre.map (·.effLen) |>.getD 0) ≤ k → k < cIdx → addr'[k]? = some 0) →
-          (∀ k, k < post.effLen → addr'[cIdx + k]? = post.vals[k]?) →
-          (∀ k, cIdx + post.effLen ≤ k → k < 8 → addr'[k]? = some 0) →
-          ipv6CompressSwapLoop addr' cIdx 7 ((cIdx + post.effLen) - cIdx) =
-            preVals ++ List.replicate (8 - (pre.map (·.effLen) |>.getD 0) - post.effLen) 0 ++ post.vals := by
+          (pre.map (·.effectivePieceCount) |>.getD 0) ≤ cIdx →
+          cIdx + post.effectivePieceCount ≤ 8 →
+          preVals.length = (pre.map (·.effectivePieceCount) |>.getD 0) →
+          (∀ k, k < (pre.map (·.effectivePieceCount) |>.getD 0) → addr'[k]? = preVals[k]?) →
+          (∀ k, (pre.map (·.effectivePieceCount) |>.getD 0) ≤ k → k < cIdx → addr'[k]? = some 0) →
+          (∀ k, k < post.effectivePieceCount → addr'[cIdx + k]? = post.vals[k]?) →
+          (∀ k, cIdx + post.effectivePieceCount ≤ k → k < 8 → addr'[k]? = some 0) →
+          ipv6CompressSwapLoop addr' cIdx 7 ((cIdx + post.effectivePieceCount) - cIdx) =
+            preVals ++ List.replicate (8 - (pre.map (·.effectivePieceCount) |>.getD 0) - post.effectivePieceCount) 0 ++ post.vals := by
         intro addr' cIdx preVals had8 hc1 hpreLen_le hc8 hpreL hpreV hmidZ hpostV htailZ
-        have hsw_eq : (cIdx + post.effLen) - cIdx = post.effLen := by omega
+        have hsw_eq : (cIdx + post.effectivePieceCount) - cIdx = post.effectivePieceCount := by omega
         rw [hsw_eq]
-        have hspec := ipv6CompressSwapLoop_spec post.effLen addr' cIdx 7 had8 hc1 (by omega)
+        have hspec := ipv6CompressSwapLoop_spec post.effectivePieceCount addr' cIdx 7 had8 hc1 (by omega)
           (by omega) (fun k hk1 hk2 => htailZ k hk1 (by omega))
-        have hrhsL : (preVals ++ List.replicate (8 - (pre.map (fun x : ValidIPv6PiecesDerivation => x.effLen) |>.getD 0) - post.effLen) 0 ++ post.vals).length = 8 := by
-          have hpostL : post.vals.length = post.effLen := by
+        have hrhsL : (preVals ++ List.replicate (8 - (pre.map (fun x : ValidIPv6PiecesDerivation => x.effectivePieceCount) |>.getD 0) - post.effectivePieceCount) 0 ++ post.vals).length = 8 := by
+          have hpostL : post.vals.length = post.effectivePieceCount := by
             cases post with
             | none => rfl
-            | pieces ps => simp [IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]
+            | pieces ps => simp [IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
             | piecesAndIPv4 pv4 =>
                 cases pv4 <;> simp [IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals,
-                  ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effLen,
-                  ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen]
+                  ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effectivePieceCount,
+                  ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
           simp [hpreL, hpostL]
           omega
         apply List.ext_getElem (by omega)
@@ -2307,35 +2307,35 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
         have hright := List.getElem?_eq_getElem hk2
         rw [← Option.some.injEq, ← hleft, ← hright, hspec.2 k (by omega)]
         have hk8 : k < 8 := by omega
-        have hpostL : post.vals.length = post.effLen := by
+        have hpostL : post.vals.length = post.effectivePieceCount := by
           cases post with
           | none => rfl
-          | pieces ps => simp [IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]
+          | pieces ps => simp [IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
           | piecesAndIPv4 pv4 =>
               cases pv4 <;> simp [IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals,
-                ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effLen,
-                ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen]
+                ValidIPv6PiecesDerivation.vals, IPv6CompressedTail.effectivePieceCount,
+                ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
         by_cases h1 : k < cIdx
         · simp only [h1, ↓reduceIte]
-          by_cases hp : k < (pre.map (·.effLen) |>.getD 0)
+          by_cases hp : k < (pre.map (·.effectivePieceCount) |>.getD 0)
           · rw [hpreV k hp]
             simp only [List.append_assoc]
             rw [List.getElem?_append_left (by rw [hpreL]; omega)]
           · rw [hmidZ k (by omega) h1]
             simp only [List.append_assoc]
             rw [List.getElem?_append_right (by rw [hpreL]; omega), List.getElem?_append_left (by simp [hpreL]; omega)]
-            simp only [hpreL, List.getElem?_replicate, show k - (pre.map (·.effLen) |>.getD 0) < 8 - (pre.map (·.effLen) |>.getD 0) - post.effLen by omega, ↓reduceIte]
-        · by_cases h2 : k < 7 + 1 - post.effLen
+            simp only [hpreL, List.getElem?_replicate, show k - (pre.map (·.effectivePieceCount) |>.getD 0) < 8 - (pre.map (·.effectivePieceCount) |>.getD 0) - post.effectivePieceCount by omega, ↓reduceIte]
+        · by_cases h2 : k < 7 + 1 - post.effectivePieceCount
           · simp only [h1, ↓reduceIte, h2]
             simp only [List.append_assoc]
             rw [List.getElem?_append_right (by rw [hpreL]; omega), List.getElem?_append_left (by simp [hpreL]; omega)]
-            simp only [hpreL, List.getElem?_replicate, show k - (pre.map (·.effLen) |>.getD 0) < 8 - (pre.map (·.effLen) |>.getD 0) - post.effLen by omega, ↓reduceIte]
+            simp only [hpreL, List.getElem?_replicate, show k - (pre.map (·.effectivePieceCount) |>.getD 0) < 8 - (pre.map (·.effectivePieceCount) |>.getD 0) - post.effectivePieceCount by omega, ↓reduceIte]
           · have hle7k : k ≤ 7 := by omega
             simp only [h1, ↓reduceIte, h2, hle7k]
-            rw [hpostV (k - (7 + 1 - post.effLen)) (by omega)]
+            rw [hpostV (k - (7 + 1 - post.effectivePieceCount)) (by omega)]
             simp only [List.append_assoc]
             rw [List.getElem?_append_right (by rw [hpreL]; omega), List.getElem?_append_right (by simp [hpreL]; omega)]
-            simp [hpreL, show k - (pre.map (·.effLen) |>.getD 0) - (8 - (pre.map (·.effLen) |>.getD 0) - post.effLen) = k - (7 + 1 - post.effLen) by omega]
+            simp [hpreL, show k - (pre.map (·.effectivePieceCount) |>.getD 0) - (8 - (pre.map (·.effectivePieceCount) |>.getD 0) - post.effectivePieceCount) = k - (7 + 1 - post.effectivePieceCount) by omega]
       cases pre with
       | none =>
           simp only [Option.map_none, Option.getD_none, List.nil_append, Nat.zero_add] at hle7 ⊢
@@ -2349,13 +2349,13 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
           apply swap_check _ 1 []
           · cases post with
             | none => simp
-            | pieces ps => exact (writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)).1
+            | pieces ps => exact (writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)).1
             | piecesAndIPv4 pv4 =>
                 cases pv4 with
                 | ipv4Only v4 => rfl
                 | piecesAndIPv4 pps v4 =>
                     simp only [List.length_set]
-                    exact (writePieces_props (List.replicate 8 0) 1 pps.pieces (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)).1
+                    exact (writePieces_props (List.replicate 8 0) 1 pps.pieces (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)).1
           · omega
           · simp
           · omega
@@ -2367,34 +2367,34 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
             cases post with
             | none => simp
             | pieces ps =>
-                have hwp := writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)
+                have hwp := writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)
                 rw [hwp.2.1 0 (by omega)]; simp
             | piecesAndIPv4 pv4 =>
                 cases pv4 with
                 | ipv4Only v4 =>
-                    rw [List.getElem?_set_ne (by simp [ValidIPv6PiecesAndIPv4Derivation.effLen]),
-                      List.getElem?_set_ne (by simp [ValidIPv6PiecesAndIPv4Derivation.effLen])]; rfl
+                    rw [List.getElem?_set_ne (by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]),
+                      List.getElem?_set_ne (by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount])]; rfl
                 | piecesAndIPv4 pps v4 =>
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢
                     have hwp := writePieces_props (List.replicate 8 0) 1 pps.pieces (by simp; omega)
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), hwp.2.1 0 (by omega)]
                     simp
           · intro k hk
             cases post with
-            | none => simp [IPv6CompressedTail.effLen] at hk
+            | none => simp [IPv6CompressedTail.effectivePieceCount] at hk
             | pieces ps =>
-                simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen, IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
+                simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount, IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
                 have hwp := writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp; omega)
                 rw [hwp.2.2.1 k hk, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl
             | piecesAndIPv4 pv4 =>
                 cases pv4 with
                 | ipv4Only v4 =>
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals] at hk hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals] at hk hle7 ⊢
                     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
                     · rw [List.getElem?_set_ne (by omega), List.getElem?_set_self (by simp [writePieces])]; rfl
                     · rw [List.getElem?_set_self (by simp [writePieces])]; rfl
                 | piecesAndIPv4 pps v4 =>
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen,
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
                       IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
                     have hwp := writePieces_props (List.replicate 8 0) 1 pps.pieces (by simp; omega)
                     by_cases hkp : k < pps.pieces.length
@@ -2412,24 +2412,24 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
             cases post with
             | none => exact zeros8_getElem? hk2
             | pieces ps =>
-                simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hk1 hle7 ⊢
+                simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hk1 hle7 ⊢
                 have hwp := writePieces_props (List.replicate 8 0) 1 ps.pieces (by simp; omega)
                 rw [hwp.2.2.2 k hk1]
                 exact zeros8_getElem? hk2
             | piecesAndIPv4 pv4 =>
                 cases pv4 with
                 | ipv4Only v4 =>
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, writePieces] at hk1 hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, writePieces] at hk1 hle7 ⊢
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
                     exact zeros8_getElem? hk2
                 | piecesAndIPv4 pps v4 =>
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hk1 hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hk1 hle7 ⊢
                     have hwp := writePieces_props (List.replicate 8 0) 1 pps.pieces (by simp; omega)
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), hwp.2.2.2 k (by omega)]
                     exact zeros8_getElem? hk2
       | some ps =>
           simp only [Option.map_some, Option.getD_some, ValidIPv6PiecesDerivation.renderList,
-            ValidIPv6PiecesDerivation.effLen, ValidIPv6PiecesDerivation.vals] at hle7 ⊢
+            ValidIPv6PiecesDerivation.effectivePieceCount, ValidIPv6PiecesDerivation.vals] at hle7 ⊢
           have hhead_ne : (List.intercalate [':'] (ps.pieces.map (·.chars)) ++ [':', ':'] ++ post.renderList).head? ≠ some ':' := by
             rcases hps : ps.pieces with _ | ⟨p0, rest⟩
             · exact False.elim (ps.nonEmpty hps)
@@ -2490,7 +2490,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
           rw [hlen_post] at htail
           rw [htail]
           change Bikeshed2Lean.ParseOutcome.mk (some (ipv6CompressSwapLoop _ (ps.pieces.length + 1) 7
-            (ps.pieces.length + 1 + post.effLen - (ps.pieces.length + 1)))) [] = _
+            (ps.pieces.length + 1 + post.effectivePieceCount - (ps.pieces.length + 1)))) [] = _
           congr 1; congr 1
           apply swap_check _ (ps.pieces.length + 1) (ps.pieces.map (·.val))
           · cases post with
@@ -2498,7 +2498,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
             | pieces qs =>
                 dsimp only
                 rw [(writePieces_props addr_mid (ps.pieces.length + 1) qs.pieces
-                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)).1, hwp_pre.1]
+                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)).1, hwp_pre.1]
                 simp
             | piecesAndIPv4 pv4 =>
                 dsimp only
@@ -2512,14 +2512,14 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                     dsimp only
                     simp only [List.length_set]
                     rw [(writePieces_props addr_mid (ps.pieces.length + 1) pps.pieces
-                      (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)).1, hwp_pre.1]
+                      (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)).1, hwp_pre.1]
                     simp
           · omega
-          · simp [ValidIPv6PiecesDerivation.effLen]
+          · simp [ValidIPv6PiecesDerivation.effectivePieceCount]
           · omega
-          · simp [ValidIPv6PiecesDerivation.effLen]
+          · simp [ValidIPv6PiecesDerivation.effectivePieceCount]
           · intro k hk
-            simp only [Option.map_some, Option.getD_some, ValidIPv6PiecesDerivation.effLen] at hk
+            simp only [Option.map_some, Option.getD_some, ValidIPv6PiecesDerivation.effectivePieceCount] at hk
             cases post with
             | none =>
                 dsimp only
@@ -2527,24 +2527,24 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
             | pieces qs =>
                 dsimp only
                 have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) qs.pieces
-                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)
+                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)
                 rw [hwp_q.2.1 k (by omega), hmid_val k hk, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl
             | piecesAndIPv4 pv4 =>
                 dsimp only
                 cases pv4 with
                 | ipv4Only v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, writePieces] at hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, writePieces] at hle7 ⊢
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
                       hmid_val k hk, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl
                 | piecesAndIPv4 pps v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢
                     have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) pps.pieces (by rw [hwp_pre.1]; simp; omega)
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
                       hwp_q.2.1 k (by omega), hmid_val k hk, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl
           · intro k hk1 hk2
-            simp only [Option.map_some, Option.getD_some, ValidIPv6PiecesDerivation.effLen] at hk1
+            simp only [Option.map_some, Option.getD_some, ValidIPv6PiecesDerivation.effectivePieceCount] at hk1
             have hke : k = ps.pieces.length := by omega
             subst hke
             cases post with
@@ -2554,7 +2554,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
             | pieces qs =>
                 dsimp only
                 have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) qs.pieces
-                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢; omega)
+                  (by rw [hwp_pre.1]; simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢; omega)
                 rw [hwp_q.2.1 ps.pieces.length (by omega), hmid_zero ps.pieces.length (by omega)]
                 exact zeros8_getElem? (by omega)
             | piecesAndIPv4 pv4 =>
@@ -2562,23 +2562,23 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                 cases pv4 with
                 | ipv4Only v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, writePieces] at hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, writePieces] at hle7 ⊢
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
                       hmid_zero ps.pieces.length (by omega)]
                     exact zeros8_getElem? (by omega)
                 | piecesAndIPv4 pps v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hle7 ⊢
                     have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) pps.pieces (by rw [hwp_pre.1]; simp; omega)
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
                       hwp_q.2.1 ps.pieces.length (by omega), hmid_zero ps.pieces.length (by omega)]
                     exact zeros8_getElem? (by omega)
           · intro k hk
             cases post with
-            | none => simp [IPv6CompressedTail.effLen] at hk
+            | none => simp [IPv6CompressedTail.effectivePieceCount] at hk
             | pieces qs =>
                 dsimp only
-                simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen, IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
+                simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount, IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
                 have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) qs.pieces (by rw [hwp_pre.1]; simp; omega)
                 rw [hwp_q.2.2.1 k hk, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl
             | piecesAndIPv4 pv4 =>
@@ -2586,7 +2586,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                 cases pv4 with
                 | ipv4Only v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals, writePieces] at hk hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals, writePieces] at hk hle7 ⊢
                     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
                     · rw [List.getElem?_set_ne (by omega),
                         show ps.pieces.length + 1 + 2 - 2 = ps.pieces.length + 1 by omega,
@@ -2595,7 +2595,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                         List.getElem?_set_self (by rw [List.length_set, hwp_pre.1]; simp; omega)]; rfl
                 | piecesAndIPv4 pps v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen,
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
                       IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals] at hk hle7 ⊢
                     have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) pps.pieces (by rw [hwp_pre.1]; simp; omega)
                     by_cases hkp : k < pps.pieces.length
@@ -2617,7 +2617,7 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                 exact zeros8_getElem? hk2
             | pieces qs =>
                 dsimp only
-                simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen] at hk1 hle7 ⊢
+                simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hk1 hle7 ⊢
                 have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) qs.pieces (by rw [hwp_pre.1]; simp; omega)
                 rw [hwp_q.2.2.2 k hk1, hmid_zero k (by omega)]
                 exact zeros8_getElem? hk2
@@ -2626,12 +2626,12 @@ theorem ipv6Grammar_sound (d : ValidIPv6Derivation) :
                 cases pv4 with
                 | ipv4Only v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, writePieces] at hk1 hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, writePieces] at hk1 hle7 ⊢
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), hmid_zero k (by omega)]
                     exact zeros8_getElem? hk2
                 | piecesAndIPv4 pps v4 =>
                     dsimp only
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen] at hk1 hle7 ⊢
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount] at hk1 hle7 ⊢
                     have hwp_q := writePieces_props addr_mid (ps.pieces.length + 1) pps.pieces (by rw [hwp_pre.1]; simp; omega)
                     rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
                       hwp_q.2.2.2 k (by omega), hmid_zero k (by omega)]
@@ -2773,11 +2773,11 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
       ipv6Loop cs ptr address pieceIndex (some cIdx) [] = (some (addr', pIdx', some cIdx), []) →
       ∃ tail : IPv6CompressedTail,
         cs.drop ptr = tail.renderList ∧
-        pIdx' = pieceIndex + tail.effLen ∧
+        pIdx' = pieceIndex + tail.effectivePieceCount ∧
         pIdx' ≤ 8 ∧
         addr'.length = 8 ∧
         (∀ k, k < pieceIndex → addr'[k]? = address[k]?) ∧
-        (∀ k, k < tail.effLen → addr'[pieceIndex + k]? = tail.vals[k]?) ∧
+        (∀ k, k < tail.effectivePieceCount → addr'[pieceIndex + k]? = tail.vals[k]?) ∧
         (∀ k, pIdx' ≤ k → k < 8 → addr'[k]? = some 0) := by
   intro hptr hpi h8 hz addr' pIdx' h
   have h_orig := h
@@ -2818,11 +2818,11 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
                   rcases ipv4InIPv6Loop_complete hptr (by omega) (hz pieceIndex (by omega) (by omega))
                     (hz (pieceIndex + 1) (by omega) (by omega)) hp_eq with ⟨v4, hv4_drop, rfl, rfl⟩
                   refine ⟨.piecesAndIPv4 (.ipv4Only v4), hv4_drop,
-                    (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen]),
+                    (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]),
                     by omega, by simp [h8], ?_, ?_, ?_⟩
                   · intro k hk; rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
                   · intro k hk
-                    simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
+                    simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
                       IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals] at hk ⊢
                     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
                     · rw [List.getElem?_set_ne (by omega)]
@@ -2908,18 +2908,18 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
                       simp only [IPv6CompressedTail.renderList, ValidIPv6PiecesDerivation.renderList, List.map_cons]
                       rw [List.intercalate_cons_of_ne_nil (by simp [qs.nonEmpty])]
                       simp [p, List.append_assoc]
-                    · simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]; omega
+                    · simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]; omega
                     · intro k hk
                       rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                     · intro k hk
-                      simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen,
+                      simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
                         IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
                       cases k with
                       | zero =>
                           rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                       | succ m =>
                           rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                            hpost_vals m (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]; omega)]
+                            hpost_vals m (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]; omega)]
                           simp [IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals]
                 | piecesAndIPv4 pv4 =>
                     cases pv4 with
@@ -2928,20 +2928,20 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
                         · rw [hdrop_split, hdrop_tail]
                           simp [p, IPv6CompressedTail.renderList, ValidIPv6PiecesAndIPv4Derivation.renderList,
                             ValidIPv6PiecesDerivation.renderList]
-                        · simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
-                            ValidIPv6PiecesDerivation.effLen]
+                        · simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+                            ValidIPv6PiecesDerivation.effectivePieceCount]
                         · intro k hk
                           rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                         · intro k hk
-                          simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
-                            ValidIPv6PiecesDerivation.effLen, IPv6CompressedTail.vals,
+                          simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+                            ValidIPv6PiecesDerivation.effectivePieceCount, IPv6CompressedTail.vals,
                             ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
                           cases k with
                           | zero =>
                               rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                           | succ m =>
                               rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                                hpost_vals m (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen]; omega)]
+                                hpost_vals m (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]; omega)]
                               simp [IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals]
                     | piecesAndIPv4 pps v4 =>
                         refine ⟨.piecesAndIPv4 (.piecesAndIPv4 ⟨p :: pps.pieces, by simp⟩ v4), ?_, ?_, hp_le8, had8', ?_, ?_, hzeros'⟩
@@ -2950,21 +2950,21 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
                             ValidIPv6PiecesDerivation.renderList, List.map_cons]
                           rw [List.intercalate_cons_of_ne_nil (by simp [pps.nonEmpty])]
                           simp [p, List.append_assoc]
-                        · simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
-                            ValidIPv6PiecesDerivation.effLen]; omega
+                        · simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+                            ValidIPv6PiecesDerivation.effectivePieceCount]; omega
                         · intro k hk
                           rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                         · intro k hk
-                          simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
-                            ValidIPv6PiecesDerivation.effLen, IPv6CompressedTail.vals,
+                          simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+                            ValidIPv6PiecesDerivation.effectivePieceCount, IPv6CompressedTail.vals,
                             ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
                           cases k with
                           | zero =>
                               rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                           | succ m =>
                               rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                                hpost_vals m (by simp [IPv6CompressedTail.effLen, ValidIPv6PiecesAndIPv4Derivation.effLen,
-                                  ValidIPv6PiecesDerivation.effLen]; omega)]
+                                hpost_vals m (by simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount,
+                                  ValidIPv6PiecesDerivation.effectivePieceCount]; omega)]
                               simp [IPv6CompressedTail.vals, ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals]
             · cases h
         · next hnp_eof =>
@@ -3018,10 +3018,10 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
             simp [p, ValidIPv6Piece.val, parseHexNatList, parseRadixNatList, Bikeshed2Lean.parseRadixNat, hv]
           refine ⟨.pieces ⟨[p], by simp⟩, ?_, ?_, by omega, by simp [h8], ?_, ?_, ?_⟩
           · simpa [p, IPv6CompressedTail.renderList, ValidIPv6PiecesDerivation.renderList] using hdrop_eq
-          · simp [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen]
+          · simp [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
           · intro k hk; rw [List.getElem?_set_ne (by omega)]
           · intro k hk
-            simp only [IPv6CompressedTail.effLen, ValidIPv6PiecesDerivation.effLen,
+            simp only [IPv6CompressedTail.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
               IPv6CompressedTail.vals, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
             have hk0 : k = 0 := by omega
             subst hk0
@@ -3032,10 +3032,10 @@ private theorem ipv6Loop_afterCompress_complete (cs : List Char) (ptr : Nat) (ad
   · next hptrl =>
     simp only [Prod.mk.injEq, Option.some.injEq] at h
     rcases h with ⟨⟨rfl, rfl, _⟩, _⟩
-    refine ⟨.none, ?_, by simp [IPv6CompressedTail.effLen], hpi, h8, fun _ _ => rfl, ?_, hz⟩
+    refine ⟨.none, ?_, by simp [IPv6CompressedTail.effectivePieceCount], hpi, h8, fun _ _ => rfl, ?_, hz⟩
     · have : ptr = cs.length := by omega
       subst this; simp [IPv6CompressedTail.renderList]
-    · intro k hk; simp [IPv6CompressedTail.effLen] at hk
+    · intro k hk; simp [IPv6CompressedTail.effectivePieceCount] at hk
 termination_by cs.length - ptr
 
 private inductive BeforeCompressRes where
@@ -3061,22 +3061,22 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
         cs.drop ptr = res.renderList ∧
         match res with
         | .pieces ps =>
-            comp' = none ∧ pIdx' = pieceIndex + ps.effLen ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
+            comp' = none ∧ pIdx' = pieceIndex + ps.effectivePieceCount ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
             (∀ k, k < pieceIndex → addr'[k]? = address[k]?) ∧
-            (∀ k, k < ps.effLen → addr'[pieceIndex + k]? = ps.vals[k]?) ∧
+            (∀ k, k < ps.effectivePieceCount → addr'[pieceIndex + k]? = ps.vals[k]?) ∧
             (∀ k, pIdx' ≤ k → k < 8 → addr'[k]? = some 0)
         | .piecesAndIPv4 pv4 =>
-            comp' = none ∧ pIdx' = pieceIndex + pv4.effLen ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
+            comp' = none ∧ pIdx' = pieceIndex + pv4.effectivePieceCount ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
             (∀ k, k < pieceIndex → addr'[k]? = address[k]?) ∧
-            (∀ k, k < pv4.effLen → addr'[pieceIndex + k]? = pv4.vals[k]?) ∧
+            (∀ k, k < pv4.effectivePieceCount → addr'[pieceIndex + k]? = pv4.vals[k]?) ∧
             (∀ k, pIdx' ≤ k → k < 8 → addr'[k]? = some 0)
         | .compressed pre post =>
-            comp' = some (pieceIndex + pre.effLen + 1) ∧
-            pIdx' = pieceIndex + pre.effLen + 1 + post.effLen ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
+            comp' = some (pieceIndex + pre.effectivePieceCount + 1) ∧
+            pIdx' = pieceIndex + pre.effectivePieceCount + 1 + post.effectivePieceCount ∧ pIdx' ≤ 8 ∧ addr'.length = 8 ∧
             (∀ k, k < pieceIndex → addr'[k]? = address[k]?) ∧
-            (∀ k, k < pre.effLen → addr'[pieceIndex + k]? = pre.vals[k]?) ∧
-            addr'[pieceIndex + pre.effLen]? = some 0 ∧
-            (∀ k, k < post.effLen → addr'[pieceIndex + pre.effLen + 1 + k]? = post.vals[k]?) ∧
+            (∀ k, k < pre.effectivePieceCount → addr'[pieceIndex + k]? = pre.vals[k]?) ∧
+            addr'[pieceIndex + pre.effectivePieceCount]? = some 0 ∧
+            (∀ k, k < post.effectivePieceCount → addr'[pieceIndex + pre.effectivePieceCount + 1 + k]? = post.vals[k]?) ∧
             (∀ k, pIdx' ≤ k → k < 8 → addr'[k]? = some 0) := by
   intro hptrl hc_nc hpi h8 hz addr' pIdx' comp' h
   have h_orig := h
@@ -3117,11 +3117,11 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
                 rcases ipv4InIPv6Loop_complete (Nat.le_of_lt hptrl) (by omega) (hz pieceIndex (by omega) hpi_lt8)
                   (hz (pieceIndex + 1) (by omega) (by omega)) hp_eq with ⟨v4, hv4_drop, rfl, rfl⟩
                 refine ⟨.piecesAndIPv4 (.ipv4Only v4), hv4_drop,
-                  rfl, (by simp [ValidIPv6PiecesAndIPv4Derivation.effLen]),
+                  rfl, (by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]),
                   by omega, by simp [h8], ?_, ?_, ?_⟩
                 · intro k hk; rw [List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
                 · intro k hk
-                  simp only [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesAndIPv4Derivation.vals] at hk ⊢
+                  simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesAndIPv4Derivation.vals] at hk ⊢
                   rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
                   · rw [List.getElem?_set_ne (by omega)]
                     simp only [Nat.add_zero]
@@ -3212,14 +3212,14 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
                 refine ⟨.compressed ⟨[p], by simp⟩ post0, ?_, rfl, ?_, hp_le8, had8', ?_, ?_, ?_, hpost_vals, hzs⟩
                 · rw [hdrop_split, hdrop_c2, hdrop_post]
                   simp [p, BeforeCompressRes.renderList, ValidIPv6PiecesDerivation.renderList]
-                · simp only [ValidIPv6PiecesDerivation.effLen, List.length_singleton]
+                · simp only [ValidIPv6PiecesDerivation.effectivePieceCount, List.length_singleton]
                 · intro k hk; rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                 · intro k hk
-                  simp only [ValidIPv6PiecesDerivation.effLen, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
+                  simp only [ValidIPv6PiecesDerivation.effectivePieceCount, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
                   have hk0 : k = 0 := by omega
                   subst hk0
                   rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
-                · simp only [ValidIPv6PiecesDerivation.effLen, List.length_singleton]
+                · simp only [ValidIPv6PiecesDerivation.effectivePieceCount, List.length_singleton]
                   rw [hpre (pieceIndex + 1) (by omega), List.getElem?_set_ne (by omega)]
                   exact hz (pieceIndex + 1) (by omega) (by omega)
               · have _hterm : cs.length - (nextPtr + 1) < cs.length - ptr := by omega
@@ -3233,15 +3233,15 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
                     · rw [hdrop_split, hdrop_res]
                       simp [p, BeforeCompressRes.renderList, ValidIPv6PiecesDerivation.renderList,
                         List.intercalate_cons_of_ne_nil, qs.nonEmpty]
-                    · simp [ValidIPv6PiecesDerivation.effLen]; omega
+                    · simp [ValidIPv6PiecesDerivation.effectivePieceCount]; omega
                     · intro k hk; rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                     · intro k hk
-                      simp only [ValidIPv6PiecesDerivation.effLen, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
+                      simp only [ValidIPv6PiecesDerivation.effectivePieceCount, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
                       cases k with
                       | zero => rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                       | succ m =>
                           rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                            hvals m (by simp [ValidIPv6PiecesDerivation.effLen]; omega)]
+                            hvals m (by simp [ValidIPv6PiecesDerivation.effectivePieceCount]; omega)]
                           simp [ValidIPv6PiecesDerivation.vals]
                 | piecesAndIPv4 pv4 =>
                     rcases hspec with ⟨rfl, rfl, hp_le8, had8', hpre, hvals, hzs⟩
@@ -3251,32 +3251,32 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
                         · rw [hdrop_split, hdrop_res]
                           simp [p, BeforeCompressRes.renderList, ValidIPv6PiecesAndIPv4Derivation.renderList,
                             ValidIPv6PiecesDerivation.renderList]
-                        · simp [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen]
+                        · simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]
                         · intro k hk; rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                         · intro k hk
-                          simp only [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen,
+                          simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
                             ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
                           cases k with
                           | zero => rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                           | succ m =>
                               rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                                hvals m (by simp [ValidIPv6PiecesAndIPv4Derivation.effLen]; omega)]
+                                hvals m (by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]; omega)]
                               simp [ValidIPv6PiecesAndIPv4Derivation.vals]
                     | piecesAndIPv4 pps v4 =>
                         refine ⟨.piecesAndIPv4 (.piecesAndIPv4 ⟨p :: pps.pieces, by simp⟩ v4), ?_, rfl, ?_, hp_le8, had8', ?_, ?_, hzs⟩
                         · rw [hdrop_split, hdrop_res]
                           simp [p, BeforeCompressRes.renderList, ValidIPv6PiecesAndIPv4Derivation.renderList,
                             ValidIPv6PiecesDerivation.renderList, List.intercalate_cons_of_ne_nil, pps.nonEmpty, List.append_assoc]
-                        · simp [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen]; omega
+                        · simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]; omega
                         · intro k hk; rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                         · intro k hk
-                          simp only [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen,
+                          simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount,
                             ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
                           cases k with
                           | zero => rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                           | succ m =>
                               rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                                hvals m (by simp [ValidIPv6PiecesAndIPv4Derivation.effLen, ValidIPv6PiecesDerivation.effLen]; omega)]
+                                hvals m (by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, ValidIPv6PiecesDerivation.effectivePieceCount]; omega)]
                               simp [ValidIPv6PiecesAndIPv4Derivation.vals, ValidIPv6PiecesDerivation.vals]
                 | compressed pre0 post0 =>
                     rcases hspec with ⟨rfl, rfl, hp_le8, had8', hpre, hvals, hz_zero, hpost_vals, hzs⟩
@@ -3284,24 +3284,24 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
                     · rw [hdrop_split, hdrop_res]
                       simp [p, BeforeCompressRes.renderList, ValidIPv6PiecesDerivation.renderList,
                         List.intercalate_cons_of_ne_nil, pre0.nonEmpty, List.append_assoc]
-                    · simp [ValidIPv6PiecesDerivation.effLen]; omega
-                    · simp [ValidIPv6PiecesDerivation.effLen]; omega
+                    · simp [ValidIPv6PiecesDerivation.effectivePieceCount]; omega
+                    · simp [ValidIPv6PiecesDerivation.effectivePieceCount]; omega
                     · intro k hk; rw [hpre k (by omega), List.getElem?_set_ne (by omega)]
                     · intro k hk
-                      simp only [ValidIPv6PiecesDerivation.effLen, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
+                      simp only [ValidIPv6PiecesDerivation.effectivePieceCount, ValidIPv6PiecesDerivation.vals, List.length_cons] at hk ⊢
                       cases k with
                       | zero => rw [Nat.add_zero, hpre pieceIndex (by omega), List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
                       | succ m =>
                           rw [show pieceIndex + (m + 1) = (pieceIndex + 1) + m by omega,
-                            hvals m (by simp [ValidIPv6PiecesDerivation.effLen]; omega)]
+                            hvals m (by simp [ValidIPv6PiecesDerivation.effectivePieceCount]; omega)]
                           simp [ValidIPv6PiecesDerivation.vals]
-                    · simp only [ValidIPv6PiecesDerivation.effLen, List.length_cons]
-                      simp only [ValidIPv6PiecesDerivation.effLen] at hz_zero
+                    · simp only [ValidIPv6PiecesDerivation.effectivePieceCount, List.length_cons]
+                      simp only [ValidIPv6PiecesDerivation.effectivePieceCount] at hz_zero
                       rw [show pieceIndex + (pre0.pieces.length + 1) = pieceIndex + 1 + pre0.pieces.length by omega]
                       exact hz_zero
                     · intro k hk
-                      simp only [ValidIPv6PiecesDerivation.effLen, List.length_cons]
-                      simp only [ValidIPv6PiecesDerivation.effLen] at hpost_vals
+                      simp only [ValidIPv6PiecesDerivation.effectivePieceCount, List.length_cons]
+                      simp only [ValidIPv6PiecesDerivation.effectivePieceCount] at hpost_vals
                       rw [show pieceIndex + (pre0.pieces.length + 1) + 1 + k = pieceIndex + 1 + pre0.pieces.length + 1 + k by omega]
                       exact hpost_vals k hk
           · cases h
@@ -3350,10 +3350,10 @@ private theorem ipv6Loop_beforeCompress_complete (cs : List Char) (ptr : Nat) (a
           simp [p, ValidIPv6Piece.val, parseHexNatList, parseRadixNatList, Bikeshed2Lean.parseRadixNat, hv]
         refine ⟨.pieces ⟨[p], by simp⟩, ?_, rfl, ?_, by omega, by simp [h8], ?_, ?_, ?_⟩
         · simpa [p, BeforeCompressRes.renderList, ValidIPv6PiecesDerivation.renderList] using hdrop_eq
-        · simp [ValidIPv6PiecesDerivation.effLen]
+        · simp [ValidIPv6PiecesDerivation.effectivePieceCount]
         · intro k hk; rw [List.getElem?_set_ne (by omega)]
         · intro k hk
-          simp only [ValidIPv6PiecesDerivation.effLen, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
+          simp only [ValidIPv6PiecesDerivation.effectivePieceCount, ValidIPv6PiecesDerivation.vals, List.length_singleton] at hk ⊢
           have hk0 : k = 0 := by omega
           subst hk0
           rw [Nat.add_zero, List.getElem?_set_self (by omega), ← hp_val_eq]; rfl
@@ -3445,8 +3445,8 @@ theorem ipv6Grammar_complete {s : String} {addr : List UInt16}
               rcases hspec with ⟨rfl, rfl, _, _, _, _, _⟩
               rw [hloop] at h
               dsimp only at h
-              have hp8 : ps.effLen = 8 := by
-                by_cases hne : ps.effLen = 8
+              have hp8 : ps.effectivePieceCount = 8 := by
+                by_cases hne : ps.effectivePieceCount = 8
                 · exact hne
                 · exfalso
                   simp [hne] at h
@@ -3460,8 +3460,8 @@ theorem ipv6Grammar_complete {s : String} {addr : List UInt16}
               rcases hspec with ⟨rfl, rfl, _, _, _, _, _⟩
               rw [hloop] at h
               dsimp only at h
-              have hp8 : pv4.effLen = 8 := by
-                by_cases hne : pv4.effLen = 8
+              have hp8 : pv4.effectivePieceCount = 8 := by
+                by_cases hne : pv4.effectivePieceCount = 8
                 · exact hne
                 · exfalso
                   simp [hne] at h
@@ -3473,7 +3473,7 @@ theorem ipv6Grammar_complete {s : String} {addr : List UInt16}
               exact ⟨d, hrender, (Option.some.inj (Bikeshed2Lean.ParseOutcome.mk.inj hs).1).symm⟩
           | compressed pre post =>
               rcases hspec with ⟨rfl, rfl, hp_le8, _, _, _, _, _, _⟩
-              have hle7 : (some pre |>.map (·.effLen) |>.getD 0) + post.effLen ≤ 7 := by
+              have hle7 : (some pre |>.map (·.effectivePieceCount) |>.getD 0) + post.effectivePieceCount ≤ 7 := by
                 simp; omega
               let d : ValidIPv6Derivation := .compressed (some pre) post hle7
               have hrender : d.render = s := String.ext (by
@@ -4174,12 +4174,12 @@ private theorem hostParser_eq_clean (input : String) (isOpaque : Bool) :
          | some asciiDomain =>
              dsimp only
              by_cases hend : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = true
-             · simp only [hend, ↓reduceIte, parseM_run_bind, parseM_run_dite,
+             · simp only [hend, ↓reduceIte, parseM_run_bind, parseM_run_ite,
                  parseM_run_recordError, parseM_run_recordErrors]
                by_cases hasc : Infra.isASCIIString input = true
-               · simp only [hasc, Bool.not_true, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+               · simp only [hasc, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
                  cases (ipv4Parser asciiDomain.val).value <;> simp [utf8DecodeWithoutBOM]
-               · simp only [hasc, Bool.not_false, ↓reduceDIte, ↓reduceIte]
+               · simp only [hasc, Bool.not_false, ↓reduceIte]
                  cases (ipv4Parser asciiDomain.val).value <;> simp [utf8DecodeWithoutBOM]
              · simp only [hend, Bool.false_eq_true, ↓reduceIte, parseM_run_pure])
 
