@@ -803,16 +803,17 @@ private theorem startsWithTwo_drop_eq (cs : List Char) (ptr : Nat) :
       | nil => rfl
       | cons b _ => rfl
 
-private theorem forEachLoop_range'_push (cs : List Char) (start len : Nat) (acc : String)
+private theorem forIn_range'_push (cs : List Char) (start len : Nat) (acc : String)
     (hle : start + len ≤ cs.length) :
-    @Bikeshed2Lean.forEachLoop Nat String String (List.range' start len)
-      (fun i result_1 => Bikeshed2Lean.LoopStep.continue_ (result_1.push cs[i]!)) acc =
-      .completed (String.ofList (acc.toList ++ (cs.drop start).take len)) := by
+    (forIn (m := Id) (List.range' start len) acc
+      (fun i result_1 => pure (ForInStep.yield (result_1.push cs[i]!)))).run =
+      String.ofList (acc.toList ++ (cs.drop start).take len) := by
   induction len generalizing start acc with
   | zero =>
-      simp [Bikeshed2Lean.forEachLoop, String.ofList_toList]
+      simp [Id.run, String.ofList_toList]
   | succ m ih =>
-      simp only [List.range'_succ, Bikeshed2Lean.forEachLoop]
+      rw [List.range'_succ, List.forIn_cons]
+      simp only [pure_bind]
       have hlt : start < cs.length := by omega
       have hget : cs[start]! = cs[start] := by
         rw [List.getElem!_eq_getElem?_getD, List.getElem?_eq_getElem hlt]; rfl
@@ -829,18 +830,18 @@ private theorem codePointSubstringToEnd_ofList (cs : List Char) (ptr : Nat) (h :
     Infra.codePointSubstring Infra.rangeExclusive
   simp only [stringCodePointLength_ofList, Bikeshed2Lean.StringLike.toChars_string,
     Bikeshed2Lean.StringLike.push_string, Bikeshed2Lean.StringLike.empty_string,
-    String.toList_ofList]
+    String.toList_ofList, Id.run_bind, Id.run_pure]
   by_cases hlt : ptr < cs.length
   · have hlt' : ptr < ptr + (cs.length - ptr) := by omega
     have hsub : ptr + (cs.length - ptr) - ptr = cs.length - ptr := by omega
     simp only [hlt', ↓reduceIte, hsub]
-    rw [forEachLoop_range'_push cs ptr (cs.length - ptr) "" (by omega)]
+    rw [forIn_range'_push cs ptr (cs.length - ptr) "" (by omega)]
     have htake : (cs.drop ptr).take (cs.length - ptr) = cs.drop ptr := by
       rw [List.take_of_length_le (by simp)]
     simp [htake]
   · have heq : ptr = cs.length := by omega
     subst heq
-    simp [Bikeshed2Lean.forEachLoop]
+    simp [Id.run]
 
 private theorem replaceAt_drive_eq (buf : List Char) (h : isWindowsDriveLetter (String.ofList buf) = true) :
     String.ofList (Bikeshed2Lean.replaceAt buf 1 ':') = normalizeWindowsDriveLetter (String.ofList buf) := by
@@ -1438,7 +1439,7 @@ private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
           close_next_enc enc0
       · have hatf : (ch == '@') = false := beq_false_of_ne hat
         (try simp_stepm)
-        simp only [hatf, Bool.false_eq_true, ↓reduceDIte]
+        simp only [hatf, Bool.false_eq_true]
         (try simp_stepm)
         by_cases hdelim : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true
         · simp only [Bool.or_assoc] at hdelim ⊢
@@ -1921,11 +1922,11 @@ private theorem stepFileHost_matches_clean (hostFn : String → Bool → ParseOu
       have _ := getElem?_some_lt' h0
       simp_stepm
       by_cases hdelim : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = true
-      · simp only [hdelim, ↓reduceDIte, ↓reduceIte]
+      · simp only [hdelim, ↓reduceIte]
         solve_filehost_flush hostFn, enc0, s
       · have hdelimf : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = false :=
           Bool.eq_false_iff.mpr hdelim
-        simp only [hdelimf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
+        simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
         close_next_enc enc0
 
 private theorem stepPathStartClean_special_other {cs : List Char} {s : URLMachineState} {ch : Char}
@@ -2066,7 +2067,7 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
           simp only [hsdf, Bool.false_eq_true, Bool.not_false, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
           by_cases hdrv : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = true
           · have hwin : isWindowsDriveLetter (String.ofList buf) = true := (Bool.and_eq_true _ _ |>.mp hdrv).2
-            simp only [pathList, hdrv, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+            simp only [pathList, hdrv, ↓reduceIte]; (try simp_stepm)
             have hrep := replaceAt_drive_eq buf hwin
             have hasc_rep : isASCIIString (normalizeWindowsDriveLetter (String.ofList buf)) = true := by
               rw [← hrep]; exact replaceAt_isASCII hbuf_asc
@@ -2077,7 +2078,7 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
             close_done
           · have hdrvf : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = false :=
               Bool.eq_false_iff.mpr hdrv
-            simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+            simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
             simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
             close_done
 
@@ -2128,7 +2129,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
             simp only [hsdf]; (try simp_stepm)
             by_cases hdrv : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = true
             · have hwin : isWindowsDriveLetter (String.ofList buf) = true := (Bool.and_eq_true _ _ |>.mp hdrv).2
-              simp only [pathList, hdrv, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrv, ↓reduceIte]; (try simp_stepm)
               have hrep := replaceAt_drive_eq buf hwin
               have hasc_rep : isASCIIString (normalizeWindowsDriveLetter (String.ofList buf)) = true := by
                 rw [← hrep]; exact replaceAt_isASCII hbuf_asc
@@ -2138,7 +2139,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               rw [hstr_eq]; close_next_enc enc0
             · have hdrvf : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = false :=
                 Bool.eq_false_iff.mpr hdrv
-              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
       · unfold basicURLParserFullWith_step_path stepPathClean
@@ -2167,7 +2168,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
             simp only [hsdf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
             by_cases hdrv : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = true
             · have hwin : isWindowsDriveLetter (String.ofList buf) = true := (Bool.and_eq_true _ _ |>.mp hdrv).2
-              simp only [pathList, hdrv, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrv, ↓reduceIte]; (try simp_stepm)
               have hrep := replaceAt_drive_eq buf hwin
               have hasc_rep : isASCIIString (normalizeWindowsDriveLetter (String.ofList buf)) = true := by
                 rw [← hrep]; exact replaceAt_isASCII hbuf_asc
@@ -2177,7 +2178,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               rw [hstr_eq]; close_next_enc enc0
             · have hdrvf : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = false :=
                 Bool.eq_false_iff.mpr hdrv
-              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
       · unfold basicURLParserFullWith_step_path stepPathClean
@@ -2206,7 +2207,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
             simp only [hsdf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
             by_cases hdrv : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = true
             · have hwin : isWindowsDriveLetter (String.ofList buf) = true := (Bool.and_eq_true _ _ |>.mp hdrv).2
-              simp only [pathList, hdrv, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrv, ↓reduceIte]; (try simp_stepm)
               have hrep := replaceAt_drive_eq buf hwin
               have hasc_rep : isASCIIString (normalizeWindowsDriveLetter (String.ofList buf)) = true := by
                 rw [← hrep]; exact replaceAt_isASCII hbuf_asc
@@ -2216,7 +2217,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               rw [hstr_eq]; close_next_enc enc0
             · have hdrvf : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = false :=
                 Bool.eq_false_iff.mpr hdrv
-              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
       · have hsp_sh : (URLRecord.shortenPath ⟨sch, us, pw, ho, po, .list ps, sq, sf⟩ hno).isSpecial = true := by
@@ -2240,7 +2241,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
             simp only [hsdf]; (try simp_stepm)
             by_cases hdrv : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = true
             · have hwin : isWindowsDriveLetter (String.ofList buf) = true := (Bool.and_eq_true _ _ |>.mp hdrv).2
-              simp only [pathList, hdrv, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrv, ↓reduceIte]; (try simp_stepm)
               have hrep := replaceAt_drive_eq buf hwin
               have hasc_rep : isASCIIString (normalizeWindowsDriveLetter (String.ofList buf)) = true := by
                 rw [← hrep]; exact replaceAt_isASCII hbuf_asc
@@ -2250,7 +2251,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               rw [hstr_eq]; close_next_enc enc0
             · have hdrvf : ((sch.val == "file") && ps.isEmpty && isWindowsDriveLetter (String.ofList buf)) = false :=
                 Bool.eq_false_iff.mpr hdrv
-              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
+              simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
 

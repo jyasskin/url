@@ -314,26 +314,24 @@ private theorem string_append_percentEncodeByte (s : String) (b : UInt8) (cs : L
   apply String.ext
   simp [percentEncodeByte, percentEncodeByteList, List.append_assoc]
 
-private theorem forEachLoop_percentEncode_bytes (spaceAsPlus : Bool) (set : PercentEncodeSet)
+private theorem forIn_percentEncode_bytes_val (spaceAsPlus : Bool) (set : PercentEncodeSet)
     (bs : List UInt8) (acc : Infra.ASCIIString)
-    (f : UInt8 → Infra.ASCIIString → Bikeshed2Lean.LoopStep Infra.ASCIIString Infra.ASCIIString)
-    (hf : ∀ b o, ∃ o', f b o = .continue_ o' ∧
+    (f : UInt8 → Infra.ASCIIString → Id (ForInStep Infra.ASCIIString))
+    (hf : ∀ b o, ∃ o', f b o = pure (ForInStep.yield o') ∧
       o'.val =
         if spaceAsPlus && b == 0x20 then o.val.push '+'
         else if !(set.contains (Char.ofNat b.toNat)) then o.val.push (Char.ofNat b.toNat)
         else o.val ++ (percentEncodeByte b).val) :
-    ∃ out, @Bikeshed2Lean.forEachLoop UInt8 Infra.ASCIIString Infra.ASCIIString bs f acc = .completed out ∧
-      out.val = acc.val ++ String.ofList (bs.flatMap fun b =>
-        if spaceAsPlus && b == 0x20 then ['+'] else utf8PercentEncodeByte set.contains b) := by
+    (forIn (m := Id) bs acc f).run.val = acc.val ++ String.ofList (bs.flatMap fun b =>
+      if spaceAsPlus && b == 0x20 then ['+'] else utf8PercentEncodeByte set.contains b) := by
   induction bs generalizing acc with
-  | nil => exact ⟨acc, rfl, by simp⟩
+  | nil => simp [Id.run]
   | cons b rest ih =>
-      unfold Bikeshed2Lean.forEachLoop
+      rw [List.forIn_cons]
       rcases hf b acc with ⟨o', hfo, hval⟩
       rw [hfo]
-      rcases ih o' with ⟨out, hout, hout_val⟩
-      refine ⟨out, hout, ?_⟩
-      rw [hout_val, hval]
+      simp only [pure_bind]
+      rw [ih o', hval]
       by_cases hsp : (spaceAsPlus && b == 0x20) = true
       · simp only [hsp, ↓reduceIte, List.flatMap_cons, List.singleton_append, string_push_append_ofList]
       · have hspf : (spaceAsPlus && b == 0x20) = false := Bool.eq_false_iff.mpr hsp
@@ -352,45 +350,19 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
   unfold percentEncodeAfterEncoding percentEncodeAfterEncodingUTF8 utf8EncodeString
   dsimp only
   rw [percentEncodeAfterEncoding.loop]
-  simp only [Option.isSome_some, ↓reduceIte, Encoding.getEncoder_utf8_run,
-    Encoding.utf8Encode_eq_utf8EncodeList, List.nil_append,
-    Infra.SeqLike.toList_byteSequence,
-    Infra.SeqLike.ofList_byteSequence, Infra.ByteSequence.toList_ofList]
-  have hstep : ∀ b (o : Infra.ASCIIString), ∃ o' : Infra.ASCIIString,
-      (if (Bikeshed2Lean.isIdentical (if (Bikeshed2Lean.isIdentical set PercentEncodeSet.formUrlencoded) = true then true else false) true && Bikeshed2Lean.isIdentical b 32) = true then
-        Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
-          { val := o.val.push '+', valid := by
-              have _hv := o.valid
-              simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
-                List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at _hv ⊢
-              refine ⟨_hv, ?_⟩; decide }
-      else
-        if _h_if_9 : (!set.contains (Char.ofNat (Infra.byteValue b))) = true then
-          Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
-            { val := o.val.push (Char.ofNat (Infra.byteValue b)), valid := by
-                have _hv := o.valid
-                simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
-                  List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true] at _hv ⊢
-                refine ⟨_hv, ?_⟩
-                exact Decidable.byContradiction fun _h_nc => by
-                  have hinc : set.contains (Char.ofNat (Infra.byteValue b)) = true := by
-                    cases set <;> simp [PercentEncodeSet.contains, Infra.isASCIICodePoint, inC0EncodeSet,
-                      inFragmentEncodeSet, inQueryEncodeSet, inSpecialQueryEncodeSet, inPathEncodeSet,
-                      inUserinfoEncodeSet, inComponentEncodeSet, inFormUrlencodedEncodeSet, Infra.isC0Control,
-                      Bikeshed2Lean.CharLike.toNat_char] at _h_nc ⊢ <;> omega
-                  simp_all }
-        else
-          Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
-            { val := o.val ++ (percentEncodeByte b).val, valid := by
-                have _h1 := o.valid; have _h2 := (percentEncodeByte b).valid
-                simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append,
-                  List.all_append, Bool.and_eq_true] at _h1 _h2 ⊢
-                exact ⟨_h1, _h2⟩ }) = Bikeshed2Lean.LoopStep.continue_ o' ∧
-      o'.val =
-        if (if set == .formUrlencoded then true else false) && b == 0x20 then o.val.push '+'
-        else if !(set.contains (Char.ofNat b.toNat)) then o.val.push (Char.ofNat b.toNat)
-        else o.val ++ (percentEncodeByte b).val := by
-    intro b o
+  simp only [Option.isSome_some, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+    Encoding.getEncoder_utf8_run, Encoding.utf8Encode_eq_utf8EncodeList, List.nil_append,
+    Infra.SeqLike.toList_byteSequence, Infra.SeqLike.ofList_byteSequence,
+    Infra.ByteSequence.toList_ofList, Id.run_bind, Id.run_pure]
+  rw [percentEncodeAfterEncoding.loop]
+  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Id.run_pure]
+  rw [forIn_percentEncode_bytes_val (if set == .formUrlencoded then true else false) set]
+  · simp only [String.empty_append]
+    congr 1
+    apply congrArg (List.flatMap · (utf8EncodeList input.toList))
+    funext b
+    by_cases hf : set = .formUrlencoded <;> simp [hf]
+  · intro b o
     by_cases hsp : ((if set == .formUrlencoded then true else false) && b == 0x20) = true
     · have hsp1 : (Bikeshed2Lean.isIdentical (if Bikeshed2Lean.isIdentical set .formUrlencoded then true else false) true && Bikeshed2Lean.isIdentical b 0x20) = true := by
         simpa using hsp
@@ -407,19 +379,6 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
       · have hcf : (!(set.contains (Char.ofNat b.toNat))) = false := Bool.eq_false_iff.mpr hc
         simp only [hcf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
         exact ⟨_, rfl, rfl⟩
-  rcases forEachLoop_percentEncode_bytes (if set == .formUrlencoded then true else false) set
-    (utf8EncodeList input.toList) ⟨"", by decide⟩ _ hstep with ⟨out, hfor, hout_val⟩
-  rw [hfor]
-  dsimp only
-  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
-  rw [percentEncodeAfterEncoding.loop]
-  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
-  rw [hout_val]
-  simp only [String.empty_append]
-  congr 1
-  apply congrArg (List.flatMap · (utf8EncodeList input.toList))
-  funext b
-  by_cases hf : set = .formUrlencoded <;> simp [hf]
 
 theorem percentEncodeAfterEncoding_returns_ascii (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
     (h_assert : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨
@@ -1785,7 +1744,7 @@ theorem validDomainString_iff (s : String) :
     ValidDomainString s ↔ ∃ d : ValidDomainDerivation, d.raw = s := by
   unfold ValidDomainString isValidDomain domainParser Bikeshed2Lean.runParseM
   simp only [Infra.isScalarValueString_ofString, Infra.toString_ofString,
-    Bikeshed2Lean.isIdentical, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    Bikeshed2Lean.isIdentical, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Id.run]
   constructor
   · intro h
     cases hto : domainParserToASCII s true with

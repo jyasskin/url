@@ -217,7 +217,7 @@ private theorem parseIPv4Number_cons_ne_zero {c c2 : Char} (rest2 : List Char) (
     have h3 : (some c == some '0') = false := by
       apply Bool.eq_false_iff.mpr; intro h; exact hnz (Option.some.inj (eq_of_beq h))
     simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str, Bool.false_eq_true,
-      ↓reduceDIte, ↓reduceIte,
+      ↓reduceIte, Id.run,
       String.toList_ofList, List.take_succ_cons, List.take_zero, List.getElem?_cons_zero,
       h1, h2, h3, Bool.or_self, Bool.and_false, isRadixDigit_10_eq_isASCIIDigit,
       list_any_not_eq]
@@ -243,7 +243,7 @@ private theorem parseIPv4Number_singleton (c : Char) :
       have := congrArg String.toList (eq_of_beq h)
       simp at this
     simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str, Bool.false_eq_true,
-      ↓reduceDIte, ↓reduceIte,
+      ↓reduceIte, Id.run,
       String.toList_singleton, List.length_singleton, show ¬(1 ≥ 2) by omega, decide_false,
       Bool.false_and, isRadixDigit_10_eq_isASCIIDigit, List.any_cons, List.any_nil, Bool.or_false]
     by_cases hc : isASCIIDigit c = true
@@ -287,7 +287,7 @@ theorem validPart_of_parseIPv4Number_no_err {cs : List Char} {n : Nat}
   cases hcs : cs with
   | nil =>
       rw [hcs] at hparse
-      simp [parseIPv4NumberStr, parseIPv4Number] at hparse
+      simp [parseIPv4NumberStr, parseIPv4Number, Id.run] at hparse
   | cons c rest =>
       rw [hcs] at hparse
       cases hrest : rest with
@@ -322,8 +322,7 @@ theorem validPart_of_parseIPv4Number_no_err {cs : List Char} {n : Nat}
                 have := congrArg String.toList (eq_of_beq h)
                 simp at this
               simp only [Infra.ASCIIString.toList, Bikeshed2Lean.isIdentical, hne_str,
-                Bool.false_eq_true, ↓reduceDIte,
-                ↓reduceIte, String.toList_ofList, List.length_cons,
+                Bool.false_eq_true, ↓reduceIte, Id.run, String.toList_ofList, List.length_cons,
                 show rest2.length + 1 + 1 ≥ 2 by omega, decide_true, Bool.true_and,
                 List.getElem?_cons_zero, beq_self_eq_true] at hparse
               by_cases hx : (String.ofList (('0' :: c2 :: rest2).take 2) == "0X" ||
@@ -459,7 +458,7 @@ theorem _root_.URL.ValidIPv4Derivation.endsInNumber_true (d : ValidIPv4Derivatio
         simpa [Infra.ASCIIString.toList, ha4] using hdig4
       have hlast : [a1, a2, a3, a4].getLast! = a4 := rfl
       simp only [hlast, Bikeshed2Lean.isIdentical, hne4b, Bool.not_false, Bool.false_eq_true,
-        ↓reduceIte, hdig4', Bool.and_self]
+        ↓reduceIte, hdig4', Bool.and_self, Id.run_pure]
 
 theorem _root_.URL.ValidIPv4Derivation.render_injective {d₁ d₂ : ValidIPv4Derivation}
     (h : d₁.render = d₂.render) : d₁ = d₂ := by
