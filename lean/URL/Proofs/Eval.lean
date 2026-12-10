@@ -167,9 +167,9 @@ theorem utf8PercentEncodeString_ne_empty_of_toList_ne_nil {s : String} (hne : s.
   simp only [utf8PercentEncodeString, String.toList_ofList] at hl
   exact utf8PercentEncodeList_ne_nil hne hl
 
-theorem _root_.URL.ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIIString s.lower = true := by
+theorem _root_.URL.ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIIString s.lowercase = true := by
   have hv := s.valid
-  unfold ValidURLScheme.lower Infra.asciiLowercase
+  unfold ValidURLScheme.lowercase Infra.asciiLowercase
   simp only [isASCIIString, Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string,
     Bikeshed2Lean.StringLike.ofChars_string, String.toList_ofList, List.all_map,
     List.all_eq_true, Function.comp_apply]
@@ -184,7 +184,7 @@ theorem _root_.URL.ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIISt
       rcases hc with rfl | hmem
       · exact Infra.isASCIICodePoint_of_isASCIIAlpha c hv.1
       · have hsc := hv.2 c hmem
-        simp only [isSchemeContChar, Bool.or_eq_true, beq_iff_eq] at hsc
+        simp only [isURLSchemeContinuationChar, Bool.or_eq_true, beq_iff_eq] at hsc
         rcases hsc with ((hal | rfl) | rfl) | rfl
         · exact Infra.isASCIICodePoint_of_isASCIIAlphanumeric c hal
         · decide
@@ -192,28 +192,28 @@ theorem _root_.URL.ValidURLScheme.lower_isASCII (s : ValidURLScheme) : isASCIISt
         · decide
 
 def _root_.URL.ValidURLScheme.lowerASCII (s : ValidURLScheme) : Infra.ASCIIString :=
-  ⟨s.lower, s.lower_isASCII⟩
+  ⟨s.lowercase, s.lower_isASCII⟩
 
 @[simp] theorem _root_.URL.ValidURLScheme.lowerASCII_val (s : ValidURLScheme) :
-    s.lowerASCII.val = s.lower := rfl
+    s.lowerASCII.val = s.lowercase := rfl
 
 /-! ## Host Grammar Evaluation (`#host-writing`) -/
 
 def _root_.URL.ValidIPv4Derivation.eval (d : ValidIPv4Derivation) : UInt32 :=
-  UInt32.ofNat (d.p1.val * 16777216 + d.p2.val * 65536 + d.p3.val * 256 + d.p4.val)
+  UInt32.ofNat (d.firstPart.val * 16777216 + d.secondPart.val * 65536 + d.thirdPart.val * 256 + d.fourthPart.val)
 
 def _root_.URL.ValidIPv4Derivation.highPiece (d : ValidIPv4Derivation) : UInt16 :=
-  UInt16.ofNat (d.p1.val * 256 + d.p2.val)
+  UInt16.ofNat (d.firstPart.val * 256 + d.secondPart.val)
 
 def _root_.URL.ValidIPv4Derivation.lowPiece (d : ValidIPv4Derivation) : UInt16 :=
-  UInt16.ofNat (d.p3.val * 256 + d.p4.val)
+  UInt16.ofNat (d.thirdPart.val * 256 + d.fourthPart.val)
 
 def _root_.URL.ValidIPv6PiecesAndIPv4Derivation.vals : ValidIPv6PiecesAndIPv4Derivation → List UInt16
-  | .piecesAndIPv4 pre v4 => pre.vals ++ [v4.highPiece, v4.lowPiece]
+  | .piecesFollowedByIPv4 pre v4 => pre.vals ++ [v4.highPiece, v4.lowPiece]
   | .ipv4Only v4 => [v4.highPiece, v4.lowPiece]
 
-def _root_.URL.IPv6CompressedTail.vals : IPv6CompressedTail → List UInt16
-  | .none => []
+def _root_.URL.IPv6CompressedSuffix.vals : IPv6CompressedSuffix → List UInt16
+  | .empty => []
   | .pieces ps => ps.vals
   | .piecesAndIPv4 pv4 => pv4.vals
 
@@ -222,11 +222,11 @@ def _root_.URL.ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
   | .fullPiecesAndIPv4 pv4 _ => pv4.vals
   | .compressed pre post _ =>
       let preVals := pre.map (·.vals) |>.getD []
-      let preLen := pre.map (·.effectivePieceCount) |>.getD 0
-      preVals ++ List.replicate (8 - preLen - post.effectivePieceCount) 0 ++ post.vals
+      let preLen := pre.map (·.effectivePieceLength) |>.getD 0
+      preVals ++ List.replicate (8 - preLen - post.effectivePieceLength) 0 ++ post.vals
 
 def evalHostGrammar : ValidHostDerivation → Host
-  | .domain d => .domain d.ascii
+  | .domain d => .domain d.asciiDomain
   | .ipv4 v4 => .ipv4 v4.eval
   | .ipv6 v6 => .ipv6 v6.eval
 
@@ -277,15 +277,15 @@ def applyPathSegment (url : URLRecord) (buf : List Char) (c : Option Char) :
   let isSlashOrBackslash := c == some '/' || isBackslash
   let segStr := String.ofList buf
   let url1 :=
-    if isDoubleDotSegmentStr segStr then
+    if isDoubleDotSegmentString segStr then
       let shortened := shortenPathModel url
       if !isSlashOrBackslash then
         { shortened with path := appendPathSegment shortened.path Infra.ASCIIString.empty }
       else
         shortened
-    else if isSingleDotSegmentStr segStr && !isSlashOrBackslash then
+    else if isSingleDotSegmentString segStr && !isSlashOrBackslash then
       { url with path := appendPathSegment url.path Infra.ASCIIString.empty }
-    else if !isSingleDotSegmentStr segStr then
+    else if !isSingleDotSegmentString segStr then
       let normalized :=
         if url.scheme.val == "file" && (pathList url).isEmpty && isWindowsDriveLetter segStr then
           normalizeWindowsDriveLetter segStr
@@ -358,21 +358,21 @@ def evalSegmentsAux (url : URLRecord) : List ValidURLPathSegment → URLRecord
 
 def evalSchemeRelativeSpecial (scheme : Infra.ASCIIString)
     (d : ValidSchemeRelativeSpecial) : URLRecord :=
-  let port := d.port?.bind (·.eval scheme)
+  let port := d.port.bind (·.eval scheme)
   let baseUrl : URLRecord := { scheme := scheme, host := some (evalHostGrammar d.host), port := port }
-  match d.path? with
+  match d.path with
   | none => (applyPathSegment baseUrl [] none).1
-  | some p => evalSegmentsAux baseUrl p.segs
+  | some p => evalSegmentsAux baseUrl p.segments
 
 def evalSchemeRelative (scheme : Infra.ASCIIString) (d : ValidSchemeRelative) : URLRecord :=
   let (h, port) :=
-    match d.auth with
+    match d.hostAndPort with
     | .empty => (Host.empty, none)
-    | .hostPort oh p? => (evalOpaqueHostGrammar oh, p?.bind (·.eval scheme))
+    | .hostAndPort oh p? => (evalOpaqueHostGrammar oh, p?.bind (·.eval scheme))
   let baseUrl : URLRecord := { scheme := scheme, host := some h, port := port }
-  match d.path? with
+  match d.path with
   | none => baseUrl
-  | some p => evalSegmentsAux baseUrl p.segs
+  | some p => evalSegmentsAux baseUrl p.segments
 
 def evalSchemeRelativeFile (d : ValidSchemeRelativeFile) : URLRecord :=
   match d.body with
@@ -387,10 +387,10 @@ def evalSchemeRelativeFile (d : ValidSchemeRelativeFile) : URLRecord :=
       let u1 : URLRecord := { scheme := asciiFile, host := some h' }
       match p? with
       | none => (applyPathSegment u1 [] none).1
-      | some p => evalSegmentsAux u1 p.segs
+      | some p => evalSegmentsAux u1 p.segments
   | .pathOnly p =>
       let u1 : URLRecord := { scheme := asciiFile, host := some .empty }
-      evalSegmentsAux u1 p.segs
+      evalSegmentsAux u1 p.segments
 
 def attachQueryFragment (enc : QueryEncoder) (u : URLRecord)
     (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) : URLRecord :=
@@ -417,7 +417,7 @@ def evalAbsoluteURL (enc : QueryEncoder) (hasFrag : Bool := false) :
       let baseUrl :=
         match body with
         | .schemeRelative sr => evalSchemeRelative s.lowerASCII sr
-        | .pathAbsoluteNonAuth pa => evalSegmentsAux { scheme := s.lowerASCII } pa.path.segs
+        | .pathAbsoluteNonAuthority pa => evalSegmentsAux { scheme := s.lowerASCII } pa.path.segments
         | .opaquePath op =>
             let bodyEnc := encodeOpaquePathChars (q?.isSome || hasFrag) op.render.toList
             { scheme := s.lowerASCII,
@@ -425,7 +425,7 @@ def evalAbsoluteURL (enc : QueryEncoder) (hasFrag : Bool := false) :
       attachQueryFragment enc baseUrl q? none
 
 def evalPathRelative (b : URLRecord) (pr : ValidPathRelativeSchemeLess) (hasQuery : Bool) : URLRecord :=
-  match pr.path.segs, hasQuery with
+  match pr.path.segments, hasQuery with
   | [s0], false =>
       if s0.units.isEmpty then
         { scheme := b.scheme, username := b.username, password := b.password,
@@ -459,7 +459,7 @@ def evalPathAbsoluteNonAuth (b : URLRecord) (pa : ValidPathAbsoluteNonAuthority)
   if b.scheme.val == "file" then
     let uBase : URLRecord := { scheme := asciiFile, host := b.host }
     let u1 :=
-      if !(startsWithWindowsDriveLetterList (List.intercalate ['/'] (pa.path.segs.map (·.renderList)))) then
+      if !(startsWithWindowsDriveLetterList (List.intercalate ['/'] (pa.path.segments.map (·.renderList)))) then
         match b.path with
         | .list (p0 :: _) =>
             if isNormalizedWindowsDriveLetter p0.val then
@@ -467,21 +467,21 @@ def evalPathAbsoluteNonAuth (b : URLRecord) (pa : ValidPathAbsoluteNonAuthority)
             else uBase
         | _ => uBase
       else uBase
-    evalSegmentsAux u1 pa.path.segs
+    evalSegmentsAux u1 pa.path.segments
   else
     let u1 : URLRecord :=
       { scheme := b.scheme, username := b.username, password := b.password, host := b.host, port := b.port }
-    evalSegmentsAux u1 pa.path.segs
+    evalSegmentsAux u1 pa.path.segments
 
 def evalURLGrammar {base : Option URLRecord}
     (d : ValidURLDerivation base) (enc : QueryEncoder) : URLRecord :=
   match d with
   | .absolute abs f? => attachQueryFragment enc (evalAbsoluteURL enc f?.isSome abs) none f?
-  | .relative (.opaqueBaseFrag b _ _ frag) =>
+  | .relative (.opaqueBaseFragment b _ _ frag) =>
       { scheme := b.scheme, path := b.path, query := b.query,
         fragment := some ⟨utf8PercentEncodeString frag.render inFragmentEncodeSet,
                           utf8PercentEncodeString_fragment_isASCII frag.render⟩ }
-  | .relative (.nonOpaque hbase body q? f?) =>
+  | .relative (.nonOpaqueBase hbase body q? f?) =>
       match base with
       | none => False.elim (by cases hbase.1)
       | some b =>
@@ -490,7 +490,7 @@ def evalURLGrammar {base : Option URLRecord}
             | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
             | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
             | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-            | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+            | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
             | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome
           attachQueryFragment enc uRel q? f?
 

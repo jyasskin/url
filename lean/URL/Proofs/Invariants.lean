@@ -721,8 +721,8 @@ private theorem isASCIIAlpha_asciiLowerChar {c : Char} (h : isASCIIAlpha c = tru
     right; omega
   · exact h
 
-private theorem isSchemeContChar_asciiLowerChar {c : Char} (h : isSchemeContChar c = true) :
-    isSchemeContChar (asciiLowerChar c) = true := by
+private theorem isURLSchemeContinuationChar_asciiLowerChar {c : Char} (h : isURLSchemeContinuationChar c = true) :
+    isURLSchemeContinuationChar (asciiLowerChar c) = true := by
   unfold asciiLowerChar Infra.asciiLowerChar
   split
   · next hu =>
@@ -732,7 +732,7 @@ private theorem isSchemeContChar_asciiLowerChar {c : Char} (h : isSchemeContChar
       simp only [Infra.isASCIILowerAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq]
       rw [char_ofNat_toNat_lt (Or.inl hlt)]
       omega
-    simp [isSchemeContChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha, hlow]
+    simp [isURLSchemeContinuationChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha, hlow]
   · exact h
 
 private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : String}
@@ -744,7 +744,7 @@ private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : 
       simp only [scanSchemePrefixList] at h
       split at h
       · next ha =>
-        cases hsp : splitFirstChar (fun c => !isSchemeContChar c) rest with
+        cases hsp : splitFirstChar (fun c => !isURLSchemeContinuationChar c) rest with
         | mk tail tail? =>
             simp only [hsp] at h
             cases tail? with
@@ -755,7 +755,7 @@ private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : 
                 · subst hcol
                   simp only [Option.some.injEq, Prod.mk.injEq] at h
                   rcases h with ⟨rfl, _⟩
-                  have htail := (splitFirstChar_eq_some_iff (fun c => !isSchemeContChar c) rest
+                  have htail := (splitFirstChar_eq_some_iff (fun c => !isURLSchemeContinuationChar c) rest
                     tail ':' rest').mp hsp |>.2.1
                   constructor
                   · simp only [isURLSchemeString, String.toList_ofList, List.map_cons]
@@ -764,10 +764,10 @@ private theorem scanSchemePrefixList_scheme_valid {cs : List Char} {schemeStr : 
                     intro x hx
                     rw [List.mem_map] at hx
                     rcases hx with ⟨y, hy, rfl⟩
-                    have hyc : isSchemeContChar y = true := by
+                    have hyc : isURLSchemeContinuationChar y = true := by
                       have := htail y hy
-                      cases hs : isSchemeContChar y <;> simp_all
-                    exact isSchemeContChar_asciiLowerChar hyc
+                      cases hs : isURLSchemeContinuationChar y <;> simp_all
+                    exact isURLSchemeContinuationChar_asciiLowerChar hyc
                   · simp only [asciiLowercase, Infra.asciiLowercase,
                       Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string,
                       String.toList_ofList, List.map_map]
@@ -789,7 +789,7 @@ private theorem isURLSchemeString_isASCII {s : String} (h : isURLSchemeString s 
         hs, List.all_cons, Bool.and_eq_true, List.all_eq_true]
       refine ⟨Infra.isASCIICodePoint_of_isASCIIAlpha c0 h.1, fun c hc => ?_⟩
       have hsc := h.2 c hc
-      simp only [isSchemeContChar, Bool.or_eq_true, beq_iff_eq] at hsc
+      simp only [isURLSchemeContinuationChar, Bool.or_eq_true, beq_iff_eq] at hsc
       rcases hsc with (((ha | rfl) | rfl) | rfl)
       · exact Infra.isASCIICodePoint_of_isASCIIAlphanumeric c ha
       · decide

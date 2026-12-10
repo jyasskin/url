@@ -341,7 +341,7 @@ theorem urlUnit_pct_not_urlCodePoint : isURLCodePoint '%' = false := by
 
 theorem parseURLUnitsList_render {excluded : Char → Bool} {cs : List Char} {us : List URLUnit}
     (h : parseURLUnitsList excluded cs = some us) :
-    (∀ u ∈ us, u.valid excluded = true) ∧ renderURLUnitsList us = cs := by
+    (∀ u ∈ us, u.isValid excluded = true) ∧ renderURLUnitsList us = cs := by
   cases cs with
   | nil =>
       simp only [parseURLUnitsList, Option.some.injEq] at h
@@ -369,7 +369,7 @@ theorem parseURLUnitsList_render {excluded : Char → Bool} {cs : List Char} {us
                       · intro u hu
                         simp only [List.mem_cons] at hu
                         rcases hu with rfl | hu
-                        · simpa [URLUnit.valid] using hok
+                        · simpa [URLUnit.isValid] using hok
                         · exact ih.1 u hu
                       · have htail := ih.2
                         unfold renderURLUnitsList at htail
@@ -394,7 +394,7 @@ theorem parseURLUnitsList_render {excluded : Char → Bool} {cs : List Char} {us
               · intro u hu
                 simp only [List.mem_cons] at hu
                 rcases hu with rfl | hu
-                · simpa [URLUnit.valid] using hok
+                · simpa [URLUnit.isValid] using hok
                 · exact ih.1 u hu
               · have htail := ih.2
                 unfold renderURLUnitsList at htail
@@ -405,13 +405,13 @@ theorem parseURLUnitsList_render {excluded : Char → Bool} {cs : List Char} {us
 theorem parseURLUnitsList_pct (excluded : Char → Bool) (h1 h2 : Char) (tail : List Char) :
     parseURLUnitsList excluded ('%' :: h1 :: h2 :: tail) =
       if isASCIIHexDigit h1 && isASCIIHexDigit h2 && !excluded '%' && !excluded h1 && !excluded h2 then
-        (parseURLUnitsList excluded tail).map (.pct h1 h2 :: ·)
+        (parseURLUnitsList excluded tail).map (.percentEncodedByte h1 h2 :: ·)
       else none := rfl
 
 theorem parseURLUnitsList_cp (excluded : Char → Bool) {c : Char} (hne : c ≠ '%') (rest : List Char) :
     parseURLUnitsList excluded (c :: rest) =
       if isURLCodePoint c && !excluded c then
-        (parseURLUnitsList excluded rest).map (.cp c :: ·)
+        (parseURLUnitsList excluded rest).map (.codePoint c :: ·)
       else none := by
   have hbeq : (c == '%') = false := by
     cases hb : c == '%'
@@ -421,7 +421,7 @@ theorem parseURLUnitsList_cp (excluded : Char → Bool) {c : Char} (hne : c ≠ 
   simp only [hbeq, Bool.false_eq_true, ↓reduceIte]
 
 theorem parseURLUnitsList_of_valid {excluded : Char → Bool} {us : List URLUnit}
-    (hvalid : ∀ u ∈ us, u.valid excluded = true) :
+    (hvalid : ∀ u ∈ us, u.isValid excluded = true) :
     parseURLUnitsList excluded (renderURLUnitsList us) = some us := by
   induction us with
   | nil => rfl
@@ -429,21 +429,21 @@ theorem parseURLUnitsList_of_valid {excluded : Char → Bool} {us : List URLUnit
       have hu := hvalid u (by simp)
       have hus := ih (fun x hx => hvalid x (by simp [hx]))
       cases u with
-      | cp c =>
-          simp only [URLUnit.valid, Bool.and_eq_true] at hu
+      | codePoint c =>
+          simp only [URLUnit.isValid, Bool.and_eq_true] at hu
           have hne : c ≠ '%' := fun heq => by subst heq; simp [urlUnit_pct_not_urlCodePoint] at hu
           simp only [renderURLUnitsList, List.flatMap_cons, URLUnit.renderList, List.singleton_append]
           rw [parseURLUnitsList_cp excluded hne]
           simp [hu.1, hu.2, show List.flatMap URLUnit.renderList us = renderURLUnitsList us from rfl, hus]
-      | pct h1 h2 =>
-          simp only [URLUnit.valid] at hu
+      | percentEncodedByte h1 h2 =>
+          simp only [URLUnit.isValid] at hu
           simp only [renderURLUnitsList, List.flatMap_cons, URLUnit.renderList, List.cons_append, List.nil_append]
           rw [parseURLUnitsList_pct]
           simp [hu, show List.flatMap URLUnit.renderList us = renderURLUnitsList us from rfl, hus]
 
 theorem urlUnits_render_injective {excluded : Char → Bool} {us₁ us₂ : List URLUnit}
-    (h₁ : ∀ u ∈ us₁, u.valid excluded = true)
-    (h₂ : ∀ u ∈ us₂, u.valid excluded = true)
+    (h₁ : ∀ u ∈ us₁, u.isValid excluded = true)
+    (h₂ : ∀ u ∈ us₂, u.isValid excluded = true)
     (hEq : renderURLUnitsList us₁ = renderURLUnitsList us₂) :
     us₁ = us₂ := by
   have hp₁ := parseURLUnitsList_of_valid h₁
@@ -453,7 +453,7 @@ theorem urlUnits_render_injective {excluded : Char → Bool} {us₁ us₂ : List
 
 theorem parseURLUnitsList_eq_some_iff {excluded : Char → Bool} {cs : List Char} {us : List URLUnit} :
     parseURLUnitsList excluded cs = some us ↔
-      (∀ u ∈ us, u.valid excluded = true) ∧ renderURLUnitsList us = cs :=
+      (∀ u ∈ us, u.isValid excluded = true) ∧ renderURLUnitsList us = cs :=
   ⟨parseURLUnitsList_render, fun ⟨hv, hr⟩ => by rw [← hr]; exact parseURLUnitsList_of_valid hv⟩
 
 /-! ## Percent-Encoding Algebraic Lemmas & Non-ASCII Encode Sets -/

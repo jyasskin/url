@@ -46,7 +46,7 @@ such input has a unique derivation).
 
 Compiled from `url.bs`:L1283 (`#theorem-host-parser-grammar-equivalence`).
 -/
-public theorem validHostString_has_unique_derivation (input : String) (isValid : ValidHostString input) : ∃ derivation : ValidHostDerivation, renderHost derivation = input ∧ ∀ otherDerivation : ValidHostDerivation, renderHost otherDerivation = input → otherDerivation = derivation := by
+public theorem validHostString_has_unique_derivation (input : String) (isValid : ValidHostString input) : ∃ derivation : ValidHostDerivation, derivation.render = input ∧ ∀ otherDerivation : ValidHostDerivation, otherDerivation.render = input → otherDerivation = derivation := by
   sorry
 
 /--
@@ -70,7 +70,7 @@ such input has a unique derivation).
 
 Compiled from `url.bs`:L1285 (`#theorem-host-parser-grammar-equivalence`).
 -/
-public theorem validOpaqueHostString_has_unique_derivation (input : String) (isValid : ValidOpaqueHostString input) : ∃ derivation : ValidOpaqueHostDerivation, renderOpaqueHost derivation = input ∧ ∀ otherDerivation : ValidOpaqueHostDerivation, renderOpaqueHost otherDerivation = input → otherDerivation = derivation := by
+public theorem validOpaqueHostString_has_unique_derivation (input : String) (isValid : ValidOpaqueHostString input) : ∃ derivation : ValidOpaqueHostDerivation, derivation.render = input ∧ ∀ otherDerivation : ValidOpaqueHostDerivation, otherDerivation.render = input → otherDerivation = derivation := by
   sorry
 
 /--
@@ -187,7 +187,7 @@ URL, and every such zero-error parse determines a unique grammar derivation.
 
 Compiled from `url.bs`:L3448 (`#theorem-basic-url-parser-grammar-equivalence`).
 -/
-public theorem basicURLParserFullWith_has_unique_derivation (invariants : basicURLParserFullWith_Invariants @hostParser) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) {url : URLRecord} (baseValid : Option.elim base True URLRecord.Invariant) (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith @hostParser invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) : ∃ derivation : ValidURLDerivation base, renderURLGrammar derivation = input ∧ ∀ otherDerivation : ValidURLDerivation base, renderURLGrammar otherDerivation = input → otherDerivation = derivation := by
+public theorem basicURLParserFullWith_has_unique_derivation (invariants : basicURLParserFullWith_Invariants @hostParser) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) {url : URLRecord} (baseValid : Option.elim base True URLRecord.Invariant) (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith @hostParser invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) : ∃ derivation : ValidURLDerivation base, derivation.render = input ∧ ∀ otherDerivation : ValidURLDerivation base, otherDerivation.render = input → otherDerivation = derivation := by
   sorry
 
 /--

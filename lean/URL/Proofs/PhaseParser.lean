@@ -2379,7 +2379,7 @@ private theorem loop_scheme (hostFn : String → Bool → ParseOutcome Host)
     (hurl : s.url = {}) (hbr : s.insideBrackets = false) (hat : s.atSignSeen = false)
     (hpwd : s.passwordTokenSeen = false) :
     basicURLParserLoop hostFn enc cs base s hptr =
-      match splitFirstChar (fun c => !isSchemeContChar c) (cs.drop s.ptr) with
+      match splitFirstChar (fun c => !isURLSchemeContinuationChar c) (cs.drop s.ptr) with
       | (tail, some (':', afterColon)) =>
           let schemeStr := String.ofList (s.buffer ++ tail.map asciiLowerChar)
           phaseAfterScheme hostFn enc base s.errors schemeStr afterColon
@@ -2397,7 +2397,7 @@ private theorem loop_scheme (hostFn : String → Bool → ParseOutcome Host)
   | some ch =>
       have hlt : s.ptr < cs.length := (List.getElem?_eq_some_iff.mp h0).1
       have hdrop := drop_succ_eq h0
-      by_cases hcont : isSchemeContChar ch
+      by_cases hcont : isURLSchemeContinuationChar ch
       · have hcont_step : (isASCIIAlnum ch || ch == '+' || ch == '-' || ch == '.') = true := hcont
         let s' : URLMachineState := { s with buffer := s.buffer ++ [asciiLowerChar ch], ptr := s.ptr + 1 }
         have hsptr : s'.ptr = s.ptr + 1 := rfl
@@ -2407,20 +2407,20 @@ private theorem loop_scheme (hostFn : String → Bool → ParseOutcome Host)
         have ih := loop_scheme hostFn enc cs base s' (by omega) hst hurl hbr hat hpwd
         rw [ih, hdrop]
         simp only [splitFirstChar, Bikeshed2Lean.splitFirst, hcont, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-        cases Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (cs.drop (s.ptr + 1)) with
+        cases Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) (cs.drop (s.ptr + 1)) with
         | mk tail tail? =>
             cases tail? with
             | none => rfl
             | some p =>
                 rcases p with ⟨d, rest⟩
                 by_cases hcol : d = ':' <;> simp [hcol, s', List.append_assoc]
-      · have hnc : isSchemeContChar ch = false := Bool.eq_false_iff.mpr hcont
+      · have hnc : isURLSchemeContinuationChar ch = false := Bool.eq_false_iff.mpr hcont
         have hnc_step : (isASCIIAlnum ch || ch == '+' || ch == '-' || ch == '.') = false := hnc
         by_cases hcol : ch = ':'
         · subst hcol
           have hcol_alnum : isASCIIAlnum ':' = false := rfl
           rw [hdrop]
-          simp only [Bikeshed2Lean.splitFirst, show isSchemeContChar ':' = false from rfl, Bool.not_false,
+          simp only [Bikeshed2Lean.splitFirst, show isURLSchemeContinuationChar ':' = false from rfl, Bool.not_false,
             ↓reduceIte, List.map_nil, List.append_nil, phaseAfterScheme]
           let schemeStr := toASCIIStringOrEmpty (String.ofList s.buffer)
           let u1 : URLRecord := { scheme := schemeStr }
@@ -2580,7 +2580,7 @@ theorem basicURLParserWith_eq_phasedParserWith (hostFn : String → Bool → Par
             rw [loop_next hstep hptr',
               loop_scheme hostFn enc (c0 :: rest) base s' hptr' rfl rfl rfl rfl rfl]
             simp only [scanSchemePrefixList, splitFirstChar, ha, ↓reduceIte, s', hdrop1]
-            cases Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
+            cases Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) rest with
             | mk tail tail? =>
                 cases tail? with
                 | none => simp [init]

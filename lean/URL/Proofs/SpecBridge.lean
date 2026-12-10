@@ -504,7 +504,7 @@ theorem isURLUnitsList_eq_parseURLUnitsList_isSome (excluded : Char → Bool) (c
 
 theorem isURLUnitsList_iff_exists_valid (excluded : Char → Bool) (cs : List Char) :
     isURLUnitsList excluded cs = true ↔
-      ∃ us : List URLUnit, (∀ u ∈ us, u.valid excluded = true) ∧ renderURLUnitsList us = cs := by
+      ∃ us : List URLUnit, (∀ u ∈ us, u.isValid excluded = true) ∧ renderURLUnitsList us = cs := by
   rw [isURLUnitsList_eq_parseURLUnitsList_isSome, Option.isSome_iff_exists]
   constructor
   · rintro ⟨us, hus⟩
@@ -1818,15 +1818,15 @@ theorem validIPv4AddressString_iff (s : String) :
         refine ⟨⟨⟨s1.toList, h1⟩, ⟨s2.toList, h2⟩, ⟨s3.toList, h3⟩, ⟨s4.toList, h4⟩⟩, ?_⟩
         simpa [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList] using hs.symm
   · rintro ⟨d, rfl⟩
-    refine ⟨[String.ofList d.p1.chars, String.ofList d.p2.chars,
-             String.ofList d.p3.chars, String.ofList d.p4.chars], rfl, ?_, ?_⟩
+    refine ⟨[String.ofList d.firstPart.chars, String.ofList d.secondPart.chars,
+             String.ofList d.thirdPart.chars, String.ofList d.fourthPart.chars], rfl, ?_, ?_⟩
     · intro p hp
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl
-      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.p1.valid)
-      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.p2.valid)
-      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.p3.valid)
-      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.p4.valid)
+      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.firstPart.valid)
+      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.secondPart.valid)
+      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.thirdPart.valid)
+      · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.fourthPart.valid)
     · simp [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList]
 
 theorem validIPv6PieceString_iff (s : String) :
@@ -1858,50 +1858,50 @@ private theorem list_all_validIPv6Piece_iff (parts : List String) :
 
 theorem validIPv6PiecesString_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesString effLen s ↔
-      ∃ d : ValidIPv6PiecesDerivation, d.effectivePieceCount = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesDerivation, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesString
   constructor
   · rintro ⟨hge, parts, hlen, hall, hs⟩
     rcases (list_all_validIPv6Piece_iff parts).mp hall with ⟨ps, rfl⟩
     have hne : ps ≠ [] := by
       intro hempty; subst hempty; simp at hlen; omega
-    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesDerivation.effectivePieceCount] using hlen, ?_⟩
+    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesDerivation.effectivePieceLength] using hlen, ?_⟩
     simpa [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def] using hs.symm
   · rintro ⟨d, hlen, rfl⟩
     have hge : effLen ≥ 1 := by
-      rw [← hlen]; unfold ValidIPv6PiecesDerivation.effectivePieceCount
+      rw [← hlen]; unfold ValidIPv6PiecesDerivation.effectivePieceLength
       cases hp : d.pieces with
       | nil => exact False.elim (d.nonEmpty hp)
       | cons _ _ => simp
     refine ⟨hge, d.pieces.map (fun p => String.ofList p.chars),
-      by simpa [ValidIPv6PiecesDerivation.effectivePieceCount] using hlen,
+      by simpa [ValidIPv6PiecesDerivation.effectivePieceLength] using hlen,
       (list_all_validIPv6Piece_iff _).mpr ⟨d.pieces, rfl⟩, ?_⟩
     simp [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def]
 
 theorem validIPv6PiecesAndIPv4String_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesAndIPv4String effLen s ↔
-      ∃ d : ValidIPv6PiecesAndIPv4Derivation, d.effectivePieceCount = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesAndIPv4Derivation, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesAndIPv4String
   constructor
   · rintro (⟨hge, s5, s6, hp, hv4, hs⟩ | ⟨heq, hv4⟩)
     · rcases (validIPv6PiecesString_iff (effLen - 2) s5).mp hp with ⟨pre, hpre, rfl⟩
       rcases (validIPv4AddressString_iff s6).mp hv4 with ⟨v4, rfl⟩
-      refine ⟨.piecesAndIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount]; omega, ?_⟩
+      refine ⟨.piecesFollowedByIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength]; omega, ?_⟩
       rw [hs]
       apply String.ext
       simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
     · rcases (validIPv4AddressString_iff s).mp hv4 with ⟨v4, rfl⟩
-      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount, heq], rfl⟩
+      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength, heq], rfl⟩
   · rintro ⟨d, hlen, rfl⟩
     cases d with
-    | piecesAndIPv4 pre v4 =>
+    | piecesFollowedByIPv4 pre v4 =>
         left
-        have hpre_pos : pre.effectivePieceCount ≥ 1 := by
-          unfold ValidIPv6PiecesDerivation.effectivePieceCount
+        have hpre_pos : pre.effectivePieceLength ≥ 1 := by
+          unfold ValidIPv6PiecesDerivation.effectivePieceLength
           cases hp : pre.pieces with
           | nil => exact False.elim (pre.nonEmpty hp)
           | cons _ _ => simp
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at hlen
+        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength] at hlen
         refine ⟨by omega, String.ofList pre.renderList, v4.render,
           (validIPv6PiecesString_iff (effLen - 2) _).mpr ⟨pre, by omega, rfl⟩,
           (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩, ?_⟩
@@ -1909,7 +1909,7 @@ theorem validIPv6PiecesAndIPv4String_iff (effLen : Nat) (s : String) :
         simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
     | ipv4Only v4 =>
         right
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount] at hlen
+        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength] at hlen
         exact ⟨hlen.symm, (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩⟩
 
 theorem validIPv6AddressString_iff (s : String) :
@@ -1922,15 +1922,15 @@ theorem validIPv6AddressString_iff (s : String) :
     · rcases (validIPv6PiecesAndIPv4String_iff 8 s).mp hv4 with ⟨pv4, hlen, rfl⟩
       exact ⟨.fullPiecesAndIPv4 pv4 hlen, rfl⟩
     · have hpre' : ∃ pre : Option ValidIPv6PiecesDerivation,
-          (pre.map (·.effectivePieceCount) |>.getD 0) = n ∧ String.ofList (pre.map (·.renderList) |>.getD []) = preStr := by
+          (pre.map (·.effectivePieceLength) |>.getD 0) = n ∧ String.ofList (pre.map (·.renderList) |>.getD []) = preStr := by
         rcases hpre with ⟨rfl, rfl⟩ | hp
         · exact ⟨none, rfl, rfl⟩
         · rcases (validIPv6PiecesString_iff n preStr).mp hp with ⟨p, hlen, rfl⟩
           exact ⟨some p, hlen, rfl⟩
-      have hpost' : ∃ post : IPv6CompressedTail,
-          post.effectivePieceCount = m ∧ String.ofList post.renderList = postStr := by
+      have hpost' : ∃ post : IPv6CompressedSuffix,
+          post.effectivePieceLength = m ∧ String.ofList post.renderList = postStr := by
         rcases hpost with ⟨rfl, rfl⟩ | hp | hpv4
-        · exact ⟨.none, rfl, rfl⟩
+        · exact ⟨.empty, rfl, rfl⟩
         · rcases (validIPv6PiecesString_iff m postStr).mp hp with ⟨p, hlen, rfl⟩
           exact ⟨.pieces p, hlen, rfl⟩
         · rcases (validIPv6PiecesAndIPv4String_iff m postStr).mp hpv4 with ⟨pv4, hlen, rfl⟩
@@ -1951,20 +1951,20 @@ theorem validIPv6AddressString_iff (s : String) :
         right; right
         refine ⟨String.ofList (pre.map (·.renderList) |>.getD []),
           String.ofList post.renderList,
-          pre.map (·.effectivePieceCount) |>.getD 0, post.effectivePieceCount, hle, ?_, ?_, ?_⟩
+          pre.map (·.effectivePieceLength) |>.getD 0, post.effectivePieceLength, hle, ?_, ?_, ?_⟩
         · cases pre with
           | none => exact Or.inl ⟨rfl, rfl⟩
-          | some p => exact Or.inr ((validIPv6PiecesString_iff p.effectivePieceCount _).mpr ⟨p, rfl, rfl⟩)
+          | some p => exact Or.inr ((validIPv6PiecesString_iff p.effectivePieceLength _).mpr ⟨p, rfl, rfl⟩)
         · cases post with
-          | none => exact Or.inl ⟨rfl, rfl⟩
-          | pieces p => exact Or.inr (Or.inl ((validIPv6PiecesString_iff p.effectivePieceCount _).mpr ⟨p, rfl, rfl⟩))
+          | empty => exact Or.inl ⟨rfl, rfl⟩
+          | pieces p => exact Or.inr (Or.inl ((validIPv6PiecesString_iff p.effectivePieceLength _).mpr ⟨p, rfl, rfl⟩))
           | piecesAndIPv4 pv4 =>
-              exact Or.inr (Or.inr ((validIPv6PiecesAndIPv4String_iff pv4.effectivePieceCount _).mpr ⟨pv4, rfl, rfl⟩))
+              exact Or.inr (Or.inr ((validIPv6PiecesAndIPv4String_iff pv4.effectivePieceLength _).mpr ⟨pv4, rfl, rfl⟩))
         · apply String.ext
           simp [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, List.append_assoc]
 
 theorem validHostString_iff (s : String) :
-    ValidHostString s ↔ ∃ d : ValidHostDerivation, renderHost d = s := by
+    ValidHostString s ↔ ∃ d : ValidHostDerivation, d.render = s := by
   unfold ValidHostString
   constructor
   · rintro (hd | hv4 | ⟨s11, hv6, rfl⟩)
@@ -1981,7 +1981,7 @@ theorem validHostString_iff (s : String) :
     | ipv6 v6 => exact Or.inr (Or.inr ⟨v6.render, (validIPv6AddressString_iff _).mpr ⟨v6, rfl⟩, rfl⟩)
 
 theorem validOpaqueHostString_iff (s : String) :
-    ValidOpaqueHostString s ↔ ∃ d : ValidOpaqueHostDerivation, renderOpaqueHost d = s := by
+    ValidOpaqueHostString s ↔ ∃ d : ValidOpaqueHostDerivation, d.render = s := by
   unfold ValidOpaqueHostString
   constructor
   · rintro (⟨hu, hne⟩ | ⟨s12, hv6, rfl⟩)
@@ -2003,7 +2003,7 @@ theorem validOpaqueHostString_iff (s : String) :
         | nil => exact hne rfl
         | cons u rest =>
             have hlist := congrArg String.toList hempty
-            cases u <;> simp [renderOpaqueHost, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hlist
+            cases u <;> simp [ValidOpaqueHostDerivation.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hlist
     | ipv6 v6 =>
         exact Or.inr ⟨v6.render, (validIPv6AddressString_iff _).mpr ⟨v6, rfl⟩, rfl⟩
 
@@ -2113,9 +2113,9 @@ private theorem asciiLowerChar_eq_e_sb {c : Char} (h : asciiLowerChar c = 'e') :
   have hc := Char.ofNat_toNat c
   simpa [hc] using hfin ⟨c.toNat, by omega⟩ (by simpa [hc] using h)
 
-private theorem isSingleDotSegment_isURLUnitsList {s : String} (h : isSingleDotSegmentStr s = true) :
+private theorem isSingleDotSegment_isURLUnitsList {s : String} (h : isSingleDotSegmentString s = true) :
     isURLUnitsList (fun c => c == '/' || c == '?') s.toList = true := by
-  unfold isSingleDotSegmentStr at h
+  unfold isSingleDotSegmentString at h
   split at h
   · unfold isSingleDotSegment Infra.isASCIICaseInsensitive at h
     simp only [Bool.or_eq_true, Bikeshed2Lean.isIdentical, beq_iff_eq] at h
@@ -2141,9 +2141,9 @@ private theorem isSingleDotSegment_isURLUnitsList {s : String} (h : isSingleDotS
       · simp at hcs
   · cases h
 
-private theorem isDoubleDotSegment_isURLUnitsList {s : String} (h : isDoubleDotSegmentStr s = true) :
+private theorem isDoubleDotSegment_isURLUnitsList {s : String} (h : isDoubleDotSegmentString s = true) :
     isURLUnitsList (fun c => c == '/' || c == '?') s.toList = true := by
-  unfold isDoubleDotSegmentStr at h
+  unfold isDoubleDotSegmentString at h
   split at h
   · unfold isDoubleDotSegment Infra.isASCIICaseInsensitive at h
     simp only [Bool.or_eq_true, Bikeshed2Lean.isIdentical, beq_iff_eq] at h
@@ -2226,9 +2226,9 @@ theorem urlPathSegmentString_iff (s : String) :
     · exact isSingleDotSegment_isURLUnitsList hs
     · exact isDoubleDotSegment_isURLUnitsList hd
   · intro hu
-    by_cases hs : isSingleDotSegmentStr s = true
+    by_cases hs : isSingleDotSegmentString s = true
     · exact Or.inr (Or.inl hs)
-    · by_cases hd : isDoubleDotSegmentStr s = true
+    · by_cases hd : isDoubleDotSegmentString s = true
       · exact Or.inr (Or.inr hd)
       · exact Or.inl ⟨hu, Bool.eq_false_iff.mpr hs, Bool.eq_false_iff.mpr hd⟩
 
@@ -2262,13 +2262,13 @@ theorem pathAbsoluteURLString_iff (s : String) :
     simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList, ValidURLUnits.render,
       ValidURLUnits.renderList, renderURLUnits, List.map_map, Function.comp_def]
   · rintro ⟨d, rfl⟩
-    have hlen : d.segs.length ≥ 1 := by
-      cases hs : d.segs with
+    have hlen : d.segments.length ≥ 1 := by
+      cases hs : d.segments with
       | nil => exact False.elim (d.nonEmpty hs)
       | cons _ _ => simp
-    refine ⟨String.ofList (List.intercalate ['/'] (d.segs.map (·.renderList))),
-      ⟨d.segs.map (·.render), by simpa using hlen,
-       (list_all_urlPathSegment_iff _).mpr ⟨d.segs, rfl⟩, ?_⟩, ?_⟩
+    refine ⟨String.ofList (List.intercalate ['/'] (d.segments.map (·.renderList))),
+      ⟨d.segments.map (·.render), by simpa using hlen,
+       (list_all_urlPathSegment_iff _).mpr ⟨d.segments, rfl⟩, ?_⟩, ?_⟩
     · simp [ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits, List.map_map, Function.comp_def]
     · apply String.ext
       simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList]
@@ -2294,13 +2294,13 @@ theorem schemeRelativeSpecialURLString_iff (s : String) :
     refine ⟨ValidSchemeRelativeSpecial.mk h port? path?, ?_⟩
     exact hs.symm
   · rintro ⟨d, rfl⟩
-    refine ⟨renderHost d.host, d.port?.map (fun p => ":" ++ p.raw) |>.getD "",
-      d.path?.map (·.render) |>.getD "",
+    refine ⟨d.host.render, d.port.map (fun p => ":" ++ p.raw) |>.getD "",
+      d.path.map (·.render) |>.getD "",
       (validHostString_iff _).mpr ⟨d.host, rfl⟩, ?_, ?_, ?_⟩
-    · cases d.port? with
+    · cases d.port with
       | none => exact Or.inl rfl
       | some p => exact Or.inr ⟨p.raw, (urlPortString_iff _).mpr ⟨p, rfl⟩, by simp⟩
-    · cases d.path? with
+    · cases d.path with
       | none => exact Or.inl rfl
       | some pa => exact Or.inr ((pathAbsoluteURLString_iff _).mpr ⟨pa, by simp⟩)
     · rfl
@@ -2318,13 +2318,13 @@ theorem opaqueHostAndPortString_iff (s : String) :
         · rcases (urlPortString_iff s25).mp hport with ⟨p, rfl⟩
           exact ⟨some p, rfl⟩
       rcases hp' with ⟨port?, rfl⟩
-      exact ⟨.hostPort h port?, hs.symm⟩
+      exact ⟨.hostAndPort h port?, hs.symm⟩
   · rintro ⟨d, rfl⟩
     cases d with
     | empty => exact Or.inl rfl
-    | hostPort h port? =>
+    | hostAndPort h port? =>
         right
-        refine ⟨renderOpaqueHost h, port?.map (fun p => ":" ++ p.raw) |>.getD "",
+        refine ⟨h.render, port?.map (fun p => ":" ++ p.raw) |>.getD "",
           (validOpaqueHostString_iff _).mpr ⟨h, rfl⟩, ?_, rfl⟩
         cases port? with
         | none => exact Or.inl rfl
@@ -2344,14 +2344,14 @@ theorem schemeRelativeURLString_iff (s : String) :
     rcases hpa' with ⟨path?, rfl⟩
     exact ⟨⟨auth, path?⟩, hs.symm⟩
   · rintro ⟨d, rfl⟩
-    refine ⟨d.auth.render, d.path?.map (·.render) |>.getD "",
-      (opaqueHostAndPortString_iff _).mpr ⟨d.auth, rfl⟩, ?_, rfl⟩
-    cases d.path? with
+    refine ⟨d.hostAndPort.render, d.path.map (·.render) |>.getD "",
+      (opaqueHostAndPortString_iff _).mpr ⟨d.hostAndPort, rfl⟩, ?_, rfl⟩
+    cases d.path with
     | none => exact Or.inl rfl
     | some pa => exact Or.inr ((pathAbsoluteURLString_iff _).mpr ⟨pa, rfl⟩)
 
 private theorem validPathSegment_no_slash_aux (us : List URLUnit)
-    (hall : ∀ u ∈ us, u.valid (fun c => c == '/' || c == '?') = true) :
+    (hall : ∀ u ∈ us, u.isValid (fun c => c == '/' || c == '?') = true) :
     '/' ∉ renderURLUnitsList us := by
   induction us with
   | nil => simp [renderURLUnitsList]
@@ -2360,13 +2360,13 @@ private theorem validPathSegment_no_slash_aux (us : List URLUnit)
       have hu := hall u (by simp)
       refine ⟨?_, ih (fun x hx => hall x (by simp [hx]))⟩
       cases u with
-      | cp c =>
-          simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff,
+      | codePoint c =>
+          simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff,
             beq_eq_false_iff_ne] at hu
           simp only [URLUnit.renderList, List.mem_singleton]
           exact Ne.symm hu.2.1
-      | pct h1 h2 =>
-          simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff,
+      | percentEncodedByte h1 h2 =>
+          simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff,
             beq_eq_false_iff_ne] at hu
           rcases hu with ⟨⟨⟨⟨_, _⟩, _⟩, hh1, _⟩, hh2, _⟩
           simp only [URLUnit.renderList, List.mem_cons, List.not_mem_nil, or_false, not_or]
@@ -2426,23 +2426,23 @@ private theorem intercalate_slash_head_eq_slash_iff (segs : List ValidURLPathSeg
               have hc : c ≠ '/' := fun h => validPathSegment_no_slash s0 (by simp [hrl, h])
               simp [hc, hne_u]
 
-theorem pathAbsoluteNonAuthorityURLString_iff (s : String) :
+theorem pathAbsoluteNonAuthorityorityURLString_iff (s : String) :
     PathAbsoluteNonAuthorityURLString s ↔ ∃ d : ValidPathAbsoluteNonAuthority, d.render = s := by
   unfold PathAbsoluteNonAuthorityURLString
   constructor
   · rintro ⟨hpa, hnsw⟩
     rcases (pathAbsoluteURLString_iff s).mp hpa with ⟨pa, rfl⟩
-    have hnot : match pa.segs with | s0 :: _ :: _ => s0.units ≠ [] | _ => True := by
-      cases hsegs : pa.segs with
+    have hnot : match pa.segments with | s0 :: _ :: _ => s0.units ≠ [] | _ => True := by
+      cases hsegs : pa.segments with
       | nil => trivial
       | cons s0 rest =>
           cases rest with
           | nil => trivial
           | cons s1 rest' =>
               intro hu
-              have hhead : (List.intercalate ['/'] (pa.segs.map (·.renderList))).head? = some '/' := by
+              have hhead : (List.intercalate ['/'] (pa.segments.map (·.renderList))).head? = some '/' := by
                 rw [intercalate_slash_head_eq_slash_iff, hsegs]; exact hu
-              cases hint : List.intercalate ['/'] (pa.segs.map (·.renderList)) with
+              cases hint : List.intercalate ['/'] (pa.segments.map (·.renderList)) with
               | nil => simp [hint] at hhead
               | cons c cs =>
                   rw [hint] at hhead
@@ -2460,12 +2460,12 @@ theorem pathAbsoluteNonAuthorityURLString_iff (s : String) :
     rcases (string_startsWith_prefix_iff _ _).mp hsw with ⟨rest, hlist⟩
     simp only [ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render,
       ValidPathAbsolute.renderList, String.toList_ofList] at hlist
-    have hhead : (List.intercalate ['/'] (pa.segs.map (·.renderList))).head? = some '/' := by
-      have htail : List.intercalate ['/'] (pa.segs.map (·.renderList)) = '/' :: rest := by
+    have hhead : (List.intercalate ['/'] (pa.segments.map (·.renderList))).head? = some '/' := by
+      have htail : List.intercalate ['/'] (pa.segments.map (·.renderList)) = '/' :: rest := by
         simpa using congrArg List.tail hlist
       simp [htail]
     rw [intercalate_slash_head_eq_slash_iff] at hhead
-    cases hsegs : pa.segs with
+    cases hsegs : pa.segments with
     | nil => simp [hsegs] at hhead
     | cons s0 rs =>
         cases rs with
@@ -2480,14 +2480,14 @@ theorem opaquePathURLString_iff (s : String) :
   constructor
   · rintro ⟨hu, hns⟩
     rcases (isURLUnitsList_iff_validURLUnits (fun c => c == '?') s).mp hu with ⟨body, rfl⟩
-    have hhead : body.units.head? ≠ some (.cp '/') := by
+    have hhead : body.units.head? ≠ some (.codePoint '/') := by
       intro h
       apply hns
       cases hbu : body.units with
       | nil => simp [hbu] at h
       | cons u rest =>
           rw [hbu] at h
-          have hu' : u = .cp '/' := Option.some.inj h
+          have hu' : u = .codePoint '/' := Option.some.inj h
           subst hu'
           simp [ValidURLUnits.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList, hbu]
     exact ⟨⟨body, hhead⟩, rfl⟩
@@ -2500,12 +2500,12 @@ theorem opaquePathURLString_iff (s : String) :
         simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList, hbu] at h
     | cons u rest =>
         cases u with
-        | cp c =>
+        | codePoint c =>
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList,
               URLUnit.renderList, hbu] at h
             subst h
             rfl
-        | pct h1 h2 =>
+        | percentEncodedByte h1 h2 =>
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList,
               URLUnit.renderList, hbu] at h
 
@@ -2529,7 +2529,7 @@ theorem schemeRelativeFileURLString_iff (s : String) :
     cases body with
     | empty => exact ⟨"", Or.inl rfl, rfl⟩
     | hostAndPath h path? =>
-        refine ⟨renderHost h ++ (path?.map (·.render) |>.getD ""), Or.inr (Or.inl ⟨renderHost h,
+        refine ⟨h.render ++ (path?.map (·.render) |>.getD ""), Or.inr (Or.inl ⟨h.render,
           path?.map (·.render) |>.getD "", (validHostString_iff _).mpr ⟨h, rfl⟩, ?_, rfl⟩), rfl⟩
         cases path? with
         | none => exact Or.inl rfl
@@ -2568,24 +2568,24 @@ theorem absoluteURLString_iff (s : String) :
     · rcases (urlSchemeString_iff s32).mp hsch with ⟨sch, rfl⟩
       rcases (schemeRelativeSpecialURLString_iff s33).mp hsr with ⟨body, rfl⟩
       rw [isASCIICaseInsensitive_file_eq, beq_eq_false_iff_ne] at hnf
-      have hsp' : isSpecialSchemeStr (asciiLowercase sch.raw) = true := hsp
+      have hsp' : isSpecialSchemeString (asciiLowercase sch.raw) = true := hsp
       have hkind : sch.kind = .special := by
-        simp [ValidURLScheme.kind, ValidURLScheme.lower, hsp', hnf]
+        simp [ValidURLScheme.kind, ValidURLScheme.lowercase, hsp', hnf]
       exact ⟨.special sch hkind body q?, hs.symm⟩
     · rcases (urlSchemeString_iff s34).mp hsch with ⟨sch, rfl⟩
-      have hnsp' : isSpecialSchemeStr (asciiLowercase sch.raw) = false := hnsp
+      have hnsp' : isSpecialSchemeString (asciiLowercase sch.raw) = false := hnsp
       have hnf : asciiLowercase sch.raw ≠ "file" := by
         intro heq
         rw [heq] at hnsp'
-        have hfile : isSpecialSchemeStr "file" = true := by decide
+        have hfile : isSpecialSchemeString "file" = true := by decide
         rw [hfile] at hnsp'
         cases hnsp'
       have hkind : sch.kind = .nonSpecial := by
-        simp [ValidURLScheme.kind, ValidURLScheme.lower, hnsp', hnf]
+        simp [ValidURLScheme.kind, ValidURLScheme.lowercase, hnsp', hnf]
       have hnsb' : ∃ body : ValidNonSpecialBody, body.render = s35 := by
         rcases hnsb with h1 | h2 | h3
         · rcases (schemeRelativeURLString_iff s35).mp h1 with ⟨b, rfl⟩; exact ⟨.schemeRelative b, rfl⟩
-        · rcases (pathAbsoluteNonAuthorityURLString_iff s35).mp h2 with ⟨b, rfl⟩; exact ⟨.pathAbsoluteNonAuth b, rfl⟩
+        · rcases (pathAbsoluteNonAuthorityorityURLString_iff s35).mp h2 with ⟨b, rfl⟩; exact ⟨.pathAbsoluteNonAuthority b, rfl⟩
         · rcases (opaquePathURLString_iff s35).mp h3 with ⟨b, rfl⟩; exact ⟨.opaquePath b, rfl⟩
       rcases hnsb' with ⟨body, rfl⟩
       exact ⟨.nonSpecial sch hkind body q?, hs.symm⟩
@@ -2593,16 +2593,16 @@ theorem absoluteURLString_iff (s : String) :
       rcases (schemeRelativeFileURLString_iff s37).mp hsf with ⟨body, rfl⟩
       rw [isASCIICaseInsensitive_file_eq, beq_iff_eq] at hf
       have hkind : sch.kind = .file := by
-        simp [ValidURLScheme.kind, ValidURLScheme.lower, hf]
+        simp [ValidURLScheme.kind, ValidURLScheme.lowercase, hf]
       exact ⟨.file sch hkind body q?, hs.symm⟩
   · rintro ⟨d, rfl⟩
     cases d with
     | special sch hkind body q? =>
-        have hsp_nf : isSpecialSchemeStr (asciiLowercase sch.raw) = true ∧ asciiLowercase sch.raw ≠ "file" := by
-          unfold ValidURLScheme.kind ValidURLScheme.lower at hkind
+        have hsp_nf : isSpecialSchemeString (asciiLowercase sch.raw) = true ∧ asciiLowercase sch.raw ≠ "file" := by
+          unfold ValidURLScheme.kind ValidURLScheme.lowercase at hkind
           by_cases hf : asciiLowercase sch.raw = "file"
           · simp [hf] at hkind
-          · by_cases hsp : isSpecialSchemeStr (asciiLowercase sch.raw) = true
+          · by_cases hsp : isSpecialSchemeString (asciiLowercase sch.raw) = true
             · exact ⟨hsp, hf⟩
             · simp [hf, hsp] at hkind
         have hnf_ci : Infra.isASCIICaseInsensitive sch.raw "file" = false := by
@@ -2617,10 +2617,10 @@ theorem absoluteURLString_iff (s : String) :
         · rfl
     | file sch hkind body q? =>
         have hf : asciiLowercase sch.raw = "file" := by
-          unfold ValidURLScheme.kind ValidURLScheme.lower at hkind
+          unfold ValidURLScheme.kind ValidURLScheme.lowercase at hkind
           by_cases hf : asciiLowercase sch.raw = "file"
           · exact hf
-          · by_cases hsp : isSpecialSchemeStr (asciiLowercase sch.raw) = true <;> simp [hf, hsp] at hkind
+          · by_cases hsp : isSpecialSchemeString (asciiLowercase sch.raw) = true <;> simp [hf, hsp] at hkind
         have hf_ci : Infra.isASCIICaseInsensitive sch.raw "file" = true := by
           rw [isASCIICaseInsensitive_file_eq, beq_iff_eq]
           exact hf
@@ -2632,18 +2632,18 @@ theorem absoluteURLString_iff (s : String) :
           | some q => exact Or.inr ⟨q.render, (urlQueryString_iff _).mpr ⟨q, rfl⟩, rfl⟩
         · rfl
     | nonSpecial sch hkind body q? =>
-        have hnsp : isSpecialSchemeStr (asciiLowercase sch.raw) = false := by
-          unfold ValidURLScheme.kind ValidURLScheme.lower at hkind
+        have hnsp : isSpecialSchemeString (asciiLowercase sch.raw) = false := by
+          unfold ValidURLScheme.kind ValidURLScheme.lowercase at hkind
           by_cases hf : asciiLowercase sch.raw = "file"
           · simp [hf] at hkind
-          · by_cases hsp : isSpecialSchemeStr (asciiLowercase sch.raw) = true
+          · by_cases hsp : isSpecialSchemeString (asciiLowercase sch.raw) = true
             · simp [hf, hsp] at hkind
             · exact Bool.eq_false_iff.mpr hsp
         refine ⟨sch.raw ++ ":" ++ body.render, q?.map (fun q => "?" ++ q.render) |>.getD "",
           Or.inr (Or.inl ⟨sch.raw, body.render, ⟨(urlSchemeString_iff _).mpr ⟨sch, rfl⟩, hnsp⟩, ?_, rfl⟩), ?_, ?_⟩
         · cases body with
           | schemeRelative sr => exact Or.inl ((schemeRelativeURLString_iff _).mpr ⟨sr, rfl⟩)
-          | pathAbsoluteNonAuth pa => exact Or.inr (Or.inl ((pathAbsoluteNonAuthorityURLString_iff _).mpr ⟨pa, rfl⟩))
+          | pathAbsoluteNonAuthority pa => exact Or.inr (Or.inl ((pathAbsoluteNonAuthorityorityURLString_iff _).mpr ⟨pa, rfl⟩))
           | opaquePath op => exact Or.inr (Or.inr ((opaquePathURLString_iff _).mpr ⟨op, rfl⟩))
         · cases q? with
           | none => exact Or.inl rfl
@@ -2741,7 +2741,7 @@ private theorem scanSchemePrefixList_ne_none_iff (cs : List Char) :
         simp only [scanSchemePrefixList] at hne
         by_cases ha : isASCIIAlpha c0 = true
         · simp only [ha, ↓reduceIte] at hne
-          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
+          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) rest with
           | mk tail opt =>
               rw [hsp] at hne
               cases opt with
@@ -2750,12 +2750,12 @@ private theorem scanSchemePrefixList_ne_none_iff (cs : List Char) :
                   rcases p with ⟨c, afterColon⟩
                   by_cases hc : c = ':'
                   · subst hc
-                    have hsplit := (splitFirstChar_eq_some_iff (fun c => !isSchemeContChar c) rest tail ':' afterColon).mp hsp
+                    have hsplit := (splitFirstChar_eq_some_iff (fun c => !isURLSchemeContinuationChar c) rest tail ':' afterColon).mp hsp
                     have hsch : URLSchemeString (String.ofList (c0 :: tail)) := by
                       refine ⟨String.singleton c0, String.ofList tail, ⟨c0, rfl, ha⟩, ?_, ?_⟩
                       · intro x hx
                         simp only [String.toList_ofList] at hx
-                        have hf : isSchemeContChar x = true := by simpa using hsplit.2.1 x hx
+                        have hf : isURLSchemeContinuationChar x = true := by simpa using hsplit.2.1 x hx
                         exact hf
                       · apply String.ext; simp
                     refine ⟨String.ofList (c0 :: tail) ++ ":", String.ofList afterColon,
@@ -2776,8 +2776,8 @@ private theorem scanSchemePrefixList_ne_none_iff (cs : List Char) :
         rw [hlist]
         unfold scanSchemePrefixList
         simp only [hv.1, ↓reduceIte]
-        have hcolon : (!isSchemeContChar ':') = true := by decide
-        have hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (tail ++ ":".toList ++ post.toList) =
+        have hcolon : (!isURLSchemeContinuationChar ':') = true := by decide
+        have hsp : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) (tail ++ ":".toList ++ post.toList) =
             (tail, some (':', post.toList)) := by
           rw [splitFirstChar_eq_some_iff]
           refine ⟨by simp [List.append_assoc], ?_, hcolon⟩
@@ -2819,8 +2819,8 @@ theorem relativeURLString_iff (base : Option URLRecord) (s : String) :
     rcases hq' with ⟨q?, rfl⟩
     have hbody' : ∃ body : ValidRelativeBody base, body.render = s48 := by
       rcases hbody with h1 | h2 | ⟨b, hb, hsp, hsr⟩ | ⟨b, hb, hf, hsf⟩ | ⟨b, hb, hnsp, hsr⟩
-      · rcases (pathAbsoluteNonAuthorityURLString_iff s48).mp h1 with ⟨pa, rfl⟩
-        exact ⟨.pathAbsoluteNonAuth pa, rfl⟩
+      · rcases (pathAbsoluteNonAuthorityorityURLString_iff s48).mp h1 with ⟨pa, rfl⟩
+        exact ⟨.pathAbsoluteNonAuthority pa, rfl⟩
       · rcases (pathRelativeSchemeLessURLString_iff s48).mp h2 with ⟨pr, rfl⟩
         exact ⟨.pathRelativeSchemeLess pr, rfl⟩
       · rcases (schemeRelativeSpecialURLString_iff s48).mp hsr with ⟨sr, rfl⟩
@@ -2838,7 +2838,7 @@ theorem relativeURLString_iff (base : Option URLRecord) (s : String) :
   · rintro ⟨body, q?, rfl⟩
     refine ⟨body.render, q?.map (fun q => "?" ++ q.render) |>.getD "", ?_, ?_, ?_⟩
     · cases body with
-      | pathAbsoluteNonAuth pa => exact Or.inl ((pathAbsoluteNonAuthorityURLString_iff _).mpr ⟨pa, rfl⟩)
+      | pathAbsoluteNonAuthority pa => exact Or.inl ((pathAbsoluteNonAuthorityorityURLString_iff _).mpr ⟨pa, rfl⟩)
       | pathRelativeSchemeLess pr => exact Or.inr (Or.inl ((pathRelativeSchemeLessURLString_iff _).mpr ⟨pr, rfl⟩))
       | schemeRelativeSpecial b hb hsp sr =>
           exact Or.inr (Or.inr (Or.inl ⟨b, hb, hsp, (schemeRelativeSpecialURLString_iff _).mpr ⟨sr, rfl⟩⟩))
@@ -2861,7 +2861,7 @@ theorem relativeURLWithFragmentString_iff (base : Option URLRecord) (s : String)
   constructor
   · rintro ⟨_, (⟨b1, hb1, hop, ⟨s54, hf, rfl⟩⟩ | ⟨b1, hb1, hnop, ⟨s56, s57, hrel, hf, rfl⟩⟩)⟩
     · rcases (urlFragmentString_iff s54).mp hf with ⟨f, rfl⟩
-      exact ⟨.opaqueBaseFrag b1 hb1 hop f, rfl⟩
+      exact ⟨.opaqueBaseFragment b1 hb1 hop f, rfl⟩
     · rcases (relativeURLString_iff base s56).mp hrel with ⟨body, q?, rfl⟩
       have hf' : ∃ frag? : Option ValidURLFragment, (frag?.map (fun f => "#" ++ f.render) |>.getD "") = s57 := by
         rcases hf with rfl | ⟨s58, hfrag, rfl⟩
@@ -2872,12 +2872,12 @@ theorem relativeURLWithFragmentString_iff (base : Option URLRecord) (s : String)
       have hbase : base.isSome = true ∧ ∀ b, base = some b → ¬ b.opaquePath := by
         refine ⟨by simp [hb1], fun b hb => ?_⟩
         rw [hb1] at hb; cases hb; simp [hnop]
-      exact ⟨.nonOpaque hbase body q? frag?, rfl⟩
+      exact ⟨.nonOpaqueBase hbase body q? frag?, rfl⟩
   · rintro ⟨d, rfl⟩
     cases d with
-    | opaqueBaseFrag b hb hop frag =>
+    | opaqueBaseFragment b hb hop frag =>
         exact ⟨by simp [hb], Or.inl ⟨b, hb, hop, ⟨frag.render, (urlFragmentString_iff _).mpr ⟨frag, rfl⟩, rfl⟩⟩⟩
-    | nonOpaque hbase body q? frag? =>
+    | nonOpaqueBase hbase body q? frag? =>
         rcases Option.isSome_iff_exists.mp hbase.1 with ⟨b, hb⟩
         have hnop : b.opaquePath = false := Bool.eq_false_iff.mpr (hbase.2 b hb)
         refine ⟨hbase.1, Or.inr ⟨b, hb, hnop,
@@ -2890,7 +2890,7 @@ theorem relativeURLWithFragmentString_iff (base : Option URLRecord) (s : String)
         · rfl
 
 theorem validURLString_iff (base : Option URLRecord) (s : String) :
-    ValidURLString base s ↔ ∃ d : ValidURLDerivation base, renderURLGrammar d = s := by
+    ValidURLString base s ↔ ∃ d : ValidURLDerivation base, d.render = s := by
   unfold ValidURLString
   constructor
   · rintro (habs | ⟨_, hrel⟩)
@@ -2905,8 +2905,8 @@ theorem validURLString_iff (base : Option URLRecord) (s : String) :
     | relative rel =>
         have hsome : base.isSome = true := by
           cases rel with
-          | opaqueBaseFrag _ hb _ _ => simp [hb]
-          | nonOpaque hbase _ _ _ => exact hbase.1
+          | opaqueBaseFragment _ hb _ _ => simp [hb]
+          | nonOpaqueBase hbase _ _ _ => exact hbase.1
         exact Or.inr ⟨hsome, (relativeURLWithFragmentString_iff base _).mpr ⟨rel, rfl⟩⟩
 
 end

@@ -7,7 +7,7 @@ public import URL.Proofs.Invariants
 
 Proves:
 1. `ValidURLDerivation.unambiguous`: canonical uniqueness of `ValidURLDerivation base`
-   for any `renderURLGrammar` string (`d₁.render = d₂.render → d₁ = d₂`).
+   for any `ValidURLDerivation.render` string (`d₁.render = d₂.render → d₁ = d₂`).
 2. `phasedParser_patched_sound` & `phasedParser_patched_complete`: bidirectional soundness,
    completeness, and component alignment between `phasedParser_patched` and
    `ValidURLDerivation` + `evalURLGrammar` for any `base` satisfying `∀ b, base = some b → URLRecord.Invariant b`.
@@ -115,7 +115,7 @@ private theorem isASCIITabOrNewline_imp_c0OrSpace {c : Char}
 
 private theorem isURLSchemeString_chars {s : String} (h : isURLSchemeString s = true) :
     s ≠ "" ∧
-    (∃ c0 rest, s.toList = c0 :: rest ∧ isASCIIAlpha c0 = true ∧ ∀ x ∈ rest, isSchemeContChar x = true) ∧
+    (∃ c0 rest, s.toList = c0 :: rest ∧ isASCIIAlpha c0 = true ∧ ∀ x ∈ rest, isURLSchemeContinuationChar x = true) ∧
     (∀ c ∈ s.toList, isC0OrSpace c = false ∧ c ≠ ':' ∧ c ≠ '?' ∧ c ≠ '#' ∧ c ≠ '/' ∧ c ≠ '\\') := by
   cases hcs : s.toList with
   | nil => simp [isURLSchemeString, hcs] at h
@@ -134,17 +134,17 @@ private theorem isURLSchemeString_chars {s : String} (h : isURLSchemeString s = 
             Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h1; omega
         have hp := hfin ⟨c0.toNat, by omega⟩ (by simpa [Char.ofNat_toNat c0] using h.1)
         rwa [Char.ofNat_toNat c0] at hp
-      have hrest_p : ∀ x ∈ rest, isSchemeContChar x = true ∧
+      have hrest_p : ∀ x ∈ rest, isURLSchemeContinuationChar x = true ∧
           isC0OrSpace x = false ∧ x ≠ ':' ∧ x ≠ '?' ∧ x ≠ '#' ∧ x ≠ '/' ∧ x ≠ '\\' := by
         intro x hx
-        have hsc : isSchemeContChar x = true := h.2 x hx
+        have hsc : isURLSchemeContinuationChar x = true := h.2 x hx
         have ha : x.toNat ≤ 0x7F := by
-          simp only [isSchemeContChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha,
+          simp only [isURLSchemeContinuationChar, Infra.isASCIIAlphanumeric, Infra.isASCIIAlpha,
             Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha, Infra.isASCIIDigit,
             Bikeshed2Lean.CharLike.toNat_char,
             Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hsc
           rcases hsc with ((((h1 | (h1 | h1)) | rfl) | rfl) | rfl) <;> first | omega | decide
-        have hfin : ∀ n : Fin 128, isSchemeContChar (Char.ofNat n.val) = true →
+        have hfin : ∀ n : Fin 128, isURLSchemeContinuationChar (Char.ofNat n.val) = true →
             isC0OrSpace (Char.ofNat n.val) = false ∧ Char.ofNat n.val ≠ ':' ∧
             Char.ofNat n.val ≠ '?' ∧ Char.ofNat n.val ≠ '#' ∧
             Char.ofNat n.val ≠ '/' ∧ Char.ofNat n.val ≠ '\\' := by
@@ -159,14 +159,14 @@ private theorem isURLSchemeString_chars {s : String} (h : isURLSchemeString s = 
       · exact (hrest_p c hx).2
 
 private theorem validURLScheme_chars_split (s : ValidURLScheme) (tail : List Char) :
-    scanSchemePrefixList (s.raw.toList ++ ':' :: tail) = some (s.lower, tail) := by
+    scanSchemePrefixList (s.raw.toList ++ ':' :: tail) = some (s.lowercase, tail) := by
   rcases (isURLSchemeString_chars s.valid).2.1 with ⟨c0, rest, hcs, hc0, hrest⟩
-  have hsp : splitFirstChar (fun c => !isSchemeContChar c) (rest ++ ':' :: tail) =
+  have hsp : splitFirstChar (fun c => !isURLSchemeContinuationChar c) (rest ++ ':' :: tail) =
       (rest, some (':', tail)) := by
     apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
     refine ⟨rfl, (fun x hx => by simp [hrest x hx]), rfl⟩
   rw [hcs, List.cons_append]
-  simp [scanSchemePrefixList, hc0, hsp, ValidURLScheme.lower, Infra.asciiLowercase, hcs]
+  simp [scanSchemePrefixList, hc0, hsp, ValidURLScheme.lowercase, Infra.asciiLowercase, hcs]
 
 private theorem validURLPort_chars (p : ValidURLPort) :
     ∀ c ∈ p.raw.toList, isASCIIDigit c = true ∧
@@ -196,15 +196,15 @@ private theorem validURLUnits_chars {excluded : Char → Bool} (u : ValidURLUnit
   rcases hc with ⟨unit, hmem, hcu⟩
   have hv := u.valid unit hmem
   cases unit with
-  | cp x =>
+  | codePoint x =>
       simp only [URLUnit.renderList, List.mem_singleton] at hcu
       subst hcu
-      simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hv
+      simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true'] at hv
       have hp := isURLCodePoint_props hv.1
       exact ⟨hp.1, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2, hv.2⟩
-  | pct h1 h2 =>
+  | percentEncodedByte h1 h2 =>
       simp only [URLUnit.renderList, List.mem_cons, List.not_mem_nil, or_false] at hcu
-      simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hv
+      simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true'] at hv
       have hc1 := isASCIIHexDigit_not_c0OrSpace hv.1.1.1.1
       rcases isASCIIHexDigit_no_delim hv.1.1.1.1 with ⟨_, _, h1bs, _, h1ha, _, _, _, _, h1pi⟩
       have hc2 := isASCIIHexDigit_not_c0OrSpace hv.1.1.1.2
@@ -242,12 +242,12 @@ private theorem validOpaquePath_chars (op : ValidOpaquePath) :
     | nil => simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList, hus]
     | cons u rest =>
         cases u with
-        | cp c =>
+        | codePoint c =>
             simp only [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits,
               renderURLUnitsList, hus, List.flatMap_cons, URLUnit.renderList, List.cons_append,
               List.nil_append, String.toList_ofList, List.head?_cons, ne_eq, Option.some.injEq]
             intro he; subst he; exact hhead (by simp [hus])
-        | pct h1 h2 =>
+        | percentEncodedByte h1 h2 =>
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits,
               renderURLUnitsList, hus, URLUnit.renderList]
 
@@ -273,13 +273,13 @@ private theorem mem_intercalate_elem {α : Type} (sep : α) (xs : List (List α)
 private theorem validPathAbsolute_chars (p : ValidPathAbsolute) :
     p.render.toList.head? = some '/' ∧
     ∀ c ∈ p.render.toList, isC0OrSpace c = false ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' := by
-  have hrl : p.render.toList = '/' :: List.intercalate ['/'] (p.segs.map (·.renderList)) := by
+  have hrl : p.render.toList = '/' :: List.intercalate ['/'] (p.segments.map (·.renderList)) := by
     simp [ValidPathAbsolute.render, ValidPathAbsolute.renderList]
   rw [hrl]
   refine ⟨rfl, fun c hc => ?_⟩
   rcases List.mem_cons.mp hc with rfl | hc'
   · decide
-  · rcases mem_intercalate_elem '/' (p.segs.map (·.renderList)) c hc' with ⟨seg, hseg, hcs⟩ | rfl
+  · rcases mem_intercalate_elem '/' (p.segments.map (·.renderList)) c hc' with ⟨seg, hseg, hcs⟩ | rfl
     · rw [List.mem_map] at hseg
       rcases hseg with ⟨s, _, rfl⟩
       have hp := validURLPathSegment_chars s c hcs
@@ -291,11 +291,11 @@ private theorem validPathAbsoluteNonAuth_chars (pa : ValidPathAbsoluteNonAuthori
     ∀ c ∈ pa.render.toList, isC0OrSpace c = false ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' := by
   have hbase := validPathAbsolute_chars pa.path
   refine ⟨?_, hbase.2⟩
-  have hrl : pa.render.toList = '/' :: List.intercalate ['/'] (pa.path.segs.map (·.renderList)) := by
+  have hrl : pa.render.toList = '/' :: List.intercalate ['/'] (pa.path.segments.map (·.renderList)) := by
     simp [ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render, ValidPathAbsolute.renderList]
-  refine ⟨List.intercalate ['/'] (pa.path.segs.map (·.renderList)), hrl, ?_⟩
+  refine ⟨List.intercalate ['/'] (pa.path.segments.map (·.renderList)), hrl, ?_⟩
   have hnds := pa.notDoubleSlash
-  cases hsegs : pa.path.segs with
+  cases hsegs : pa.path.segments with
   | nil => exact False.elim (pa.path.nonEmpty hsegs)
   | cons s0 rest =>
       cases rest with
@@ -381,15 +381,15 @@ private theorem validIPv6Derivation_chars (v6 : ValidIPv6Derivation) :
       isASCIIDigit c = true ∨ c = '.' := by
     intro v4 c hc
     unfold ValidIPv4Derivation.renderList at hc
-    rcases mem_intercalate_elem '.' [v4.p1.chars, v4.p2.chars, v4.p3.chars, v4.p4.chars] c hc with
+    rcases mem_intercalate_elem '.' [v4.firstPart.chars, v4.secondPart.chars, v4.thirdPart.chars, v4.fourthPart.chars] c hc with
       ⟨seg, hseg, hcs⟩ | rfl
     · have hv : isValidIPv4PartList seg = true := by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hseg
         rcases hseg with rfl | rfl | rfl | rfl
-        · exact v4.p1.valid
-        · exact v4.p2.valid
-        · exact v4.p3.valid
-        · exact v4.p4.valid
+        · exact v4.firstPart.valid
+        · exact v4.secondPart.valid
+        · exact v4.thirdPart.valid
+        · exact v4.fourthPart.valid
       exact Or.inl (List.all_eq_true.mp (isValidIPv4PartList_all_digits hv).2.1 c hcs)
     · exact Or.inr rfl
   have pv4_chars : ∀ (pv4 : ValidIPv6PiecesAndIPv4Derivation), ∀ c ∈ pv4.renderList,
@@ -400,7 +400,7 @@ private theorem validIPv6Derivation_chars (v6 : ValidIPv6Derivation) :
         rcases ipv4_chars v4 c hc with hd | rfl
         · left; simp [isASCIIHexDigit, Infra.isASCIIHexDigit, Infra.isASCIIUpperHexDigit, hd]
         · right; right; rfl
-    | piecesAndIPv4 pre v4 =>
+    | piecesFollowedByIPv4 pre v4 =>
         simp only [ValidIPv6PiecesAndIPv4Derivation.renderList, List.mem_append, List.mem_cons] at hc
         rcases hc with hp | rfl | hv
         · rcases pieces_chars pre c hp with hx | rfl
@@ -432,7 +432,7 @@ private theorem validIPv6Derivation_chars (v6 : ValidIPv6Derivation) :
         · right; left; rfl
         · right; left; rfl
         · cases post with
-          | none => simp [IPv6CompressedTail.renderList] at hpost
+          | empty => simp [IPv6CompressedSuffix.renderList] at hpost
           | pieces ps =>
               rcases pieces_chars ps c hpost with hx | rfl
               · left; exact hx
@@ -457,20 +457,20 @@ private theorem isURLHostDelimiter_false_props {c : Char} (hd : isURLHostDelimit
   exact ⟨hc0, hsl, hbs, hq, hha, hat, hcol, hlb, hrb⟩
 
 private theorem validHost_props (h : ValidHostDerivation) :
-    renderHost h ≠ "" ∧
-    ¬ isWindowsDriveLetter (renderHost h) ∧
-    (∀ c ∈ (renderHost h).toList,
+    ValidHostDerivation.render h ≠ "" ∧
+    ¬ isWindowsDriveLetter (ValidHostDerivation.render h) ∧
+    (∀ c ∈ (ValidHostDerivation.render h).toList,
       isC0OrSpace c = false ∧ c ≠ '/' ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' ∧ c ≠ '@') ∧
-    ((¬ ∃ ps, h = .ipv6 ps) → ∀ c ∈ (renderHost h).toList, c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']') := by
+    ((¬ ∃ ps, h = .ipv6 ps) → ∀ c ∈ (ValidHostDerivation.render h).toList, c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']') := by
   cases h with
   | domain dom =>
-      have hdelim := domainParserToASCII_strict_no_delimiters dom.raw dom.ascii dom.strictValid
+      have hdelim := domainParserToASCII_strict_no_delimiters dom.raw dom.asciiDomain dom.strictValid
       have hne : dom.raw ≠ "" := by
         intro he
         have hst := dom.strictValid
         rw [he] at hst
-        have hlow := domainParserToASCII_strict_ascii_eq_lower "" dom.ascii (by decide) hst
-        have hval := dom.ascii.nonEmpty
+        have hlow := domainParserToASCII_strict_ascii_eq_lower "" dom.asciiDomain (by decide) hst
+        have hval := dom.asciiDomain.nonEmpty
         simp [Infra.asciiLowercase] at hlow
         exact hval hlow
       have hnwd : ¬ isWindowsDriveLetter dom.raw := by
@@ -499,9 +499,9 @@ private theorem validHost_props (h : ValidHostDerivation) :
                       have hasc : isASCIIString dom.raw = true := by
                         simp [isASCIIString, Infra.isASCIIString, hcs, hasc1,
                           show Infra.isASCIICodePoint '|' = true from by decide]
-                      have hlow := domainParserToASCII_strict_ascii_eq_lower dom.raw dom.ascii hasc dom.strictValid
-                      have hfb := domainParserToASCII_strict_valid dom.raw dom.ascii dom.strictValid
-                      have hmem : '|' ∈ dom.ascii.val.val.toList := by
+                      have hlow := domainParserToASCII_strict_ascii_eq_lower dom.raw dom.asciiDomain hasc dom.strictValid
+                      have hfb := domainParserToASCII_strict_valid dom.raw dom.asciiDomain dom.strictValid
+                      have hmem : '|' ∈ dom.asciiDomain.val.val.toList := by
                         rw [hlow, Infra.asciiLowercase,
                           Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string, hcs]
                         simp [show Infra.asciiLowerChar '|' = '|' from by decide]
@@ -565,8 +565,8 @@ private theorem validHost_props (h : ValidHostDerivation) :
         fun _ c hc => ⟨(hchars c hc).2.2.2.2.2.2.1, (hchars c hc).2.2.2.2.2.2.2.1,
           (hchars c hc).2.2.2.2.2.2.2.2⟩⟩
   | ipv6 v6 =>
-      have hne : renderHost (.ipv6 v6 : ValidHostDerivation) ≠ "" := by
-        simp only [renderHost]
+      have hne : ValidHostDerivation.render (.ipv6 v6 : ValidHostDerivation) ≠ "" := by
+        simp only [ValidHostDerivation.render]
         intro he
         have := congrArg String.toList he
         simp [String.toList_append] at this
@@ -585,7 +585,7 @@ private theorem validHost_props (h : ValidHostDerivation) :
                 simp [htail, hbad] at hwd
             | cons _ _ => simp [htail] at hwd
       refine ⟨hne, hnwd, fun c hc => ?_, fun hno => False.elim (hno ⟨v6, rfl⟩)⟩
-      simp only [renderHost, String.toList_append,
+      simp only [ValidHostDerivation.render, String.toList_append,
         show ("[" : String).toList = ['['] from rfl,
         show ("]" : String).toList = [']'] from rfl,
         List.mem_append, List.mem_singleton] at hc
@@ -596,34 +596,34 @@ private theorem validHost_props (h : ValidHostDerivation) :
       · decide
 
 private theorem validOpaqueHost_props (oh : ValidOpaqueHostDerivation) :
-    renderOpaqueHost oh ≠ "" ∧
-    (∀ c ∈ (renderOpaqueHost oh).toList,
+    ValidOpaqueHostDerivation.render oh ≠ "" ∧
+    (∀ c ∈ (ValidOpaqueHostDerivation.render oh).toList,
       isC0OrSpace c = false ∧ c ≠ '/' ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' ∧ c ≠ '@') ∧
-    ((¬ ∃ ps, oh = .ipv6 ps) → ∀ c ∈ (renderOpaqueHost oh).toList, c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']') := by
+    ((¬ ∃ ps, oh = .ipv6 ps) → ∀ c ∈ (ValidOpaqueHostDerivation.render oh).toList, c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']') := by
   cases oh with
   | units us hne hall =>
-      have hne_str : renderOpaqueHost (.units us hne hall) ≠ "" := by
+      have hne_str : ValidOpaqueHostDerivation.render (.units us hne hall) ≠ "" := by
         intro he
         have hl : renderURLUnitsList us = [] := by
-          simpa [renderOpaqueHost, renderURLUnits] using congrArg String.toList he
+          simpa [ValidOpaqueHostDerivation.render, renderURLUnits] using congrArg String.toList he
         cases us with
         | nil => exact hne rfl
         | cons u _ =>
             cases u <;> simp [renderURLUnitsList, URLUnit.renderList] at hl
-      have hchars : ∀ c ∈ (renderOpaqueHost (.units us hne hall)).toList,
+      have hchars : ∀ c ∈ (ValidOpaqueHostDerivation.render (.units us hne hall)).toList,
           isC0OrSpace c = false ∧ c ≠ '/' ∧ c ≠ '\\' ∧ c ≠ '?' ∧ c ≠ '#' ∧ c ≠ '@' ∧
           c ≠ ':' ∧ c ≠ '[' ∧ c ≠ ']' := by
         intro c hc
         have hc' : c ∈ renderURLUnitsList us := by
-          simpa [renderOpaqueHost, renderURLUnits] using hc
+          simpa [ValidOpaqueHostDerivation.render, renderURLUnits] using hc
         simp only [renderURLUnitsList, List.mem_flatMap] at hc'
         rcases hc' with ⟨u, hu, hcu⟩
         have hv := hall u hu
         cases u with
-        | cp x =>
+        | codePoint x =>
             simp only [URLUnit.renderList, List.mem_singleton] at hcu
             subst hcu
-            simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hv
+            simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true'] at hv
             have hp := isURLCodePoint_props hv.1
             have hfb : isForbiddenHostCodePoint c = false := hv.2
             have hne_slash : c ≠ '/' := fun he => by subst he; cases hfb
@@ -633,9 +633,9 @@ private theorem validOpaqueHost_props (oh : ValidOpaqueHostDerivation) :
             have hne_lb : c ≠ '[' := fun he => by subst he; cases hfb
             have hne_rb : c ≠ ']' := fun he => by subst he; cases hfb
             exact ⟨hp.1, hne_slash, hp.2.2.1, hne_q, hp.2.2.2.1, hne_at, hne_col, hne_lb, hne_rb⟩
-        | pct h1 h2 =>
+        | percentEncodedByte h1 h2 =>
             simp only [URLUnit.renderList, List.mem_cons, List.not_mem_nil, or_false] at hcu
-            simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hv
+            simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true'] at hv
             have hc1 := isASCIIHexDigit_not_c0OrSpace hv.1.1.1.1
             rcases isASCIIHexDigit_no_delim hv.1.1.1.1 with ⟨_, h1sl, h1bs, h1q, h1ha, h1col, h1at, h1lb, h1rb, _⟩
             have hc2 := isASCIIHexDigit_not_c0OrSpace hv.1.1.1.2
@@ -649,13 +649,13 @@ private theorem validOpaqueHost_props (oh : ValidOpaqueHostDerivation) :
         fun _ c hc => ⟨(hchars c hc).2.2.2.2.2.2.1, (hchars c hc).2.2.2.2.2.2.2.1,
           (hchars c hc).2.2.2.2.2.2.2.2⟩⟩
   | ipv6 v6 =>
-      have hne_str : renderOpaqueHost (.ipv6 v6) ≠ "" := by
-        simp only [renderOpaqueHost]
+      have hne_str : ValidOpaqueHostDerivation.render (.ipv6 v6) ≠ "" := by
+        simp only [ValidOpaqueHostDerivation.render]
         intro he
         have := congrArg String.toList he
         simp [String.toList_append] at this
       refine ⟨hne_str, fun c hc => ?_, fun hno => False.elim (hno ⟨v6, rfl⟩)⟩
-      simp only [renderOpaqueHost, String.toList_append,
+      simp only [ValidOpaqueHostDerivation.render, String.toList_append,
         show ("[" : String).toList = ['['] from rfl,
         show ("]" : String).toList = [']'] from rfl,
         List.mem_append, List.mem_singleton] at hc
@@ -758,11 +758,11 @@ private theorem splitHostPort_ipv6 (v6 : ValidIPv6Derivation) (p? : Option Valid
 
 private theorem splitHostPort_validHost (h : ValidHostDerivation)
     (p? : Option ValidURLPort) :
-    splitHostPort false ((renderHost h).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) =
-      ((renderHost h).toList, p?.map (·.raw.toList)) := by
+    splitHostPort false ((ValidHostDerivation.render h).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) =
+      ((ValidHostDerivation.render h).toList, p?.map (·.raw.toList)) := by
   cases h with
   | ipv6 v6 =>
-      simpa [renderHost, String.toList_append, List.append_assoc] using splitHostPort_ipv6 v6 p?
+      simpa [ValidHostDerivation.render, String.toList_append, List.append_assoc] using splitHostPort_ipv6 v6 p?
   | domain dom =>
       have hno := (validHost_props (.domain dom)).2.2.2 (by rintro ⟨ps, he⟩; cases he)
       cases p? with
@@ -776,11 +776,11 @@ private theorem splitHostPort_validHost (h : ValidHostDerivation)
 
 private theorem splitHostPort_validOpaqueHost (oh : ValidOpaqueHostDerivation)
     (p? : Option ValidURLPort) :
-    splitHostPort false ((renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) =
-      ((renderOpaqueHost oh).toList, p?.map (·.raw.toList)) := by
+    splitHostPort false ((ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) =
+      ((ValidOpaqueHostDerivation.render oh).toList, p?.map (·.raw.toList)) := by
   cases oh with
   | ipv6 v6 =>
-      simpa [renderOpaqueHost, String.toList_append, List.append_assoc] using splitHostPort_ipv6 v6 p?
+      simpa [ValidOpaqueHostDerivation.render, String.toList_append, List.append_assoc] using splitHostPort_ipv6 v6 p?
   | units us hne hall =>
       have hno := (validOpaqueHost_props (.units us hne hall)).2.2 (by rintro ⟨ps, he⟩; cases he)
       cases p? with
@@ -789,7 +789,7 @@ private theorem splitHostPort_validOpaqueHost (oh : ValidOpaqueHostDerivation)
 
 private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
     (d : ValidURLDerivation base) :
-    ∀ c ∈ (renderURLGrammar d).toList, isC0OrSpace c = false := by
+    ∀ c ∈ (ValidURLDerivation.render d).toList, isC0OrSpace c = false := by
   have hq : ∀ (q? : Option ValidURLQuery) c,
       c ∈ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "").toList → isC0OrSpace c = false := by
     intro q? c hc
@@ -836,8 +836,8 @@ private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
     · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
       subst this; decide
     · exact ((validHost_props sr.host).2.2.1 c hh).1
-    · exact hp sr.port? c hpo
-    · exact hpa sr.path? c hpa_c
+    · exact hp sr.port c hpo
+    · exact hpa sr.path c hpa_c
   have hsrf : ∀ (sr : ValidSchemeRelativeFile) c, c ∈ sr.render.toList → isC0OrSpace c = false := by
     intro sr c hc
     simp only [ValidSchemeRelativeFile.render, String.toList_append, List.mem_append] at hc
@@ -861,19 +861,19 @@ private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
     rcases hc with (hsl | hau) | hpc
     · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
       subst this; decide
-    · cases hau_b : sr.auth with
+    · cases hau_b : sr.hostAndPort with
       | empty => simp [hau_b, ValidOpaqueHostAndPort.render] at hau
-      | hostPort oh p? =>
+      | hostAndPort oh p? =>
           rw [hau_b] at hau
           simp only [ValidOpaqueHostAndPort.render, String.toList_append, List.mem_append] at hau
           rcases hau with hoh | hpc
           · exact ((validOpaqueHost_props oh).2.1 c hoh).1
           · exact hp p? c hpc
-    · exact hpa sr.path? c hpc
+    · exact hpa sr.path c hpc
   intro c hc
   cases d with
   | absolute abs f? =>
-      simp only [renderURLGrammar, String.toList_append, List.mem_append] at hc
+      simp only [ValidURLDerivation.render, String.toList_append, List.mem_append] at hc
       rcases hc with habs | hfc
       · cases abs with
         | special s _ body q? =>
@@ -900,25 +900,25 @@ private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
               subst this; decide
             · cases body with
               | schemeRelative sr => exact hsr sr c hbd
-              | pathAbsoluteNonAuth pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).1
+              | pathAbsoluteNonAuthority pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).1
               | opaquePath op => exact ((validOpaquePath_chars op).1 c hbd).1
             · exact hq q? c hqc
       · exact hf f? c hfc
   | relative rel =>
       cases rel with
-      | opaqueBaseFrag _ _ _ frag =>
-          simp only [renderURLGrammar, ValidRelativeURLWithFragment.render, String.toList_append,
+      | opaqueBaseFragment _ _ _ frag =>
+          simp only [ValidURLDerivation.render, ValidRelativeURLWithFragment.render, String.toList_append,
             List.mem_append] at hc
           rcases hc with hh | hfr
           · have : c = '#' := by simpa using hh
             subst this; decide
           · exact (validURLUnits_chars_str frag c hfr).1
-      | nonOpaque _ body q? f? =>
-          simp only [renderURLGrammar, ValidRelativeURLWithFragment.render, String.toList_append,
+      | nonOpaqueBase _ body q? f? =>
+          simp only [ValidURLDerivation.render, ValidRelativeURLWithFragment.render, String.toList_append,
             List.mem_append] at hc
           rcases hc with (hbd | hqc) | hfc
           · cases body with
-            | pathAbsoluteNonAuth pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).1
+            | pathAbsoluteNonAuthority pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).1
             | pathRelativeSchemeLess pr => exact ((validPathRelative_chars pr.path).2 c hbd).1
             | schemeRelativeSpecial _ _ _ sr => exact hsrs sr c hbd
             | schemeRelativeFile _ _ _ sr => exact hsrf sr c hbd
@@ -928,8 +928,8 @@ private theorem validURLDerivation_no_c0OrSpace {base : Option URLRecord}
 
 private theorem preprocessInputList_eq_self_of_valid {base : Option URLRecord}
     (d : ValidURLDerivation base) :
-    preprocessInputList (renderURLGrammar d).toList = ((renderURLGrammar d).toList, []) := by
-  have herr : (preprocessInputList (renderURLGrammar d).toList).2 = [] := by
+    preprocessInputList (ValidURLDerivation.render d).toList = ((ValidURLDerivation.render d).toList, []) := by
+  have herr : (preprocessInputList (ValidURLDerivation.render d).toList).2 = [] := by
     rw [preprocessInputList_errors_nil_iff]
     have hno := validURLDerivation_no_c0OrSpace d
     refine ⟨fun h t hh ht => ?_, fun c hc => ?_⟩
@@ -938,12 +938,12 @@ private theorem preprocessInputList_eq_self_of_valid {base : Option URLRecord}
       · rfl
       · have hc0 := isASCIITabOrNewline_imp_c0OrSpace htab
         rw [hno c hc] at hc0; cases hc0
-  have heq := preprocessInputList_eq_of_errors_nil (renderURLGrammar d).toList herr
+  have heq := preprocessInputList_eq_of_errors_nil (ValidURLDerivation.render d).toList herr
   exact Prod.ext heq herr
 
 private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
     (hnone : scanSchemePrefixList xs = none)
-    (hsuf : suf = [] ∨ ∃ d tail, suf = d :: tail ∧ isSchemeContChar d = false ∧ d ≠ ':') :
+    (hsuf : suf = [] ∨ ∃ d tail, suf = d :: tail ∧ isURLSchemeContinuationChar d = false ∧ d ≠ ':') :
     scanSchemePrefixList (xs ++ suf) = none := by
   cases xs with
   | nil =>
@@ -954,7 +954,7 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
         · next ha =>
           exfalso
           have hfin : ∀ n : Fin 128, isASCIIAlpha (Char.ofNat n.val) = true →
-              isSchemeContChar (Char.ofNat n.val) = true := by decide
+              isURLSchemeContinuationChar (Char.ofNat n.val) = true := by decide
           have h7f : d.toNat ≤ 0x7F := by
             simp only [Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
               Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at ha; omega
@@ -966,15 +966,15 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
       simp only [List.cons_append, scanSchemePrefixList]
       by_cases ha : isASCIIAlpha c0
       · simp only [ha, ↓reduceIte]
-        cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
+        cases hsp : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) rest with
         | mk pre tail? =>
             cases tail? with
             | none =>
-                have hnf := (splitFirstChar_eq_none_iff (fun c => !isSchemeContChar c) rest).mp (by rw [splitFirstChar, hsp])
+                have hnf := (splitFirstChar_eq_none_iff (fun c => !isURLSchemeContinuationChar c) rest).mp (by rw [splitFirstChar, hsp])
                 rw [splitFirstChar, hsp] at hnf
                 rcases hsuf with rfl | ⟨d, tail, rfl, hnc, hne⟩
                 · simp [hsp]
-                · have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (rest ++ d :: tail) =
+                · have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) (rest ++ d :: tail) =
                       (rest, some (d, tail)) := by
                     apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
                     exact ⟨rfl, (fun x hx => hnf.2 x hx), by simp [hnc]⟩
@@ -985,8 +985,8 @@ private theorem scanSchemePrefixList_append_noncont {xs suf : List Char}
                 have hd : d ≠ ':' := by
                   intro he; subst he
                   simp [scanSchemePrefixList, ha, hsp] at hnone
-                have hs := (splitFirstChar_eq_some_iff (fun c => !isSchemeContChar c) rest pre d post).mp hsp
-                have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) (rest ++ suf) =
+                have hs := (splitFirstChar_eq_some_iff (fun c => !isURLSchemeContinuationChar c) rest pre d post).mp hsp
+                have hsp2 : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) (rest ++ suf) =
                     (pre, some (d, post ++ suf)) := by
                   apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
                   exact ⟨by simp [hs.1], hs.2.1, hs.2.2⟩
@@ -1100,7 +1100,7 @@ private theorem startsWithWindowsDriveLetter_false_of_pathRelativeSchemeLess
                 · have hscan := pr.noSchemePrefix
                   rw [hrl] at hscan
                   simp [scanSchemePrefixList, hwd1, Bikeshed2Lean.splitFirst,
-                    show isSchemeContChar ':' = false from by decide] at hscan
+                    show isURLSchemeContinuationChar ':' = false from by decide] at hscan
                 · exact hno_pipe (by rw [hrl]; simp)
             | cons c3 rest3 =>
                 simp only [isWindowsDriveLetter, String.toList_ofList, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hwd
@@ -1110,7 +1110,7 @@ private theorem startsWithWindowsDriveLetter_false_of_pathRelativeSchemeLess
                 · have hscan := pr.noSchemePrefix
                   rw [hrl] at hscan
                   simp [scanSchemePrefixList, hwd1, Bikeshed2Lean.splitFirst,
-                    show isSchemeContChar ':' = false from by decide] at hscan
+                    show isURLSchemeContinuationChar ':' = false from by decide] at hscan
                 · exact hno_pipe (by rw [hrl]; simp)
   · exact Bool.eq_false_iff.mpr hwd
 
@@ -1140,13 +1140,13 @@ private theorem list_map_renderList_injective {l₁ l₂ : List ValidURLPathSegm
 
 private theorem validPathAbsolute_render_injective {p₁ p₂ : ValidPathAbsolute}
     (h : p₁.render = p₂.render) : p₁ = p₂ := by
-  have hlist : List.intercalate ['/'] (p₁.segs.map (·.renderList)) =
-      List.intercalate ['/'] (p₂.segs.map (·.renderList)) := by
+  have hlist : List.intercalate ['/'] (p₁.segments.map (·.renderList)) =
+      List.intercalate ['/'] (p₂.segments.map (·.renderList)) := by
     have hc := congrArg String.toList h
     simp only [ValidPathAbsolute.render, ValidPathAbsolute.renderList, String.toList_ofList,
       List.cons.injEq] at hc
     exact hc.2
-  have hsegs_list : p₁.segs.map (·.renderList) = p₂.segs.map (·.renderList) := by
+  have hsegs_list : p₁.segments.map (·.renderList) = p₂.segments.map (·.renderList) := by
     apply intercalate_injective '/'
     · simp [p₁.nonEmpty]
     · simp [p₂.nonEmpty]
@@ -1164,10 +1164,10 @@ private theorem validPathAbsolute_render_injective {p₁ p₂ : ValidPathAbsolut
 
 private theorem validPathRelative_render_injective {p₁ p₂ : ValidPathRelative}
     (h : p₁.render = p₂.render) : p₁ = p₂ := by
-  have hlist : List.intercalate ['/'] (p₁.segs.map (·.renderList)) =
-      List.intercalate ['/'] (p₂.segs.map (·.renderList)) := by
+  have hlist : List.intercalate ['/'] (p₁.segments.map (·.renderList)) =
+      List.intercalate ['/'] (p₂.segments.map (·.renderList)) := by
     simpa [ValidPathRelative.render, ValidPathRelative.renderList] using congrArg String.toList h
-  have hsegs_list : p₁.segs.map (·.renderList) = p₂.segs.map (·.renderList) := by
+  have hsegs_list : p₁.segments.map (·.renderList) = p₂.segments.map (·.renderList) := by
     apply intercalate_injective '/'
     · simp [p₁.nonEmpty]
     · simp [p₂.nonEmpty]
@@ -1256,10 +1256,10 @@ private theorem split_slash_host_port_path {h₁ h₂ : List Char} {p₁? p₂? 
   exact ⟨hh, validPathAbsolute_opt_injective hps⟩
 
 private theorem validSchemeRelativeSpecial_render_injective {d₁ d₂ : ValidSchemeRelativeSpecial} (h : d₁.render = d₂.render) : d₁ = d₂ := by
-  have hlist : ((renderHost d₁.host).toList ++ (d₁.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-      (d₁.path?.map (·.render.toList) |>.getD []) =
-      ((renderHost d₂.host).toList ++ (d₂.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-      (d₂.path?.map (·.render.toList) |>.getD []) := by
+  have hlist : ((ValidHostDerivation.render d₁.host).toList ++ (d₁.port.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+      (d₁.path.map (·.render.toList) |>.getD []) =
+      ((ValidHostDerivation.render d₂.host).toList ++ (d₂.port.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+      (d₂.path.map (·.render.toList) |>.getD []) := by
     have hc := congrArg String.toList h
     simp only [ValidSchemeRelativeSpecial.render, String.toList_append,
       show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append,
@@ -1273,11 +1273,11 @@ private theorem validSchemeRelativeSpecial_render_injective {d₁ d₂ : ValidSc
       intro x?; cases x? <;> simp
     simpa [h1, h2, List.append_assoc] using hc
   have hnoslash : ∀ (sr : ValidSchemeRelativeSpecial) c,
-      c ∈ (renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) → c ≠ '/' := by
+      c ∈ (ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) → c ≠ '/' := by
     intro sr c hc
     rcases List.mem_append.mp hc with hh | hp
     · exact ((validHost_props sr.host).2.2.1 c hh).2.1
-    · cases hp? : sr.port? with
+    · cases hp? : sr.port with
       | none => simp [hp?] at hp
       | some p =>
           simp only [hp?, Option.map_some, Option.getD_some, List.mem_cons] at hp
@@ -1285,14 +1285,14 @@ private theorem validSchemeRelativeSpecial_render_injective {d₁ d₂ : ValidSc
           · decide
           · exact (validURLPort_chars p c hpm).2.2.1
   rcases split_slash_host_port_path (hnoslash d₁) (hnoslash d₂) hlist with ⟨hhp, hpath⟩
-  have hsp1 := splitHostPort_validHost d₁.host d₁.port?
-  have hsp2 := splitHostPort_validHost d₂.host d₂.port?
+  have hsp1 := splitHostPort_validHost d₁.host d₁.port
+  have hsp2 := splitHostPort_validHost d₂.host d₂.port
   rw [hhp, hsp2] at hsp1
   have hf := Prod.mk.inj hsp1
   have hhost := hostGrammar_unique (string_ext_list hf.1.symm)
-  have hport : d₁.port? = d₂.port? := by
+  have hport : d₁.port = d₂.port := by
     have h2 := hf.2
-    cases p1 : d₁.port? <;> cases p2 : d₂.port? <;> simp [p1, p2] at h2 ⊢
+    cases p1 : d₁.port <;> cases p2 : d₂.port <;> simp [p1, p2] at h2 ⊢
     rename_i u1 u2
     have hr := string_ext_list h2.symm
     cases u1; cases u2; simp at hr; subst hr; rfl
@@ -1304,26 +1304,26 @@ private theorem validOpaqueHostAndPort_render_injective {a₁ a₂ : ValidOpaque
   | empty =>
       cases a₂ with
       | empty => rfl
-      | hostPort oh p? =>
+      | hostAndPort oh p? =>
           exfalso
           have hne := (validOpaqueHost_props oh).1
           simp only [ValidOpaqueHostAndPort.render] at h
-          have hl : (renderOpaqueHost oh).toList ++ (p?.map (fun p => ":" ++ p.raw) |>.getD "").toList = [] := by
+          have hl : (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ":" ++ p.raw) |>.getD "").toList = [] := by
             simpa [String.toList_append] using congrArg String.toList h.symm
           exact hne (string_ext_list (List.append_eq_nil_iff.mp hl).1)
-  | hostPort oh1 p1? =>
+  | hostAndPort oh1 p1? =>
       cases a₂ with
       | empty =>
           exfalso
           have hne := (validOpaqueHost_props oh1).1
           simp only [ValidOpaqueHostAndPort.render] at h
-          have hl : (renderOpaqueHost oh1).toList ++ (p1?.map (fun p => ":" ++ p.raw) |>.getD "").toList = [] := by
+          have hl : (ValidOpaqueHostDerivation.render oh1).toList ++ (p1?.map (fun p => ":" ++ p.raw) |>.getD "").toList = [] := by
             simpa [String.toList_append] using congrArg String.toList h
           exact hne (string_ext_list (List.append_eq_nil_iff.mp hl).1)
-      | hostPort oh2 p2? =>
+      | hostAndPort oh2 p2? =>
           have h1 : ∀ (oh : ValidOpaqueHostDerivation) (p? : Option ValidURLPort),
-              (ValidOpaqueHostAndPort.hostPort oh p?).render.toList =
-              (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD []) := by
+              (ValidOpaqueHostAndPort.hostAndPort oh p?).render.toList =
+              (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD []) := by
             intro oh p?
             cases p? <;> simp [ValidOpaqueHostAndPort.render, String.toList_append,
               show (":" : String).toList = [':'] from rfl]
@@ -1352,7 +1352,7 @@ private theorem validSchemeRelative_render_injective {d₁ d₂ : ValidSchemeRel
     intro a c hc
     cases a with
     | empty => simp [ValidOpaqueHostAndPort.render] at hc
-    | hostPort oh p? =>
+    | hostAndPort oh p? =>
         simp only [ValidOpaqueHostAndPort.render, String.toList_append, List.mem_append] at hc
         rcases hc with hoh | hp
         · exact ((validOpaqueHost_props oh).2.1 c hoh).2.1
@@ -1368,7 +1368,7 @@ private theorem validSchemeRelative_render_injective {d₁ d₂ : ValidSchemeRel
       (x?.map (·.render) |>.getD "").toList = (x?.map (·.render.toList) |>.getD []) := by
     intro x?; cases x? <;> simp
   rw [h2, h2] at hc
-  rcases split_slash_host_port_path (ha_ns d₁.auth) (ha_ns d₂.auth) hc with ⟨hau, hpa⟩
+  rcases split_slash_host_port_path (ha_ns d₁.hostAndPort) (ha_ns d₂.hostAndPort) hc with ⟨hau, hpa⟩
   have hau' := validOpaqueHostAndPort_render_injective (string_ext_list hau)
   cases d₁; cases d₂; simp only at hau' hpa; subst hau'; subst hpa; rfl
 
@@ -1378,10 +1378,10 @@ private theorem validSchemeRelativeFile_render_injective {d₁ d₂ : ValidSchem
     show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append,
     List.cons.injEq, true_and] at hc
   have host_head_ne_slash : ∀ (hv : ValidHostDerivation),
-      (renderHost hv).toList ≠ [] ∧ (renderHost hv).toList.head? ≠ some '/' := by
+      (ValidHostDerivation.render hv).toList ≠ [] ∧ (ValidHostDerivation.render hv).toList.head? ≠ some '/' := by
     intro hv
     have hp := validHost_props hv
-    cases hcs : (renderHost hv).toList with
+    cases hcs : (ValidHostDerivation.render hv).toList with
     | nil => exact False.elim (hp.1 (String.ext (by simp [hcs])))
     | cons c0 _ =>
         exact ⟨by simp, fun he => (hp.2.2.1 c0 (by rw [hcs]; simp)).2.1 (Option.some.inj he)⟩
@@ -1413,7 +1413,7 @@ private theorem validSchemeRelativeFile_render_injective {d₁ d₂ : ValidSchem
           exfalso
           have hhead1 := (validPathAbsolute_chars p1).1
           have hhead2 := (host_head_ne_slash hv).2
-          cases hl : (renderHost hv).toList with
+          cases hl : (ValidHostDerivation.render hv).toList with
           | nil => exact (host_head_ne_slash hv).1 hl
           | cons c0 rest =>
               dsimp only at hc
@@ -1432,7 +1432,7 @@ private theorem validSchemeRelativeFile_render_injective {d₁ d₂ : ValidSchem
           exfalso
           have hhead2 := (validPathAbsolute_chars p2).1
           have hhead1 := (host_head_ne_slash hv1).2
-          cases hl : (renderHost hv1).toList with
+          cases hl : (ValidHostDerivation.render hv1).toList with
           | nil => exact (host_head_ne_slash hv1).1 hl
           | cons c0 rest =>
               dsimp only at hc
@@ -1458,7 +1458,7 @@ private theorem validNonSpecialBody_render_injective {b₁ b₂ : ValidNonSpecia
   | schemeRelative sr1 =>
       cases b₂ with
       | schemeRelative sr2 => exact congrArg ValidNonSpecialBody.schemeRelative (validSchemeRelative_render_injective h)
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso
           rcases (validPathAbsoluteNonAuth_chars pa2).1 with ⟨rest, hpa, hns⟩
           simp only [ValidNonSpecialBody.render, ValidSchemeRelative.render, String.toList_append,
@@ -1471,7 +1471,7 @@ private theorem validNonSpecialBody_render_injective {b₁ b₂ : ValidNonSpecia
           simp only [ValidNonSpecialBody.render, ValidSchemeRelative.render, String.toList_append,
             show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append] at hc
           exact hns (by rw [← hc]; simp)
-  | pathAbsoluteNonAuth pa1 =>
+  | pathAbsoluteNonAuthority pa1 =>
       cases b₂ with
       | schemeRelative sr2 =>
           exfalso
@@ -1480,7 +1480,7 @@ private theorem validNonSpecialBody_render_injective {b₁ b₂ : ValidNonSpecia
             show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append] at hc
           rw [hpa, List.cons.injEq] at hc
           exact hns (by rw [hc.2]; simp)
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           have hp := validPathAbsolute_render_injective h
           cases pa1; cases pa2; simp only at hp; subst hp; rfl
       | opaquePath op2 =>
@@ -1498,7 +1498,7 @@ private theorem validNonSpecialBody_render_injective {b₁ b₂ : ValidNonSpecia
           simp only [ValidNonSpecialBody.render, ValidSchemeRelative.render, String.toList_append,
             show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append] at hc
           exact hns (by rw [hc]; simp)
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso
           have h1 := (validPathAbsolute_chars pa2.path).1
           have h2 := (validOpaquePath_chars op1).2
@@ -1589,8 +1589,8 @@ private theorem validAbsoluteURL_no_hash (abs : ValidAbsoluteURL) :
       · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
         subst this; decide
       · exact ((validHost_props body.host).2.2.1 c hh).2.2.2.2.1
-      · exact hno_p body.port? hpo
-      · exact hno_pa body.path? hpa
+      · exact hno_p body.port hpo
+      · exact hno_pa body.path hpa
       · exact hno_q q? hqc
   | file s _ body q? =>
       simp only [ValidAbsoluteURL.render, ValidSchemeRelativeFile.render, String.toList_append,
@@ -1624,16 +1624,16 @@ private theorem validAbsoluteURL_no_hash (abs : ValidAbsoluteURL) :
             rcases hbd with (hsl | hau) | hpa
             · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
               subst this; decide
-            · cases hau_b : sr.auth with
+            · cases hau_b : sr.hostAndPort with
               | empty => simp [hau_b, ValidOpaqueHostAndPort.render] at hau
-              | hostPort oh p? =>
+              | hostAndPort oh p? =>
                   rw [hau_b] at hau
                   simp only [ValidOpaqueHostAndPort.render, String.toList_append, List.mem_append] at hau
                   rcases hau with hoh | hpo
                   · exact ((validOpaqueHost_props oh).2.1 c hoh).2.2.2.2.1
                   · exact hno_p p? hpo
-            · exact hno_pa sr.path? hpa
-        | pathAbsoluteNonAuth pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).2.2.2
+            · exact hno_pa sr.path hpa
+        | pathAbsoluteNonAuthority pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hbd).2.2.2
         | opaquePath op => exact ((validOpaquePath_chars op).1 c hbd).2.2.2.1
       · exact hno_q q? hqc
 
@@ -1662,7 +1662,7 @@ private theorem validRelativeBody_no_hash_q {base : Option URLRecord}
         exact ⟨hp.2.2.1, hp.2.2.2⟩
   intro c hc
   cases body with
-  | pathAbsoluteNonAuth pa =>
+  | pathAbsoluteNonAuthority pa =>
       have hp := (validPathAbsoluteNonAuth_chars pa).2 c hc
       exact ⟨hp.2.2.1, hp.2.2.2⟩
   | pathRelativeSchemeLess pr =>
@@ -1676,8 +1676,8 @@ private theorem validRelativeBody_no_hash_q {base : Option URLRecord}
         subst this; decide
       · have hp := (validHost_props sr.host).2.2.1 c hh
         exact ⟨hp.2.2.2.1, hp.2.2.2.2.1⟩
-      · exact hno_p sr.port? c hpo
-      · exact hno_pa sr.path? c hpa
+      · exact hno_p sr.port c hpo
+      · exact hno_pa sr.path c hpa
   | schemeRelativeFile _ _ _ sr =>
       simp only [ValidRelativeBody.render, ValidSchemeRelativeFile.render, String.toList_append,
         List.mem_append] at hc
@@ -1703,16 +1703,16 @@ private theorem validRelativeBody_no_hash_q {base : Option URLRecord}
       rcases hc with (hsl | hau) | hpa
       · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
         subst this; decide
-      · cases hau_b : sr.auth with
+      · cases hau_b : sr.hostAndPort with
         | empty => simp [hau_b, ValidOpaqueHostAndPort.render] at hau
-        | hostPort oh p? =>
+        | hostAndPort oh p? =>
             rw [hau_b] at hau
             simp only [ValidOpaqueHostAndPort.render, String.toList_append, List.mem_append] at hau
             rcases hau with hoh | hpo
             · have hp := (validOpaqueHost_props oh).2.1 c hoh
               exact ⟨hp.2.2.2.1, hp.2.2.2.2.1⟩
             · exact hno_p p? c hpo
-      · exact hno_pa sr.path? c hpa
+      · exact hno_pa sr.path c hpa
 
 private def absScheme : ValidAbsoluteURL → ValidURLScheme
   | .special s .. => s
@@ -1764,7 +1764,7 @@ private theorem validAbsoluteURL_render_injective {a₁ a₂ : ValidAbsoluteURL}
         · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
           subst this; decide
         · exact ((validHost_props b.host).2.2.1 c hh).2.2.2.1
-        · cases hbp : b.port? with
+        · cases hbp : b.port with
           | none => simp [hbp] at hpo
           | some p =>
               rw [hbp] at hpo
@@ -1773,7 +1773,7 @@ private theorem validAbsoluteURL_render_injective {a₁ a₂ : ValidAbsoluteURL}
               · have : c = ':' := by simpa using hc0
                 subst this; decide
               · exact (validURLPort_chars p c hpr).2.2.2.2.1
-        · cases hbpa : b.path? with
+        · cases hbpa : b.path with
           | none => simp [hbpa] at hpa
           | some p => rw [hbpa] at hpa; exact ((validPathAbsolute_chars p).2 c hpa).2.2.1
     | file _ _ b _ =>
@@ -1801,9 +1801,9 @@ private theorem validAbsoluteURL_render_injective {a₁ a₂ : ValidAbsoluteURL}
             rcases hc with hsl | hau | hpa
             · have : c = '/' := by simp at hsl; rcases hsl with rfl | rfl <;> rfl
               subst this; decide
-            · cases hau_b : sr.auth with
+            · cases hau_b : sr.hostAndPort with
               | empty => simp [hau_b, ValidOpaqueHostAndPort.render] at hau
-              | hostPort oh p? =>
+              | hostAndPort oh p? =>
                   rw [hau_b] at hau
                   simp only [ValidOpaqueHostAndPort.render, String.toList_append, List.mem_append] at hau
                   rcases hau with hoh | hpo
@@ -1816,10 +1816,10 @@ private theorem validAbsoluteURL_render_injective {a₁ a₂ : ValidAbsoluteURL}
                         · have : c = ':' := by simpa using hc0
                           subst this; decide
                         · exact (validURLPort_chars p c hpr).2.2.2.2.1
-            · cases hspa : sr.path? with
+            · cases hspa : sr.path with
               | none => simp [hspa] at hpa
               | some p => rw [hspa] at hpa; exact ((validPathAbsolute_chars p).2 c hpa).2.2.1
-        | pathAbsoluteNonAuth pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hc).2.2.1
+        | pathAbsoluteNonAuthority pa => exact ((validPathAbsoluteNonAuth_chars pa).2 c hc).2.2.1
         | opaquePath op => exact ((validOpaquePath_chars op).1 c hc).2.2.1
   have hq_toList : ∀ (q? : Option ValidURLQuery),
       (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "").toList =
@@ -1888,10 +1888,10 @@ private theorem validRelativeBody_render_injective {base : Option URLRecord}
   have pr_not_slash : ∀ (pr : ValidPathRelativeSchemeLess), pr.render.toList.head? ≠ some '/' :=
     fun pr => (validPathRelative_chars pr.path).1
   cases b₁ with
-  | pathAbsoluteNonAuth pa1 =>
+  | pathAbsoluteNonAuthority pa1 =>
       have hpa1 := (validPathAbsoluteNonAuth_chars pa1).1
       cases b₂ with
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           have hp := validPathAbsolute_render_injective h
           cases pa1; cases pa2; simp only at hp; subst hp; rfl
       | pathRelativeSchemeLess pr2 =>
@@ -1922,7 +1922,7 @@ private theorem validRelativeBody_render_injective {base : Option URLRecord}
             show ("//" : String).toList = ['/', '/'] from rfl]
   | pathRelativeSchemeLess pr1 =>
       cases b₂ with
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso; rcases (validPathAbsoluteNonAuth_chars pa2).1 with ⟨r, hr, _⟩
           have heq : pr1.render.toList = pa2.render.toList := hc
           apply pr_not_slash pr1
@@ -1950,7 +1950,7 @@ private theorem validRelativeBody_render_injective {base : Option URLRecord}
             show ("//" : String).toList = ['/', '/'] from rfl]
   | schemeRelativeSpecial u1 hb1 hsp1 sr1 =>
       cases b₂ with
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso; apply pa_not_ds pa2
           refine ⟨sr1.render.toList.drop 2, ?_⟩
           have heq : sr1.render.toList = pa2.render.toList := hc
@@ -1978,7 +1978,7 @@ private theorem validRelativeBody_render_injective {base : Option URLRecord}
           subst hu; rw [hsp1.1] at hnsp2; cases hnsp2
   | schemeRelativeFile u1 hb1 hf1 sr1 =>
       cases b₂ with
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso; apply pa_not_ds pa2
           refine ⟨sr1.render.toList.drop 2, ?_⟩
           have heq : sr1.render.toList = pa2.render.toList := hc
@@ -2006,7 +2006,7 @@ private theorem validRelativeBody_render_injective {base : Option URLRecord}
           subst hu; simp [isSpecialScheme, hf1] at hnsp2
   | schemeRelative u1 hb1 hnsp1 sr1 =>
       cases b₂ with
-      | pathAbsoluteNonAuth pa2 =>
+      | pathAbsoluteNonAuthority pa2 =>
           exfalso; apply pa_not_ds pa2
           refine ⟨sr1.render.toList.drop 2, ?_⟩
           have heq : sr1.render.toList = pa2.render.toList := hc
@@ -2067,9 +2067,9 @@ private theorem validRelativeURLWithFragment_render_injective {req : Bool} {base
     · exact hb
     · exact hb.2
   cases r₁ with
-  | opaqueBaseFrag b1 hb1 hop1 f1 =>
+  | opaqueBaseFragment b1 hb1 hop1 f1 =>
       cases r₂ with
-      | opaqueBaseFrag b2 hb2 hop2 f2 =>
+      | opaqueBaseFragment b2 hb2 hop2 f2 =>
           have hb : b1 = b2 := Option.some.inj (hb1.symm.trans hb2)
           subst hb
           have hc := congrArg String.toList h
@@ -2078,13 +2078,13 @@ private theorem validRelativeURLWithFragment_render_injective {req : Bool} {base
             true_and] at hc
           have hf := validURLUnits_render_injective (string_ext_list hc)
           subst hf; rfl
-      | nonOpaque hbase2 _ _ _ =>
+      | nonOpaqueBase hbase2 _ _ _ =>
           exact False.elim (hno_op hbase2 b1 hb1 hop1)
-  | nonOpaque hbase1 b1 q1? f1? =>
+  | nonOpaqueBase hbase1 b1 q1? f1? =>
       cases r₂ with
-      | opaqueBaseFrag b2 hb2 hop2 _ =>
+      | opaqueBaseFragment b2 hb2 hop2 _ =>
           exact False.elim (hno_op hbase1 b2 hb2 hop2)
-      | nonOpaque hbase2 b2 q2? f2? =>
+      | nonOpaqueBase hbase2 b2 q2? f2? =>
           have hc := congrArg String.toList h
           simp only [ValidRelativeURLWithFragment.render, String.toList_append, hf_toList,
             List.append_assoc] at hc
@@ -2107,7 +2107,7 @@ private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} 
         (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList = [] ∨
       ∃ d tail, ((q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
         (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList = d :: tail ∧
-        isSchemeContChar d = false ∧ d ≠ ':' := by
+        isURLSchemeContinuationChar d = false ∧ d ≠ ':' := by
     intro q? f?
     cases q? with
     | some q =>
@@ -2123,12 +2123,12 @@ private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} 
             refine ⟨'#', f.render.toList, ?_, by decide, by decide⟩
             simp [String.toList_append, show ("#" : String).toList = ['#'] from rfl]
   cases rel with
-  | opaqueBaseFrag _ _ _ frag =>
+  | opaqueBaseFragment _ _ _ frag =>
       simp [ValidRelativeURLWithFragment.render, String.toList_append,
         show ("#" : String).toList = ['#'] from rfl, scanSchemePrefixList,
         show isASCIIAlpha '#' = false from by decide]
-  | nonOpaque hbase body q? f? =>
-      have hr : (ValidRelativeURLWithFragment.nonOpaque hbase body q? f?).render.toList =
+  | nonOpaqueBase hbase body q? f? =>
+      have hr : (ValidRelativeURLWithFragment.nonOpaqueBase hbase body q? f?).render.toList =
           body.render.toList ++
             ((q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
               (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList := by
@@ -2139,7 +2139,7 @@ private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} 
           have hno : scanSchemePrefixList pr.render.toList = none := by
             simpa [ValidPathRelativeSchemeLess.render, ValidPathRelative.render] using pr.noSchemePrefix
           exact scanSchemePrefixList_append_noncont hno (qf_suf q? f?)
-      | pathAbsoluteNonAuth pa =>
+      | pathAbsoluteNonAuthority pa =>
           rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, _⟩
           simp [ValidRelativeBody.render, hpa, scanSchemePrefixList,
             show isASCIIAlpha '/' = false from by decide]
@@ -2157,32 +2157,32 @@ private theorem validRelativeURLWithFragment_scanSchemePrefix_none {req : Bool} 
             show isASCIIAlpha '/' = false from by decide]
 
 private theorem validAbsoluteURL_scanSchemePrefix_some (abs : ValidAbsoluteURL) (f? : Option ValidURLFragment) :
-    scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation none)).toList =
-      some ((absScheme abs).lower,
+    scanSchemePrefixList (ValidURLDerivation.render (.absolute abs f? : ValidURLDerivation none)).toList =
+      some ((absScheme abs).lowercase,
         (absBodyRender abs ++ ((absQuery? abs).map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
           (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList) := by
   cases abs with
   | special s _ body q? =>
       have h := validURLScheme_chars_split s (body.render ++ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
         (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList
-      simpa [renderURLGrammar, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
+      simpa [ValidURLDerivation.render, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
         String.toList_append, show (":" : String).toList = [':'] from rfl, List.append_assoc] using h
   | file s _ body q? =>
       have h := validURLScheme_chars_split s (body.render ++ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
         (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList
-      simpa [renderURLGrammar, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
+      simpa [ValidURLDerivation.render, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
         String.toList_append, show (":" : String).toList = [':'] from rfl, List.append_assoc] using h
   | nonSpecial s _ body q? =>
       have h := validURLScheme_chars_split s (body.render ++ (q?.map (fun q : ValidURLQuery => "?" ++ q.render) |>.getD "") ++
         (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "")).toList
-      simpa [renderURLGrammar, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
+      simpa [ValidURLDerivation.render, ValidAbsoluteURL.render, absScheme, absBodyRender, absQuery?,
         String.toList_append, show (":" : String).toList = [':'] from rfl, List.append_assoc] using h
 
 /-- **Unambiguity (`#url-writing`)**: Any two patched URL grammar derivations with equal
     rendered strings are identical. -/
 theorem _root_.URL.ValidURLDerivation.unambiguous {base : Option URLRecord}
     {d₁ d₂ : ValidURLDerivation base}
-    (h : renderURLGrammar d₁ = renderURLGrammar d₂) : d₁ = d₂ := by
+    (h : ValidURLDerivation.render d₁ = ValidURLDerivation.render d₂) : d₁ = d₂ := by
   have hf_toList : ∀ (f? : Option ValidURLFragment),
       (f?.map (fun f : ValidURLFragment => "#" ++ f.render) |>.getD "").toList =
       (f?.map (fun f : ValidURLFragment => '#' :: f.renderList) |>.getD []) := by
@@ -2193,7 +2193,7 @@ theorem _root_.URL.ValidURLDerivation.unambiguous {base : Option URLRecord}
       cases d₂ with
       | absolute a2 f2? =>
           have hc := congrArg String.toList h
-          simp only [renderURLGrammar, String.toList_append, hf_toList] at hc
+          simp only [ValidURLDerivation.render, String.toList_append, hf_toList] at hc
           rcases split_frag_body (validAbsoluteURL_no_hash a1) (validAbsoluteURL_no_hash a2) hc with ⟨ha, hf⟩
           have ha' := validAbsoluteURL_render_injective (string_ext_list ha)
           subst ha'; subst hf; rfl
@@ -2201,10 +2201,10 @@ theorem _root_.URL.ValidURLDerivation.unambiguous {base : Option URLRecord}
           exfalso
           have h1 := validAbsoluteURL_scanSchemePrefix_some a1 f1?
           have h2 := validRelativeURLWithFragment_scanSchemePrefix_none rel2
-          have hrend : (renderURLGrammar (.absolute a1 f1? : ValidURLDerivation none)).toList =
-              (renderURLGrammar (.relative rel2 : ValidURLDerivation base)).toList := by
-            simpa [renderURLGrammar] using congrArg String.toList h
-          rw [hrend, show (renderURLGrammar (.relative rel2 : ValidURLDerivation base)) = rel2.render from rfl,
+          have hrend : (ValidURLDerivation.render (.absolute a1 f1? : ValidURLDerivation none)).toList =
+              (ValidURLDerivation.render (.relative rel2 : ValidURLDerivation base)).toList := by
+            simpa [ValidURLDerivation.render] using congrArg String.toList h
+          rw [hrend, show (ValidURLDerivation.render (.relative rel2 : ValidURLDerivation base)) = rel2.render from rfl,
             h2] at h1
           cases h1
   | relative rel1 =>
@@ -2213,10 +2213,10 @@ theorem _root_.URL.ValidURLDerivation.unambiguous {base : Option URLRecord}
           exfalso
           have h1 := validRelativeURLWithFragment_scanSchemePrefix_none rel1
           have h2 := validAbsoluteURL_scanSchemePrefix_some a2 f2?
-          have hrend : (renderURLGrammar (.relative rel1 : ValidURLDerivation base)).toList =
-              (renderURLGrammar (.absolute a2 f2? : ValidURLDerivation none)).toList := by
-            simpa [renderURLGrammar] using congrArg String.toList h
-          rw [← hrend, show (renderURLGrammar (.relative rel1 : ValidURLDerivation base)) = rel1.render from rfl,
+          have hrend : (ValidURLDerivation.render (.relative rel1 : ValidURLDerivation base)).toList =
+              (ValidURLDerivation.render (.absolute a2 f2? : ValidURLDerivation none)).toList := by
+            simpa [ValidURLDerivation.render] using congrArg String.toList h
+          rw [← hrend, show (ValidURLDerivation.render (.relative rel1 : ValidURLDerivation base)) = rel1.render from rfl,
             h1] at h2
           cases h2
       | relative rel2 =>
@@ -2520,8 +2520,8 @@ private theorem validateURLUnitsList_eq_nil_of_valid {excluded : Char → Bool}
       have hu := hall unit List.mem_cons_self
       have hrest := ih (fun x hx => hall x (List.mem_cons_of_mem _ hx))
       cases unit with
-      | cp c =>
-          simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hu
+      | codePoint c =>
+          simp only [URLUnit.isValid, Bool.and_eq_true, Bool.not_eq_true'] at hu
           have hne_pct : c ≠ '%' := (isURLCodePoint_props hu.1).2.1
           have hv : validateURLUnitHead c (List.flatMap URLUnit.renderList rest) = [] := by
             simp [validateURLUnitHead, hu.1, hne_pct]
@@ -2537,8 +2537,8 @@ private theorem validateURLUnitsList_eq_nil_of_valid {excluded : Char → Bool}
             rcases hx with rfl | hrx
             · exact hu.2
             · exact hrest.2 x hrx
-      | pct h1 h2 =>
-          simp only [URLUnit.valid, Bool.and_eq_true] at hu
+      | percentEncodedByte h1 h2 =>
+          simp only [URLUnit.isValid, Bool.and_eq_true] at hu
           have h1x : isASCIIHexDigit h1 = true := hu.1.1.1.1
           have h2x : isASCIIHexDigit h2 = true := hu.1.1.1.2
           have hv_pct : validateURLUnitHead '%' (h1 :: h2 :: List.flatMap URLUnit.renderList rest) = [] := by
@@ -2601,10 +2601,10 @@ private theorem validURLUnits_of_validateURLUnitsList_eq_nil {excluded : Char �
                     hno x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)))
                   rcases validURLUnits_of_validateURLUnitsList_eq_nil hexcl tail htail2 hnot_tail with
                     ⟨ut, hut⟩
-                  have huvalid : URLUnit.valid excluded (.pct h1 h2) = true := by
-                    simp [URLUnit.valid, hhex'.1, hhex'.2, hexcl.1,
+                  have huvalid : URLUnit.isValid excluded (.percentEncodedByte h1 h2) = true := by
+                    simp [URLUnit.isValid, hhex'.1, hhex'.2, hexcl.1,
                       hexcl.2 h1 hhex'.1, hexcl.2 h2 hhex'.2]
-                  refine ⟨⟨.pct h1 h2 :: ut.units, fun u hu => ?_⟩, ?_⟩
+                  refine ⟨⟨.percentEncodedByte h1 h2 :: ut.units, fun u hu => ?_⟩, ?_⟩
                   · rcases List.mem_cons.mp hu with rfl | hut_m
                     · exact huvalid
                     · exact ut.valid u hut_m
@@ -2617,9 +2617,9 @@ private theorem validURLUnits_of_validateURLUnitsList_eq_nil {excluded : Char �
           rfl
         rcases validURLUnits_of_validateURLUnitsList_eq_nil hexcl rest htail
           (fun x hx => hno x (List.mem_cons_of_mem _ hx)) with ⟨ut, hut⟩
-        have huvalid : URLUnit.valid excluded (.cp c) = true := by
-          simp [URLUnit.valid, hcp, hno_c]
-        refine ⟨⟨.cp c :: ut.units, fun u hu => ?_⟩, ?_⟩
+        have huvalid : URLUnit.isValid excluded (.codePoint c) = true := by
+          simp [URLUnit.isValid, hcp, hno_c]
+        refine ⟨⟨.codePoint c :: ut.units, fun u hu => ?_⟩, ?_⟩
         · rcases List.mem_cons.mp hu with rfl | hut_m
           · exact huvalid
           · exact ut.valid u hut_m
@@ -2654,7 +2654,7 @@ private theorem validURLPathSegment_head_ne_nil {s : ValidURLPathSegment}
 private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : String)
     (afterColon : List Char) :
     scanSchemePrefixList cs = some (schemeStr, afterColon) ↔
-      ∃ s : ValidURLScheme, cs = s.raw.toList ++ ':' :: afterColon ∧ schemeStr = s.lower := by
+      ∃ s : ValidURLScheme, cs = s.raw.toList ++ ':' :: afterColon ∧ schemeStr = s.lowercase := by
   constructor
   · intro h
     cases cs with
@@ -2663,7 +2663,7 @@ private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : Stri
         simp only [scanSchemePrefixList] at h
         by_cases ha : isASCIIAlpha c0
         · simp only [ha, ↓reduceIte] at h
-          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isSchemeContChar c) rest with
+          cases hsp : Bikeshed2Lean.splitFirst (fun c => !isURLSchemeContinuationChar c) rest with
           | mk tail tail? =>
               rw [hsp] at h
               cases tail? with
@@ -2674,8 +2674,8 @@ private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : Stri
                   · subst hd
                     simp only [Option.some.injEq, Prod.mk.injEq] at h
                     rcases h with ⟨hsch, rfl⟩
-                    have hfs := (splitFirstChar_eq_some_iff (fun c => !isSchemeContChar c) rest tail ':' ac).mp hsp
-                    have hall : tail.all isSchemeContChar = true := by
+                    have hfs := (splitFirstChar_eq_some_iff (fun c => !isURLSchemeContinuationChar c) rest tail ':' ac).mp hsp
+                    have hall : tail.all isURLSchemeContinuationChar = true := by
                       rw [List.all_eq_true]
                       intro x hx
                       have := hfs.2.1 x hx
@@ -2685,7 +2685,7 @@ private theorem scanSchemePrefixList_some_iff (cs : List Char) (schemeStr : Stri
                       exact hall
                     refine ⟨⟨String.ofList (c0 :: tail), hval⟩, ?_, ?_⟩
                     · simp [hfs.1]
-                    · simp only [ValidURLScheme.lower, Infra.asciiLowercase,
+                    · simp only [ValidURLScheme.lowercase, Infra.asciiLowercase,
                         Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string,
                         String.toList_ofList]
                       exact hsch.symm
@@ -3031,7 +3031,7 @@ private theorem phaseOpaquePath_sound (enc : QueryEncoder) (url : URLRecord)
           ∃ op : ValidOpaquePath, op.render.toList = opChars := by
         rcases validURLUnits_of_validateURLUnitsList_eq_nil excl_opaquePath_props opChars herr
           (fun c hc => beq_false_of_ne (hnoq c hc)) with ⟨body, hb⟩
-        have hns' : body.units.head? ≠ some (.cp '/') := by
+        have hns' : body.units.head? ≠ some (.codePoint '/') := by
           intro he
           apply hop_ns
           rw [← hb]
@@ -3143,9 +3143,9 @@ private theorem applyPathSegment_scheme' (url : URLRecord) (buf : List Char) (c 
     | list segs =>
         dsimp only
         split <;> rfl
-  by_cases h1 : isDoubleDotSegmentStr (String.ofList buf) <;>
+  by_cases h1 : isDoubleDotSegmentString (String.ofList buf) <;>
     by_cases h2 : (c == some '/' || url.isSpecial && c == some '\\') <;>
-    by_cases h3 : isSingleDotSegmentStr (String.ofList buf) <;>
+    by_cases h3 : isSingleDotSegmentString (String.ofList buf) <;>
     simp [h1, h2, h3, hsh]
 
 private theorem applyPathSegment_isSpecial' (url : URLRecord) (buf : List Char) (c : Option Char) :
@@ -3163,9 +3163,9 @@ private theorem applyPathSegment_query_fragment (url : URLRecord) (buf : List Ch
     | list segs =>
         dsimp only
         split <;> exact ⟨rfl, rfl⟩
-  by_cases h1 : isDoubleDotSegmentStr (String.ofList buf) <;>
+  by_cases h1 : isDoubleDotSegmentString (String.ofList buf) <;>
     by_cases h2 : (c == some '/' || url.isSpecial && c == some '\\') <;>
-    by_cases h3 : isSingleDotSegmentStr (String.ofList buf) <;>
+    by_cases h3 : isSingleDotSegmentString (String.ofList buf) <;>
     simp [h1, h2, h3, hsh]
 
 private theorem phasePathBody_no_slash_append (url : URLRecord) (errs : List ValidationError)
@@ -3596,7 +3596,7 @@ private theorem phasePathStart_special_complete (enc : QueryEncoder) (url : URLR
     (path? : Option ValidPathAbsolute) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phasePathStart enc url [] ((path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
-        (match path? with | none => (applyPathSegment url [] none).1 | some p => evalSegmentsAux url p.segs)
+        (match path? with | none => (applyPathSegment url [] none).1 | some p => evalSegmentsAux url p.segments)
         q? f?), []⟩ := by
   unfold phasePathStart
   simp only [hsp, ↓reduceIte]
@@ -3618,7 +3618,7 @@ private theorem phasePathStart_special_complete (enc : QueryEncoder) (url : URLR
   | some p =>
       simp only [Option.map_some, Option.getD_some, ValidPathAbsolute.render,
         ValidPathAbsolute.renderList, String.toList_ofList, List.cons_append]
-      exact phasePath_complete enc url hq hfr p.segs p.nonEmpty q? f?
+      exact phasePath_complete enc url hq hfr p.segments p.nonEmpty q? f?
 
 private theorem phasePathStart_special_sound (enc : QueryEncoder) (url : URLRecord)
     (hsp : url.isSpecial = true) (hq : url.query = none) (hfr : url.fragment = none)
@@ -3628,7 +3628,7 @@ private theorem phasePathStart_special_sound (enc : QueryEncoder) (url : URLReco
     ∃ (path? : Option ValidPathAbsolute) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       cs = (path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
-        (match path? with | none => (applyPathSegment url [] none).1 | some p => evalSegmentsAux url p.segs)
+        (match path? with | none => (applyPathSegment url [] none).1 | some p => evalSegmentsAux url p.segments)
         q? f? := by
   unfold phasePathStart at hp
   simp only [hsp, ↓reduceIte] at hp
@@ -3700,7 +3700,7 @@ private theorem phasePathStart_nonSpecial_complete (enc : QueryEncoder) (url : U
     (path? : Option ValidPathAbsolute) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phasePathStart enc url [] ((path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
-        (match path? with | none => url | some p => evalSegmentsAux url p.segs)
+        (match path? with | none => url | some p => evalSegmentsAux url p.segments)
         q? f?), []⟩ := by
   unfold phasePathStart
   simp only [hns, Bool.false_eq_true, ↓reduceIte]
@@ -3722,7 +3722,7 @@ private theorem phasePathStart_nonSpecial_complete (enc : QueryEncoder) (url : U
   | some p =>
       simp only [Option.map_some, Option.getD_some, ValidPathAbsolute.render,
         ValidPathAbsolute.renderList, String.toList_ofList, List.cons_append]
-      exact phasePath_complete enc url hq hfr p.segs p.nonEmpty q? f?
+      exact phasePath_complete enc url hq hfr p.segments p.nonEmpty q? f?
 
 private theorem phasePathStart_nonSpecial_sound (enc : QueryEncoder) (url : URLRecord)
     (hns : url.isSpecial = false) (hq : url.query = none) (hfr : url.fragment = none)
@@ -3732,7 +3732,7 @@ private theorem phasePathStart_nonSpecial_sound (enc : QueryEncoder) (url : URLR
     ∃ (path? : Option ValidPathAbsolute) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       cs = (path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
-        (match path? with | none => url | some p => evalSegmentsAux url p.segs)
+        (match path? with | none => url | some p => evalSegmentsAux url p.segments)
         q? f? := by
   unfold phasePathStart at hp
   simp only [hns, Bool.false_eq_true, ↓reduceIte] at hp
@@ -3771,7 +3771,7 @@ private theorem scanSchemePrefixList_none_of_append_none (xs suf : List Char)
   | some p =>
       exfalso
       rcases (scanSchemePrefixList_some_iff xs p.1 p.2).mp hx with ⟨s, hxs, _⟩
-      have hbad : scanSchemePrefixList (xs ++ suf) = some (s.lower, p.2 ++ suf) := by
+      have hbad : scanSchemePrefixList (xs ++ suf) = some (s.lowercase, p.2 ++ suf) := by
         rw [hxs, List.append_assoc]
         exact validURLScheme_chars_split s (p.2 ++ suf)
       rw [h] at hbad
@@ -3807,7 +3807,7 @@ private theorem phasePort_special_complete (enc : QueryEncoder) (url : URLRecord
     phasePort enc url [] p.raw.toList ((path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (let u' := { url with port := p.eval url.scheme }
-         match path? with | none => (applyPathSegment u' [] none).1 | some pa => evalSegmentsAux u' pa.segs)
+         match path? with | none => (applyPathSegment u' [] none).1 | some pa => evalSegmentsAux u' pa.segments)
         q? f?), []⟩ := by
   rcases validURLPort_parse_iff url.scheme p with ⟨hall, ⟨hemp, hev⟩ | ⟨hne, hok⟩⟩
   · unfold phasePort
@@ -3835,7 +3835,7 @@ private theorem phasePort_special_sound (enc : QueryEncoder) (url : URLRecord)
       afterAuth = (path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
         (let u' := { url with port := p.eval url.scheme }
-         match path? with | none => (applyPathSegment u' [] none).1 | some pa => evalSegmentsAux u' pa.segs)
+         match path? with | none => (applyPathSegment u' [] none).1 | some pa => evalSegmentsAux u' pa.segments)
         q? f? := by
   unfold phasePort at hp
   by_cases hall : pChars.all isASCIIDigit = true
@@ -3878,7 +3878,7 @@ private theorem phasePort_nonSpecial_complete (enc : QueryEncoder) (url : URLRec
     phasePort enc url [] p.raw.toList ((path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (let u' := { url with port := p.eval url.scheme }
-         match path? with | none => u' | some pa => evalSegmentsAux u' pa.segs)
+         match path? with | none => u' | some pa => evalSegmentsAux u' pa.segments)
         q? f?), []⟩ := by
   rcases validURLPort_parse_iff url.scheme p with ⟨hall, ⟨hemp, hev⟩ | ⟨hne, hok⟩⟩
   · unfold phasePort
@@ -3906,7 +3906,7 @@ private theorem phasePort_nonSpecial_sound (enc : QueryEncoder) (url : URLRecord
       afterAuth = (path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f? ∧
       u = attachQueryFragment enc
         (let u' := { url with port := p.eval url.scheme }
-         match path? with | none => u' | some pa => evalSegmentsAux u' pa.segs)
+         match path? with | none => u' | some pa => evalSegmentsAux u' pa.segments)
         q? f? := by
   unfold phasePort at hp
   by_cases hall : pChars.all isASCIIDigit = true
@@ -3948,22 +3948,22 @@ private theorem phaseHostPort_special_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
     (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phaseHostPort hostParser_patched enc { scheme := scheme } []
-      ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []))
-      ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
+      ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []))
+      ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
   have hsp_u : ({ scheme := scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
   have hhost := hostGrammar_sound sr.host
-  have hne : (renderHost sr.host).toList.isEmpty = false := by
-    cases hl : (renderHost sr.host).toList with
+  have hne : (ValidHostDerivation.render sr.host).toList.isEmpty = false := by
+    cases hl : (ValidHostDerivation.render sr.host).toList with
     | nil => exact False.elim ((validHost_props sr.host).1 (string_ext_list (by simpa using hl)))
     | cons _ _ => rfl
   unfold phaseHostPort
-  rw [splitHostPort_validHost sr.host sr.port?]
-  cases hpo : sr.port? with
+  rw [splitHostPort_validHost sr.host sr.port]
+  cases hpo : sr.port with
   | none =>
       simp only [Option.map_none, hsp_u, Bool.true_and, hne, Bool.false_eq_true, ↓reduceIte,
         Bool.not_true, String.ofList_toList, hhost, List.nil_append]
-      cases hpth : sr.path? with
+      cases hpth : sr.path with
       | none =>
           simpa [evalSchemeRelativeSpecial, hpo, hpth] using
             phasePathStart_special_complete enc
@@ -3977,7 +3977,7 @@ private theorem phaseHostPort_special_complete (enc : QueryEncoder)
   | some p =>
       simp only [Option.map_some, hne, Bool.false_eq_true, ↓reduceIte, hsp_u, Bool.not_true,
         String.ofList_toList, hhost, List.nil_append]
-      cases hpth : sr.path? with
+      cases hpth : sr.path with
       | none =>
           simpa [evalSchemeRelativeSpecial, hpo, hpth] using
             phasePort_special_complete enc
@@ -4028,8 +4028,8 @@ private theorem phaseHostPort_special_sound (enc : QueryEncoder)
     (hp : phaseHostPort hostParser_patched enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
     ∃ (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       hostPort ++ afterAuth =
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-          ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) ∧
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+          ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) ∧
       u = attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f? := by
   have hsp_u : ({ scheme := scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
   unfold phaseHostPort at hp
@@ -4104,20 +4104,20 @@ private theorem phaseHostPort_nonSpecial_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false)
     (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phaseHostPort hostParser_patched enc { scheme := scheme } []
-      (match sr.auth with
+      (match sr.hostAndPort with
        | .empty => []
-       | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD []))
-      ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
+       | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD []))
+      ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc (evalSchemeRelative scheme sr) q? f?), []⟩ := by
   have hns_u : ({ scheme := scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hns]
-  cases hau : sr.auth with
+  cases hau : sr.hostAndPort with
   | empty =>
       have hemp_host : hostParser_patched "" true = ⟨some .empty, []⟩ :=
         (opaqueHostParser_valid_iff "" .empty).mpr (Or.inl ⟨rfl, rfl⟩)
       unfold phaseHostPort
       simp only [splitHostPort_nil, hns_u, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
         Bool.not_false, String.ofList_nil, hemp_host, List.nil_append]
-      cases hpth : sr.path? with
+      cases hpth : sr.path with
       | none =>
           simpa [evalSchemeRelative, hau, hpth] using
             phasePathStart_nonSpecial_complete enc { scheme := scheme, host := some .empty }
@@ -4126,10 +4126,10 @@ private theorem phaseHostPort_nonSpecial_complete (enc : QueryEncoder)
           simpa [evalSchemeRelative, hau, hpth] using
             phasePathStart_nonSpecial_complete enc { scheme := scheme, host := some .empty }
               hns_u rfl rfl (some pa) q? f?
-  | hostPort oh p? =>
+  | hostAndPort oh p? =>
       have hhost := opaqueHostGrammar_sound oh
-      have hne : (renderOpaqueHost oh).toList.isEmpty = false := by
-        cases hl : (renderOpaqueHost oh).toList with
+      have hne : (ValidOpaqueHostDerivation.render oh).toList.isEmpty = false := by
+        cases hl : (ValidOpaqueHostDerivation.render oh).toList with
         | nil => exact False.elim ((validOpaqueHost_props oh).1 (string_ext_list (by simpa using hl)))
         | cons _ _ => rfl
       unfold phaseHostPort
@@ -4138,7 +4138,7 @@ private theorem phaseHostPort_nonSpecial_complete (enc : QueryEncoder)
       | none =>
           simp only [Option.map_none, hns_u, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
             Bool.not_false, String.ofList_toList, hhost, List.nil_append]
-          cases hpth : sr.path? with
+          cases hpth : sr.path with
           | none =>
               simpa [evalSchemeRelative, hau, hpo, hpth] using
                 phasePathStart_nonSpecial_complete enc
@@ -4152,7 +4152,7 @@ private theorem phaseHostPort_nonSpecial_complete (enc : QueryEncoder)
       | some p =>
           simp only [Option.map_some, hne, Bool.false_eq_true, ↓reduceIte, hns_u, Bool.not_false,
             String.ofList_toList, hhost, List.nil_append]
-          cases hpth : sr.path? with
+          cases hpth : sr.path with
           | none =>
               simpa [evalSchemeRelative, hau, hpo, hpth] using
                 phasePort_nonSpecial_complete enc
@@ -4172,10 +4172,10 @@ private theorem phaseHostPort_nonSpecial_sound (enc : QueryEncoder)
     (hp : phaseHostPort hostParser_patched enc { scheme := scheme } [] hostPort afterAuth = ⟨some u, []⟩) :
     ∃ (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment),
       hostPort ++ afterAuth =
-        ((match sr.auth with
+        ((match sr.hostAndPort with
           | .empty => []
-          | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-         ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) ∧
+          | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+         ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) ∧
       u = attachQueryFragment enc (evalSchemeRelative scheme sr) q? f? := by
   have hns_u : ({ scheme := scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hns]
   have hsplit := splitHostPort_ok_join hostPort
@@ -4211,8 +4211,8 @@ private theorem phaseHostPort_nonSpecial_sound (enc : QueryEncoder)
                     { scheme := scheme, host := some (evalOpaqueHostGrammar oh) }
                     hns_u rfl rfl rfl pChars afterAuth ha hp with ⟨p, path?, q?, f?, hpr, haa, hu⟩
                   have hjoin : hostPort = hChars ++ ':' :: pChars := by rw [hsh] at hsplit; exact hsplit
-                  have hr : (renderOpaqueHost oh).toList = hChars := by simpa using congrArg String.toList hrend
-                  refine ⟨⟨.hostPort oh (some p), path?⟩, q?, f?, ?_, ?_⟩
+                  have hr : (ValidOpaqueHostDerivation.render oh).toList = hChars := by simpa using congrArg String.toList hrend
+                  refine ⟨⟨.hostAndPort oh (some p), path?⟩, q?, f?, ?_, ?_⟩
                   · simp [hjoin, ← hr, hpr, haa]
                   · cases path? <;> simpa [evalSchemeRelative] using hu
       | none =>
@@ -4244,8 +4244,8 @@ private theorem phaseHostPort_nonSpecial_sound (enc : QueryEncoder)
                 rcases phasePathStart_nonSpecial_sound enc
                   { scheme := scheme, host := some (evalOpaqueHostGrammar oh) }
                   hns_u rfl rfl afterAuth ha hp with ⟨path?, q?, f?, haa, hu⟩
-                have hr : (renderOpaqueHost oh).toList = hChars := by simpa using congrArg String.toList hrend
-                refine ⟨⟨.hostPort oh none, path?⟩, q?, f?, ?_, ?_⟩
+                have hr : (ValidOpaqueHostDerivation.render oh).toList = hChars := by simpa using congrArg String.toList hrend
+                refine ⟨⟨.hostAndPort oh none, path?⟩, q?, f?, ?_, ?_⟩
                 · simp [hjoin, ← hr, haa]
                 · cases path? <;> simpa [evalSchemeRelative] using hu
 
@@ -4253,11 +4253,11 @@ private theorem phaseAuthority_special_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
     (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phaseAuthority hostParser_patched enc { scheme := scheme } []
-      ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-        ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+      ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+        ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
   have hsp_u : ({ scheme := scheme } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
-  have hauth_no : ∀ c ∈ (renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []),
+  have hauth_no : ∀ c ∈ (ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []),
       isAuthDelim true c = false ∧ c ≠ '@' := by
     intro c hc
     simp only [List.mem_append] at hc
@@ -4265,7 +4265,7 @@ private theorem phaseAuthority_special_complete (enc : QueryEncoder)
     · have hp := (validHost_props sr.host).2.2.1 c hh
       simp [isAuthDelim, beq_false_of_ne hp.2.1, beq_false_of_ne hp.2.2.1,
         beq_false_of_ne hp.2.2.2.1, beq_false_of_ne hp.2.2.2.2.1, hp.2.2.2.2.2]
-    · cases hpo : sr.port? with
+    · cases hpo : sr.port with
       | none => simp [hpo] at hp
       | some p =>
           rw [hpo] at hp
@@ -4300,30 +4300,30 @@ private theorem phaseAuthority_special_complete (enc : QueryEncoder)
           | cons d r => rw [hq_l] at hf; simp at hf; subst hf; exact Or.inr ⟨'#', r, by simp, rfl⟩
   unfold phaseAuthority
   simp only [hsp_u]
-  rcases hafter_head sr.path? q? f? with hemp | ⟨d, rest, heq, hd⟩
+  rcases hafter_head sr.path q? f? with hemp | ⟨d, rest, heq, hd⟩
   · have hnone : splitFirstChar (isAuthDelim true)
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-          ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []), none) := by
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+          ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []), none) := by
       rw [hemp, List.append_nil]
       exact splitFirstChar_eq_pair_none (isAuthDelim true) _ (fun c hc => (hauth_no c hc).1)
     simp only [hnone]
     have hlast : splitLastChar (· == '@')
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
     have hcall := phaseHostPort_special_complete enc scheme hsp sr q? f?
     rw [hemp] at hcall
     exact hcall
   · have hsome : splitFirstChar (isAuthDelim true)
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-          ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []), some (d, rest)) := by
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+          ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []), some (d, rest)) := by
       apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
       exact ⟨by rw [heq], (fun c hc => (hauth_no c hc).1), hd⟩
     simp only [hsome]
     have hlast : splitLastChar (· == '@')
-        ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
+        ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
     have hcall := phaseHostPort_special_complete enc scheme hsp sr q? f?
@@ -4376,10 +4376,10 @@ private theorem phaseAuthority_special_sound (enc : QueryEncoder)
           simp only [hlast] at hp
           rcases phaseHostPort_special_sound enc scheme hsp authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
           refine ⟨sr, q?, f?, ?_, hu⟩
-          have hpo_tl : ((sr.port?.map (fun p => ":" ++ p.raw)).getD "").toList =
-              ((sr.port?.map (fun p => ':' :: p.raw.toList)).getD []) := by cases sr.port? <;> simp
-          have hpa_tl : ((sr.path?.map (·.render)).getD "").toList =
-              ((sr.path?.map (·.render.toList)).getD []) := by cases sr.path? <;> simp
+          have hpo_tl : ((sr.port.map (fun p => ":" ++ p.raw)).getD "").toList =
+              ((sr.port.map (fun p => ':' :: p.raw.toList)).getD []) := by cases sr.port <;> simp
+          have hpa_tl : ((sr.path.map (·.render)).getD "").toList =
+              ((sr.path.map (·.render.toList)).getD []) := by cases sr.path <;> simp
           simp only [ValidSchemeRelativeSpecial.render, String.toList_append,
             show ("//" : String).toList = ['/', '/'] from rfl, List.cons_append, List.nil_append,
             List.append_assoc, hpo_tl, hpa_tl]
@@ -4389,20 +4389,20 @@ private theorem phaseAuthority_nonSpecial_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hns : isSpecialScheme scheme = false)
     (sr : ValidSchemeRelative) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phaseAuthority hostParser_patched enc { scheme := scheme } []
-      ((match sr.auth with
+      ((match sr.hostAndPort with
         | .empty => []
-        | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-        ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+        | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+        ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
       ⟨some (attachQueryFragment enc (evalSchemeRelative scheme sr) q? f?), []⟩ := by
   have hns_u : ({ scheme := scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hns]
-  have hauth_no : ∀ c ∈ (match sr.auth with
+  have hauth_no : ∀ c ∈ (match sr.hostAndPort with
       | .empty => ([] : List Char)
-      | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList) |>.getD [])),
+      | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList) |>.getD [])),
       isAuthDelim false c = false ∧ c ≠ '@' := by
     intro c hc
-    cases hau : sr.auth with
+    cases hau : sr.hostAndPort with
     | empty => simp [hau] at hc
-    | hostPort oh p? =>
+    | hostAndPort oh p? =>
         rw [hau] at hc
         simp only [List.mem_append] at hc
         rcases hc with hh | hp
@@ -4444,50 +4444,50 @@ private theorem phaseAuthority_nonSpecial_complete (enc : QueryEncoder)
           | cons d r => rw [hq_l] at hf; simp at hf; subst hf; exact Or.inr ⟨'#', r, by simp, rfl⟩
   unfold phaseAuthority
   simp only [hns_u]
-  rcases hafter_head sr.path? q? f? with hemp | ⟨d, rest, heq, hd⟩
+  rcases hafter_head sr.path q? f? with hemp | ⟨d, rest, heq, hd⟩
   · have hnone : splitFirstChar (isAuthDelim false)
-        ((match sr.auth with
+        ((match sr.hostAndPort with
           | .empty => ([] : List Char)
-          | .hostPort oh p? =>
-              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) ++
-          (((sr.path?.map (·.render.toList)).getD []) ++ qfRenderList q? f?)) =
-        ((match sr.auth with
+          | .hostAndPort oh p? =>
+              (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) ++
+          (((sr.path.map (·.render.toList)).getD []) ++ qfRenderList q? f?)) =
+        ((match sr.hostAndPort with
           | .empty => ([] : List Char)
-          | .hostPort oh p? =>
-              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])),
+          | .hostAndPort oh p? =>
+              (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])),
          none) := by
       rw [hemp, List.append_nil]
       exact splitFirstChar_eq_pair_none (isAuthDelim false) _ (fun c hc => (hauth_no c hc).1)
     simp only [hnone]
     have hlast : splitLastChar (· == '@')
-        (match sr.auth with
+        (match sr.hostAndPort with
          | .empty => ([] : List Char)
-         | .hostPort oh p? =>
-             (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
+         | .hostAndPort oh p? =>
+             (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
     have hcall := phaseHostPort_nonSpecial_complete enc scheme hns sr q? f?
     rw [hemp] at hcall
     exact hcall
   · have hsome : splitFirstChar (isAuthDelim false)
-        ((match sr.auth with
+        ((match sr.hostAndPort with
           | .empty => ([] : List Char)
-          | .hostPort oh p? =>
-              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) ++
-          (((sr.path?.map (·.render.toList)).getD []) ++ qfRenderList q? f?)) =
-        ((match sr.auth with
+          | .hostAndPort oh p? =>
+              (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) ++
+          (((sr.path.map (·.render.toList)).getD []) ++ qfRenderList q? f?)) =
+        ((match sr.hostAndPort with
           | .empty => ([] : List Char)
-          | .hostPort oh p? =>
-              (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])),
+          | .hostAndPort oh p? =>
+              (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])),
          some (d, rest)) := by
       apply (splitFirstChar_eq_some_iff _ _ _ _ _).mpr
       exact ⟨by rw [heq], (fun c hc => (hauth_no c hc).1), hd⟩
     simp only [hsome]
     have hlast : splitLastChar (· == '@')
-        (match sr.auth with
+        (match sr.hostAndPort with
          | .empty => ([] : List Char)
-         | .hostPort oh p? =>
-             (renderOpaqueHost oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
+         | .hostAndPort oh p? =>
+             (ValidOpaqueHostDerivation.render oh).toList ++ ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) = none :=
       (splitLastChar_eq_none_iff _ _).mpr (fun c hc => beq_false_of_ne (hauth_no c hc).2)
     simp only [hlast]
     have hcall := phaseHostPort_nonSpecial_complete enc scheme hns sr q? f?
@@ -4540,20 +4540,20 @@ private theorem phaseAuthority_nonSpecial_sound (enc : QueryEncoder)
           simp only [hlast] at hp
           rcases phaseHostPort_nonSpecial_sound enc scheme hns authChars _ hafter hp with ⟨sr, q?, f?, hc, hu⟩
           refine ⟨sr, q?, f?, ?_, hu⟩
-          have hpa_tl : ((sr.path?.map (·.render)).getD "").toList =
-              ((sr.path?.map (·.render.toList)).getD []) := by cases sr.path? <;> simp
+          have hpa_tl : ((sr.path.map (·.render)).getD "").toList =
+              ((sr.path.map (·.render.toList)).getD []) := by cases sr.path <;> simp
           have hsr_r : sr.render.toList = '/' :: '/' ::
-              (match sr.auth with
+              (match sr.hostAndPort with
                | .empty => []
-               | .hostPort oh p? =>
-                   (renderOpaqueHost oh).toList ++
+               | .hostAndPort oh p? =>
+                   (ValidOpaqueHostDerivation.render oh).toList ++
                      ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD [])) ++
-              ((sr.path?.map (·.render.toList)).getD []) := by
-            cases hau : sr.auth with
+              ((sr.path.map (·.render.toList)).getD []) := by
+            cases hau : sr.hostAndPort with
             | empty =>
                 simp [ValidSchemeRelative.render, ValidOpaqueHostAndPort.render, hau, String.toList_append,
                   show ("//" : String).toList = ['/', '/'] from rfl, hpa_tl]
-            | hostPort oh p? =>
+            | hostAndPort oh p? =>
                 have hpo_tl : ((p?.map (fun p => ":" ++ p.raw)).getD "").toList =
                     ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD []) := by
                   cases p? <;> simp
@@ -4566,17 +4566,17 @@ private theorem phaseIgnoreSlashesAuthority_complete (enc : QueryEncoder)
     (scheme : Infra.ASCIIString) (hsp : isSpecialScheme scheme = true)
     (sr : ValidSchemeRelativeSpecial) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment) :
     phaseIgnoreSlashesAuthority hostParser_patched enc { scheme := scheme } []
-      ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-        ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+      ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+        ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
       ⟨some (attachQueryFragment enc (evalSchemeRelativeSpecial scheme sr) q? f?), []⟩ := by
-  have hhead : ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-      ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)).head? ≠ some '/' ∧
-      ((renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-      ((sr.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)).head? ≠ some '\\' := by
-    cases hrl : (renderHost sr.host).toList with
+  have hhead : ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+      ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)).head? ≠ some '/' ∧
+      ((ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+      ((sr.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)).head? ≠ some '\\' := by
+    cases hrl : (ValidHostDerivation.render sr.host).toList with
     | nil => exact False.elim ((validHost_props sr.host).1 (string_ext_list (by simpa using hrl)))
     | cons c0 _ =>
-        have hc0 : c0 ∈ (renderHost sr.host).toList := by rw [hrl]; simp
+        have hc0 : c0 ∈ (ValidHostDerivation.render sr.host).toList := by rw [hrl]; simp
         have hp := (validHost_props sr.host).2.2.1 c0 hc0
         simp [hp.2.1, hp.2.2.1]
   unfold phaseIgnoreSlashesAuthority
@@ -4682,25 +4682,25 @@ private theorem phaseFileHost_complete (enc : QueryEncoder)
       have hp_toList : ((p?.map (·.render)).getD "").toList = ((p?.map (·.render.toList)).getD []) := by
         cases p? <;> simp
       have hrs : sr.render.toList.drop 2 =
-          (renderHost h).toList ++ (p?.map (·.render.toList) |>.getD []) := by
+          (ValidHostDerivation.render h).toList ++ (p?.map (·.render.toList) |>.getD []) := by
         simp [ValidSchemeRelativeFile.render, hbd, String.toList_append, hp_toList]
       rw [hrs, List.append_assoc]
       have hprop := validHost_props h
-      have hno_del : ∀ c ∈ (renderHost h).toList, isFileHostDelim c = false := fun c hc => by
+      have hno_del : ∀ c ∈ (ValidHostDerivation.render h).toList, isFileHostDelim c = false := fun c hc => by
         have hp := hprop.2.2.1 c hc
         simp [isFileHostDelim, beq_false_of_ne hp.2.1, beq_false_of_ne hp.2.2.1,
           beq_false_of_ne hp.2.2.2.1, beq_false_of_ne hp.2.2.2.2.1]
-      have hne_b : (renderHost h).toList.isEmpty = false := by
-        cases hl : (renderHost h).toList with
+      have hne_b : (ValidHostDerivation.render h).toList.isEmpty = false := by
+        cases hl : (ValidHostDerivation.render h).toList with
         | nil => exact False.elim (hprop.1 (string_ext_list (by simpa using hl)))
         | cons _ _ => rfl
-      have hnowd : isWindowsDriveLetter (renderHost h) = false :=
+      have hnowd : isWindowsDriveLetter (ValidHostDerivation.render h) = false :=
         Bool.eq_false_iff.mpr hprop.2.1
       have hhost := hostGrammar_sound h
       have hsp_pair : ∃ tail?,
           splitFirstChar isFileHostDelim
-            ((renderHost h).toList ++ ((p?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
-            ((renderHost h).toList, tail?) ∧
+            ((ValidHostDerivation.render h).toList ++ ((p?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?)) =
+            ((ValidHostDerivation.render h).toList, tail?) ∧
           (match tail? with | none => [] | some (d, rest) => d :: rest) =
             (p?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f? := by
         rcases hfile_chars p? q? f? with hemp | ⟨d, rest, heq, hd⟩
@@ -4815,7 +4815,7 @@ private theorem phaseFileHost_sound (enc : QueryEncoder) (cs : List Char)
               rcases phasePathStart_special_sound enc
                 { scheme := asciiFile, host := some (match evalHostGrammar hv with | .domain d => if d.val.val == "localhost" then .empty else .domain d | _ => evalHostGrammar hv) }
                 hsp_u rfl rfl _ hafter hp with ⟨path?, q?, f?, haa, hu⟩
-              have hr_fh : (renderHost hv).toList = fhChars := by simpa using congrArg String.toList hrend
+              have hr_fh : (ValidHostDerivation.render hv).toList = fhChars := by simpa using congrArg String.toList hrend
               have hcs_rhs : cs = fhChars ++ ((path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) := by
                 rw [hjoin]
                 cases tail?
@@ -4907,11 +4907,11 @@ private theorem phaseFileSlash_pathAbsolute_complete (enc : QueryEncoder)
   split
   · next _ heq => exfalso; apply hhead_ns; rw [heq]; rfl
   · next _ heq => exfalso; apply hhead_nbs; rw [heq]; rfl
-  · have hrest_inter : rest = List.intercalate ['/'] (pa.path.segs.map (·.renderList)) := by
+  · have hrest_inter : rest = List.intercalate ['/'] (pa.path.segments.map (·.renderList)) := by
       have hr := congrArg List.tail hpa
       simpa [ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render, ValidPathAbsolute.renderList] using hr.symm
     have hwd_eq : startsWithWindowsDriveLetterList (rest ++ qfRenderList q? f?) =
-        startsWithWindowsDriveLetterList (List.intercalate ['/'] (pa.path.segs.map (·.renderList))) := by
+        startsWithWindowsDriveLetterList (List.intercalate ['/'] (pa.path.segments.map (·.renderList))) := by
       rw [← hrest_inter]
       exact startsWithWindowsDriveLetterList_append_qf rest (qfRenderList q? f?) (qfRenderList_head_props q? f?)
     have hqf_u :
@@ -4941,16 +4941,16 @@ private theorem phaseFileSlash_pathAbsolute_complete (enc : QueryEncoder)
     cases hbp : b.path with
     | «opaque» _ =>
         simpa [evalPathAbsoluteNonAuth, hfile, hwd_eq, ← hrest_inter, hbp] using
-          phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segs pa.path.nonEmpty q? f?
+          phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segments pa.path.nonEmpty q? f?
     | list ps =>
         cases ps with
         | nil =>
             simpa [evalPathAbsoluteNonAuth, hfile, hwd_eq, ← hrest_inter, hbp] using
-              phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segs pa.path.nonEmpty q? f?
+              phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segments pa.path.nonEmpty q? f?
         | cons p0 tail =>
             by_cases hp0 : isNormalizedWindowsDriveLetter p0.val = true <;>
               simpa [evalPathAbsoluteNonAuth, hfile, hwd_eq, ← hrest_inter, hbp, hp0] using
-                phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segs pa.path.nonEmpty q? f?
+                phasePath_complete enc _ hqf_u.1 hqf_u.2 pa.path.segments pa.path.nonEmpty q? f?
 
 private theorem phaseFileSlash_sound (enc : QueryEncoder) (base : Option URLRecord)
     (cs : List Char)
@@ -5066,15 +5066,15 @@ private theorem attachQueryFragment_evalPathRelative_nonempty (enc : QueryEncode
           (shortenPathModel
             { scheme := b.scheme, username := b.username, password := b.password,
               host := b.host, port := b.port, path := b.path })
-          pr.path.segs)
+          pr.path.segments)
         q? f? := by
-  have hnot_emp : ¬ ∃ s0, pr.path.segs = [s0] ∧ s0.units.isEmpty = true := by
+  have hnot_emp : ¬ ∃ s0, pr.path.segments = [s0] ∧ s0.units.isEmpty = true := by
     rintro ⟨s0, hs, he⟩
     apply hne
     have hnil : s0.units = [] := by cases hu : s0.units <;> simp_all
     simp [ValidPathRelative.renderList, hs, ValidURLUnits.renderList, renderURLUnitsList, hnil]
   unfold evalPathRelative
-  cases hsegs : pr.path.segs with
+  cases hsegs : pr.path.segments with
   | nil => exact False.elim (pr.path.nonEmpty hsegs)
   | cons s0 rest =>
       cases rest with
@@ -5116,16 +5116,16 @@ private theorem attachQueryFragment_evalPathRelative_nonempty (enc : QueryEncode
 private theorem evalPathRelative_empty_segs (enc : QueryEncoder) (b : URLRecord)
     (pr : ValidPathRelativeSchemeLess) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hemp : pr.path.renderList = []) :
-    ∃ s0, pr.path.segs = [s0] ∧ s0.units = [] ∧
+    ∃ s0, pr.path.segments = [s0] ∧ s0.units = [] ∧
       attachQueryFragment enc (evalPathRelative b pr q?.isSome) q? f? =
         attachQueryFragment enc
           { scheme := b.scheme, username := b.username, password := b.password,
             host := b.host, port := b.port, path := b.path,
             query := match q? with | none => b.query | some _ => some Infra.ASCIIString.empty }
           (match q? with | none => none | some q => some q) f? := by
-  have hinter : List.intercalate ['/'] (pr.path.segs.map (·.renderList)) = [] := by
+  have hinter : List.intercalate ['/'] (pr.path.segments.map (·.renderList)) = [] := by
     simpa [ValidPathRelative.renderList] using hemp
-  rcases segs_single_unit_empty_of_nil pr.path.segs pr.path.nonEmpty hinter with ⟨s0, hs, hu⟩
+  rcases segs_single_unit_empty_of_nil pr.path.segments pr.path.nonEmpty hinter with ⟨s0, hs, hu⟩
   refine ⟨s0, hs, hu, ?_⟩
   cases q? with
   | none => simp [evalPathRelative, hs, hu]
@@ -5136,7 +5136,7 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
     (b : URLRecord) (hb_inv : URLRecord.Invariant b) (hbfile : b.scheme = "file")
     (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hmatch : (∃ sr, body = .schemeRelativeFile b rfl hbfile sr) ∨
-              (∃ pa, body = .pathAbsoluteNonAuth pa) ∨
+              (∃ pa, body = .pathAbsoluteNonAuthority pa) ∨
               (∃ pr, body = .pathRelativeSchemeLess pr)) :
     phaseFile hostParser_patched enc (some b) {} [] (body.render.toList ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
@@ -5144,7 +5144,7 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f?), []⟩ := by
   have hcred := hb_inv.2.2.1 (by simp [cannotHaveUsernamePasswordPort, hbfile])
@@ -5244,7 +5244,7 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
                 simp [hwd']
           simp only [ValidRelativeBody.render, hprl, List.cons_append]
           rw [hmatch_pf, ← List.cons_append, ← hprl]
-          have hpr_inter : pr.render.toList = List.intercalate ['/'] (pr.path.segs.map (·.renderList)) := by
+          have hpr_inter : pr.render.toList = List.intercalate ['/'] (pr.path.segments.map (·.renderList)) := by
             simp [ValidPathRelativeSchemeLess.render, ValidPathRelative.render, ValidPathRelative.renderList]
           rw [hpr_inter]
           have hb_sch : b.scheme = asciiFile := Infra.ASCIIString.ext hbfile
@@ -5254,7 +5254,7 @@ private theorem phaseFile_rel_complete (enc : QueryEncoder)
             phasePath_complete enc
               (shortenPathModel { scheme := asciiFile, host := b.host, path := b.path, query := none })
               (shortenPath_query_none _ rfl) (shortenPath_fragment_none _ rfl)
-              pr.path.segs pr.path.nonEmpty q? f?
+              pr.path.segments pr.path.nonEmpty q? f?
 
 private theorem phaseFile_rel_sound (enc : QueryEncoder)
     (b : URLRecord) (hb_inv : URLRecord.Invariant b) (hbfile : b.scheme.val = "file")
@@ -5267,7 +5267,7 @@ private theorem phaseFile_rel_sound (enc : QueryEncoder)
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f? := by
   have hcred := hb_inv.2.2.1 (by simp [cannotHaveUsernamePasswordPort, hbfile])
@@ -5302,7 +5302,7 @@ private theorem phaseFile_rel_sound (enc : QueryEncoder)
           ⟨sr, q?, f?, hrs, hu⟩ | ⟨b', pa, q?, f?, hb', _, _, hpa, hu⟩
         · exact ⟨.schemeRelativeFile b rfl hbfile sr, q?, f?, hrs, hu⟩
         · cases hb'
-          exact ⟨.pathAbsoluteNonAuth pa, q?, f?, hpa, hu⟩
+          exact ⟨.pathAbsoluteNonAuthority pa, q?, f?, hpa, hu⟩
       · by_cases hc2 : c = '\\'
         · subst hc2
           exfalso
@@ -5410,14 +5410,14 @@ private theorem phaseRelativeSlash_complete (enc : QueryEncoder)
     (body : ValidRelativeBody (some b)) (q? : Option ValidURLQuery) (f? : Option ValidURLFragment)
     (hslash : (∃ hsp, ∃ sr, body = .schemeRelativeSpecial b rfl hsp sr) ∨
               (∃ hnsp, ∃ sr, body = .schemeRelative b rfl hnsp sr) ∨
-              (∃ pa, body = .pathAbsoluteNonAuth pa)) :
+              (∃ pa, body = .pathAbsoluteNonAuthority pa)) :
     phaseRelativeSlash hostParser_patched enc b { scheme := b.scheme } [] (body.render.toList.drop 1 ++ qfRenderList q? f?) =
       ⟨some (attachQueryFragment enc
         (match body with
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f?), []⟩ := by
   unfold phaseRelativeSlash
@@ -5426,14 +5426,14 @@ private theorem phaseRelativeSlash_complete (enc : QueryEncoder)
     have hdrop : sr.render.toList.drop 1 = '/' :: (sr.render.toList.drop 2) := by
       simp [ValidSchemeRelativeSpecial.render, String.toList_append]
     have hdrop2 : sr.render.toList.drop 2 =
-        (renderHost sr.host).toList ++ (sr.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-          (sr.path?.map (·.render.toList) |>.getD []) := by
-      have hpo_tl : ((sr.port?.map (fun p => ":" ++ p.raw)).getD "").toList =
-          ((sr.port?.map (fun p => ':' :: p.raw.toList)).getD []) := by
-        cases sr.port? <;> simp
-      have hpa_tl : ((sr.path?.map (·.render)).getD "").toList =
-          ((sr.path?.map (·.render.toList)).getD []) := by
-        cases sr.path? <;> simp
+        (ValidHostDerivation.render sr.host).toList ++ (sr.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+          (sr.path.map (·.render.toList) |>.getD []) := by
+      have hpo_tl : ((sr.port.map (fun p => ":" ++ p.raw)).getD "").toList =
+          ((sr.port.map (fun p => ':' :: p.raw.toList)).getD []) := by
+        cases sr.port <;> simp
+      have hpa_tl : ((sr.path.map (·.render)).getD "").toList =
+          ((sr.path.map (·.render.toList)).getD []) := by
+        cases sr.path <;> simp
       simp [ValidSchemeRelativeSpecial.render, String.toList_append, List.append_assoc, hpo_tl, hpa_tl]
     simp only [ValidRelativeBody.render]
     rw [hdrop, List.cons_append]
@@ -5444,17 +5444,17 @@ private theorem phaseRelativeSlash_complete (enc : QueryEncoder)
     have hdrop : sr.render.toList.drop 1 = '/' :: (sr.render.toList.drop 2) := by
       simp [ValidSchemeRelative.render, String.toList_append]
     have hdrop2 : sr.render.toList.drop 2 =
-        (match sr.auth with
+        (match sr.hostAndPort with
          | .empty => []
-         | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-          (sr.path?.map (·.render.toList) |>.getD []) := by
-      have hpa_tl : ((sr.path?.map (·.render)).getD "").toList =
-          ((sr.path?.map (·.render.toList)).getD []) := by
-        cases sr.path? <;> simp
-      cases hau : sr.auth with
+         | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+          (sr.path.map (·.render.toList) |>.getD []) := by
+      have hpa_tl : ((sr.path.map (·.render)).getD "").toList =
+          ((sr.path.map (·.render.toList)).getD []) := by
+        cases sr.path <;> simp
+      cases hau : sr.hostAndPort with
       | empty =>
           simp [ValidSchemeRelative.render, ValidOpaqueHostAndPort.render, hau, String.toList_append, hpa_tl]
-      | hostPort oh p? =>
+      | hostAndPort oh p? =>
           have hpo_tl : ((p?.map (fun p => ":" ++ p.raw)).getD "").toList =
               ((p?.map (fun (p : ValidURLPort) => ':' :: p.raw.toList)).getD []) := by
             cases p? <;> simp
@@ -5502,12 +5502,12 @@ private theorem phaseRelativeSlash_complete (enc : QueryEncoder)
     split
     · next _ heq => exfalso; apply hhead_ns; rw [heq]; rfl
     · next _ heq => exfalso; apply hhead_nbs; rw [heq]; rfl
-    · have hrest_inter : rest = List.intercalate ['/'] (pa.path.segs.map (·.renderList)) := by
+    · have hrest_inter : rest = List.intercalate ['/'] (pa.path.segments.map (·.renderList)) := by
         have hr := congrArg List.tail hpa
         simpa [ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render, ValidPathAbsolute.renderList] using hr.symm
       rw [hrest_inter]
       simpa [evalPathAbsoluteNonAuth, beq_false_of_ne hnf] using
-        phasePath_complete enc _ rfl rfl pa.path.segs pa.path.nonEmpty q? f?
+        phasePath_complete enc _ rfl rfl pa.path.segments pa.path.nonEmpty q? f?
 
 private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file") (cs : List Char) {u : URLRecord}
@@ -5519,7 +5519,7 @@ private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f? := by
   have path_branch : cs.head? ≠ some '/' →
@@ -5548,7 +5548,7 @@ private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
   | nil =>
       subst hcs
       rcases path_branch (by simp) hp with ⟨pa, q?, f?, hpa, hu⟩
-      exact ⟨.pathAbsoluteNonAuth pa, q?, f?, hpa, hu⟩
+      exact ⟨.pathAbsoluteNonAuthority pa, q?, f?, hpa, hu⟩
   | cons c rest =>
       subst hcs
       by_cases hc1 : c = '/'
@@ -5577,7 +5577,7 @@ private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
             have hns_u : ({ scheme := b.scheme } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hspf]
             simp only [hns_u, Bool.false_eq_true, ↓reduceIte] at hp
             rcases path_branch (by simp [hc1]) hp with ⟨pa, q?, f?, hpa, hu⟩
-            exact ⟨.pathAbsoluteNonAuth pa, q?, f?, hpa, hu⟩
+            exact ⟨.pathAbsoluteNonAuthority pa, q?, f?, hpa, hu⟩
         · have hp' : phasePath enc { scheme := b.scheme, username := b.username, password := b.password,
                                      host := b.host, port := b.port } [] [] (c :: rest) = ⟨some u, []⟩ := by
             dsimp only at hp
@@ -5586,7 +5586,7 @@ private theorem phaseRelativeSlash_sound (enc : QueryEncoder)
             · next _ heq => exact False.elim (hc2 (List.cons.inj heq).1)
             · exact hp
           rcases path_branch (by simp [hc1]) hp' with ⟨pa, q?, f?, hpa, hu⟩
-          exact ⟨.pathAbsoluteNonAuth pa, q?, f?, hpa, hu⟩
+          exact ⟨.pathAbsoluteNonAuthority pa, q?, f?, hpa, hu⟩
 
 private theorem phaseRelative_complete (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file")
@@ -5598,7 +5598,7 @@ private theorem phaseRelative_complete (enc : QueryEncoder)
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f?), []⟩ := by
   cases body with
@@ -5623,14 +5623,14 @@ private theorem phaseRelative_complete (enc : QueryEncoder)
       rw [hdrop, List.cons_append]
       exact phaseRelativeSlash_complete enc b hnf (.schemeRelative b rfl hnsp sr) q? f?
         (Or.inr (Or.inl ⟨hnsp, sr, rfl⟩))
-  | pathAbsoluteNonAuth pa =>
+  | pathAbsoluteNonAuthority pa =>
       rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, _⟩
-      have hdrop : (ValidRelativeBody.pathAbsoluteNonAuth pa : ValidRelativeBody (some b)).render.toList.drop 1 = rest := by
+      have hdrop : (ValidRelativeBody.pathAbsoluteNonAuthority pa : ValidRelativeBody (some b)).render.toList.drop 1 = rest := by
         simp [ValidRelativeBody.render, hpa]
       unfold phaseRelative
       simp only [ValidRelativeBody.render]
       rw [hpa, List.cons_append]
-      have hcall := phaseRelativeSlash_complete enc b hnf (.pathAbsoluteNonAuth pa) q? f?
+      have hcall := phaseRelativeSlash_complete enc b hnf (.pathAbsoluteNonAuthority pa) q? f?
         (Or.inr (Or.inr ⟨pa, rfl⟩))
       rw [hdrop] at hcall
       exact hcall
@@ -5696,7 +5696,7 @@ private theorem phaseRelative_complete (enc : QueryEncoder)
               · next heq => rw [heq]
             simp only [ValidRelativeBody.render, hprl, List.cons_append]
             rw [hmatch_pr, ← List.cons_append, ← hprl]
-            have hpr_inter : pr.render.toList = List.intercalate ['/'] (pr.path.segs.map (·.renderList)) := by
+            have hpr_inter : pr.render.toList = List.intercalate ['/'] (pr.path.segments.map (·.renderList)) := by
               simp [ValidPathRelativeSchemeLess.render, ValidPathRelative.render, ValidPathRelative.renderList]
             rw [hpr_inter]
             exact phasePath_complete enc
@@ -5704,7 +5704,7 @@ private theorem phaseRelative_complete (enc : QueryEncoder)
                 { scheme := b.scheme, username := b.username, password := b.password,
                   host := b.host, port := b.port, path := b.path, query := none })
               (shortenPath_query_none _ rfl) (shortenPath_fragment_none _ rfl)
-              pr.path.segs pr.path.nonEmpty q? f?
+              pr.path.segments pr.path.nonEmpty q? f?
 
 private theorem phaseRelative_sound (enc : QueryEncoder)
     (b : URLRecord) (hnf : b.scheme ≠ "file")
@@ -5717,7 +5717,7 @@ private theorem phaseRelative_sound (enc : QueryEncoder)
          | .schemeRelativeSpecial _ _ _ sr => evalSchemeRelativeSpecial b.scheme sr
          | .schemeRelativeFile _ _ _ sr => evalSchemeRelativeFile sr
          | .schemeRelative _ _ _ sr => evalSchemeRelative b.scheme sr
-         | .pathAbsoluteNonAuth pa => evalPathAbsoluteNonAuth b pa
+         | .pathAbsoluteNonAuthority pa => evalPathAbsoluteNonAuth b pa
          | .pathRelativeSchemeLess pr => evalPathRelative b pr q?.isSome)
         q? f? := by
   unfold phaseRelative at hp
@@ -5852,7 +5852,7 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
       ⟨some (evalURLGrammar (.relative rel) enc), []⟩ := by
   unfold phaseNoScheme
   cases rel with
-  | opaqueBaseFrag b hb hop frag =>
+  | opaqueBaseFragment b hb hop frag =>
       cases hb
       have hfrag_tl : frag.render.toList = frag.renderList := by
         simp [ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits]
@@ -5860,7 +5860,7 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
       simp only [hop, ↓reduceIte, ValidRelativeURLWithFragment.render, String.toList_append,
         show ("#" : String).toList = ['#'] from rfl, List.singleton_append, hfrag_tl]
       simpa [evalURLGrammar, attachQueryFragment, ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits] using hres
-  | nonOpaque hrel body q? f? =>
+  | nonOpaqueBase hrel body q? f? =>
       have ⟨b, hbase_eq⟩ : ∃ b, base = some b := by
         cases base with
         | none => cases hrel.1
@@ -5873,7 +5873,7 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
       · have hbf : (b.scheme.val != "file") = false := by simp [hbfile]
         simp only [hbf, Bool.false_eq_true, ↓reduceIte]
         have hmatch : (∃ sr, body = .schemeRelativeFile b rfl hbfile sr) ∨
-            (∃ pa, body = .pathAbsoluteNonAuth pa) ∨ (∃ pr, body = .pathRelativeSchemeLess pr) := by
+            (∃ pa, body = .pathAbsoluteNonAuthority pa) ∨ (∃ pr, body = .pathRelativeSchemeLess pr) := by
           cases body with
           | schemeRelativeSpecial _ hb2 hsp _ => cases hb2; exact False.elim (hsp.2 hbfile)
           | schemeRelativeFile b2 hb2 hf2 sr => cases hb2; exact Or.inl ⟨sr, rfl⟩
@@ -5883,9 +5883,9 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
               have hspf : isSpecialScheme asciiFile = true := by decide
               have hb_sch : b.scheme = asciiFile := Infra.ASCIIString.ext hbfile
               rw [hb_sch, hspf] at hnsp; cases hnsp
-          | pathAbsoluteNonAuth pa => exact Or.inr (Or.inl ⟨pa, rfl⟩)
+          | pathAbsoluteNonAuthority pa => exact Or.inr (Or.inl ⟨pa, rfl⟩)
           | pathRelativeSchemeLess pr => exact Or.inr (Or.inr ⟨pr, rfl⟩)
-        have hrend : (ValidRelativeURLWithFragment.nonOpaque hrel body q? f? :
+        have hrend : (ValidRelativeURLWithFragment.nonOpaqueBase hrel body q? f? :
             ValidRelativeURLWithFragment true (some b)).render.toList =
             body.render.toList ++ qfRenderList q? f? := by
           cases q? <;> cases f? <;>
@@ -5904,15 +5904,15 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
             have hspf : isSpecialScheme asciiFile = true := by decide
             have hb_sch : b.scheme = asciiFile := Infra.ASCIIString.ext hbfile
             rw [hb_sch, hspf] at hnsp; cases hnsp
-        | pathAbsoluteNonAuth pa =>
-            exact phaseFile_rel_complete enc b hb_inv hbfile (.pathAbsoluteNonAuth pa) q? f? (Or.inr (Or.inl ⟨pa, rfl⟩))
+        | pathAbsoluteNonAuthority pa =>
+            exact phaseFile_rel_complete enc b hb_inv hbfile (.pathAbsoluteNonAuthority pa) q? f? (Or.inr (Or.inl ⟨pa, rfl⟩))
         | pathRelativeSchemeLess pr =>
             exact phaseFile_rel_complete enc b hb_inv hbfile (.pathRelativeSchemeLess pr) q? f? (Or.inr (Or.inr ⟨pr, rfl⟩))
       · have hbf : (b.scheme.val != "file") = true := by simp [hbfile]
         simp only [hbf, ↓reduceIte]
         have hnot_file : ¬ ∃ hfile sr, body = .schemeRelativeFile b rfl hfile sr := by
           rintro ⟨hf, _, _⟩; exact hbfile hf
-        have hrend : (ValidRelativeURLWithFragment.nonOpaque hrel body q? f? :
+        have hrend : (ValidRelativeURLWithFragment.nonOpaqueBase hrel body q? f? :
             ValidRelativeURLWithFragment true (some b)).render.toList =
             body.render.toList ++ qfRenderList q? f? := by
           cases q? <;> cases f? <;>
@@ -5928,8 +5928,8 @@ private theorem phaseNoScheme_complete (enc : QueryEncoder)
         | schemeRelative b2 hb2 hnsp sr =>
             cases hb2
             exact phaseRelative_complete enc b hbfile (.schemeRelative b rfl hnsp sr) q? f? hnot_file
-        | pathAbsoluteNonAuth pa =>
-            exact phaseRelative_complete enc b hbfile (.pathAbsoluteNonAuth pa) q? f? hnot_file
+        | pathAbsoluteNonAuthority pa =>
+            exact phaseRelative_complete enc b hbfile (.pathAbsoluteNonAuthority pa) q? f? hnot_file
         | pathRelativeSchemeLess pr =>
             exact phaseRelative_complete enc b hbfile (.pathRelativeSchemeLess pr) q? f? hnot_file
 
@@ -5957,7 +5957,7 @@ private theorem phaseNoScheme_sound (enc : QueryEncoder)
             · subst hhash
               rcases phaseFragment_sound enc { scheme := b.scheme, path := b.path, query := b.query } rfl rest hp with
                 ⟨f, hfr_eq, hu⟩
-              refine ⟨.opaqueBaseFrag b rfl hop f, ?_, ?_⟩
+              refine ⟨.opaqueBaseFragment b rfl hop f, ?_, ?_⟩
               · simp only [ValidRelativeURLWithFragment.render, ValidURLUnits.render, renderURLUnits,
                   String.toList_append, String.toList_ofList, show ("#" : String).toList = ['#'] from rfl,
                   List.singleton_append]
@@ -5979,8 +5979,8 @@ private theorem phaseNoScheme_sound (enc : QueryEncoder)
           simp only [hbf, Bool.false_eq_true, ↓reduceIte] at hp
           rcases phaseFile_rel_sound enc b (hbase b hbase_eq) hbfile cs hnosch hp with
             ⟨body, q?, f?, hcs_eq, hu⟩
-          refine ⟨.nonOpaque hrel_inv body q? f?, ?_, ?_⟩
-          · have h1 : (ValidRelativeURLWithFragment.nonOpaque hrel_inv body q? f?).render.toList =
+          refine ⟨.nonOpaqueBase hrel_inv body q? f?, ?_, ?_⟩
+          · have h1 : (ValidRelativeURLWithFragment.nonOpaqueBase hrel_inv body q? f?).render.toList =
                 body.render.toList ++ qfRenderList q? f? := by
               cases q? <;> cases f? <;>
                 simp [ValidRelativeURLWithFragment.render, qfRenderList, String.toList_append,
@@ -5991,8 +5991,8 @@ private theorem phaseNoScheme_sound (enc : QueryEncoder)
         · have hbf : (b.scheme.val != "file") = true := by simp [hbfile]
           simp only [hbf, ↓reduceIte] at hp
           rcases phaseRelative_sound enc b hbfile cs hnosch hp with ⟨body, q?, f?, hcs_eq, hu⟩
-          refine ⟨.nonOpaque hrel_inv body q? f?, ?_, ?_⟩
-          · have h1 : (ValidRelativeURLWithFragment.nonOpaque hrel_inv body q? f?).render.toList =
+          refine ⟨.nonOpaqueBase hrel_inv body q? f?, ?_, ?_⟩
+          · have h1 : (ValidRelativeURLWithFragment.nonOpaqueBase hrel_inv body q? f?).render.toList =
                 body.render.toList ++ qfRenderList q? f? := by
               cases q? <;> cases f? <;>
                 simp [ValidRelativeURLWithFragment.render, qfRenderList, String.toList_append,
@@ -6008,7 +6008,7 @@ private theorem phaseNoScheme_sound (enc : QueryEncoder)
 theorem phasedParser_patched_complete (enc : QueryEncoder)
     {base : Option URLRecord} (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base) :
-    phasedParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
+    phasedParser_patched enc (ValidURLDerivation.render d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
   have hpre := preprocessInputList_eq_self_of_valid d
   unfold phasedParser_patched phasedParserWith
   rw [hpre]
@@ -6016,38 +6016,38 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
   cases d with
   | absolute abs f? =>
       have hsc := validAbsoluteURL_scanSchemePrefix_some abs f?
-      change scanSchemePrefixList (renderURLGrammar (.absolute abs f? : ValidURLDerivation none)).toList =
-        some ((absScheme abs).lower, _) at hsc
-      simp only [renderURLGrammar] at hsc
+      change scanSchemePrefixList (ValidURLDerivation.render (.absolute abs f? : ValidURLDerivation none)).toList =
+        some ((absScheme abs).lowercase, _) at hsc
+      simp only [ValidURLDerivation.render] at hsc
       cases abs with
       | special s hsp body q? =>
           have hsch_rend : (s.raw ++ ":" ++ body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
               (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList =
-              s.raw.toList ++ ':' :: ('/' :: '/' :: (renderHost body.host).toList ++
-                (body.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-                (body.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) := by
+              s.raw.toList ++ ':' :: ('/' :: '/' :: (ValidHostDerivation.render body.host).toList ++
+                (body.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+                (body.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?) := by
             simp only [ValidSchemeRelativeSpecial.render, qfRenderList, String.toList_append,
               show (":" : String).toList = [':'] from rfl,
               show ("//" : String).toList = ['/', '/'] from rfl,
               ValidURLUnits.render, ValidURLUnits.renderList, renderURLUnits]
-            cases q? <;> cases f? <;> cases body.port? <;> cases body.path? <;> simp [List.append_assoc]
+            cases q? <;> cases f? <;> cases body.port <;> cases body.path <;> simp [List.append_assoc]
           have hsc' : scanSchemePrefixList
-              (renderURLGrammar (.absolute (.special s hsp body q?) f? : ValidURLDerivation base)).toList =
-              some (s.lower, '/' :: '/' :: ((renderHost body.host).toList ++
-                (body.port?.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
-                ((body.path?.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?))) := by
-            simpa [renderURLGrammar, ValidAbsoluteURL.render, hsch_rend, List.append_assoc] using
+              (ValidURLDerivation.render (.absolute (.special s hsp body q?) f? : ValidURLDerivation base)).toList =
+              some (s.lowercase, '/' :: '/' :: ((ValidHostDerivation.render body.host).toList ++
+                (body.port.map (fun p => ':' :: p.raw.toList) |>.getD []) ++
+                ((body.path.map (·.render.toList) |>.getD []) ++ qfRenderList q? f?))) := by
+            simpa [ValidURLDerivation.render, ValidAbsoluteURL.render, hsch_rend, List.append_assoc] using
               validURLScheme_chars_split s _
           rw [hsc']
           dsimp only
-          have hsl : toASCIIStringOrEmpty s.lower = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
-          have hkind : s.lower ≠ "file" ∧ isSpecialScheme s.lowerASCII = true := by
+          have hsl : toASCIIStringOrEmpty s.lowercase = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
+          have hkind : s.lowercase ≠ "file" ∧ isSpecialScheme s.lowerASCII = true := by
             unfold ValidURLScheme.kind at hsp
-            by_cases hf : s.lower = "file"
+            by_cases hf : s.lowercase = "file"
             · simp [hf] at hsp
             · by_cases hs : isSpecialScheme s.lowerASCII = true
               · exact ⟨hf, hs⟩
-              · simp [beq_false_of_ne hf, isSpecialSchemeStr, s.lower_isASCII] at hsp
+              · simp [beq_false_of_ne hf, isSpecialSchemeString, s.lower_isASCII] at hsp
                 exact False.elim (hs hsp)
           have hnf : (s.lowerASCII.val == "file") = false := beq_false_of_ne hkind.1
           have hsp_u : ({ scheme := s.lowerASCII } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hkind.2]
@@ -6057,9 +6057,9 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
             simp only [evalURLGrammar, evalAbsoluteURL]
             exact attachQueryFragment_split enc _ (by
               simp only [evalSchemeRelativeSpecial]
-              cases body.path? with
+              cases body.path with
               | none => exact (applyPathSegment_query_fragment _ [] none).2
-              | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?
+              | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2) q? f?
           rw [heval_eq]
           cases base with
           | none => exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
@@ -6068,7 +6068,7 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
               · exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
               · exact phaseIgnoreSlashesAuthority_complete enc s.lowerASCII hkind.2 body q? f?
       | file s hf body q? =>
-          have hkind : s.lower = "file" := by
+          have hkind : s.lowercase = "file" := by
             unfold ValidURLScheme.kind at hf
             dsimp only at hf
             split at hf
@@ -6087,7 +6087,7 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
               (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList =
               some ("file", body.render.toList ++ qfRenderList q? f?) := by
             rw [hrend, String.toList_ofList, ← hkind]; exact hsc'
-          simp only [renderURLGrammar]
+          simp only [ValidURLDerivation.render]
           rw [hsc_e]
           dsimp only
           have hfile_asc : toASCIIStringOrEmpty "file" = asciiFile := Infra.ASCIIString.ext (by decide)
@@ -6104,17 +6104,17 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
             | empty => simp [evalSchemeRelativeFile, hbd, applyPathSegment_query_fragment]
             | pathOnly pa =>
                 simp only [evalSchemeRelativeFile, hbd]
-                exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2
+                exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2
             | hostAndPath hv pa? =>
                 simp only [evalSchemeRelativeFile, hbd]
                 cases pa? with
                 | none => exact (applyPathSegment_query_fragment _ [] none).2
-                | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2
+                | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2
           rw [heval_eq, hdrop, List.cons_append]
           unfold phaseFile
           exact phaseFileSlash_schemeRelative_complete enc base body q? f?
       | nonSpecial s hnsp body q? =>
-          have hsl : toASCIIStringOrEmpty s.lower = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
+          have hsl : toASCIIStringOrEmpty s.lowercase = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
           have hkind : isSpecialScheme s.lowerASCII = false := by
             unfold ValidURLScheme.kind at hnsp
             dsimp only at hnsp
@@ -6123,8 +6123,8 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
             · split at hnsp
               · cases hnsp
               · next hns =>
-                have hns' : isSpecialSchemeStr s.lower = false := Bool.eq_false_iff.mpr hns
-                simpa [isSpecialSchemeStr, s.lower_isASCII, ValidURLScheme.lowerASCII] using hns'
+                have hns' : isSpecialSchemeString s.lowercase = false := Bool.eq_false_iff.mpr hns
+                simpa [isSpecialSchemeString, s.lower_isASCII, ValidURLScheme.lowerASCII] using hns'
           have hnf : (s.lowerASCII.val == "file") = false :=
             beq_false_of_ne (fun heq => by
               have hfa : s.lowerASCII = asciiFile := Infra.ASCIIString.ext heq
@@ -6141,9 +6141,9 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
             cases q? <;> cases f? <;> simp
           have hsc_e : scanSchemePrefixList ((ValidAbsoluteURL.nonSpecial s hnsp body q? : ValidAbsoluteURL).render ++
               (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList =
-              some (s.lower, body.render.toList ++ qfRenderList q? f?) := by
+              some (s.lowercase, body.render.toList ++ qfRenderList q? f?) := by
             rw [hrend, String.toList_ofList]; exact hsc'
-          simp only [renderURLGrammar]
+          simp only [ValidURLDerivation.render]
           rw [hsc_e]
           dsimp only
           simp only [hsl, hnf, Bool.false_eq_true, ↓reduceIte, hns_u]
@@ -6152,40 +6152,40 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
               have hdrop : sr.render.toList = '/' :: '/' :: (sr.render.toList.drop 2) := by
                 simp [ValidSchemeRelative.render, String.toList_append]
               have hdrop2 : sr.render.toList.drop 2 =
-                  (match sr.auth with
+                  (match sr.hostAndPort with
                    | .empty => []
-                   | .hostPort oh p? => (renderOpaqueHost oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
-                    (sr.path?.map (·.render.toList) |>.getD []) := by
-                cases hau : sr.auth with
+                   | .hostAndPort oh p? => (ValidOpaqueHostDerivation.render oh).toList ++ (p?.map (fun p => ':' :: p.raw.toList) |>.getD [])) ++
+                    (sr.path.map (·.render.toList) |>.getD []) := by
+                cases hau : sr.hostAndPort with
                 | empty =>
-                    cases hpa? : sr.path? <;>
+                    cases hpa? : sr.path <;>
                       simp [ValidSchemeRelative.render, ValidOpaqueHostAndPort.render, hau, hpa?]
-                | hostPort oh p? =>
-                    cases p? <;> cases hpa? : sr.path? <;>
+                | hostAndPort oh p? =>
+                    cases p? <;> cases hpa? : sr.path <;>
                       simp [ValidSchemeRelative.render, ValidOpaqueHostAndPort.render, hau, hpa?, String.toList_append, List.append_assoc]
               have heval_eq : evalURLGrammar
                   (.absolute (.nonSpecial s hnsp (.schemeRelative sr) q?) f? : ValidURLDerivation base) enc =
                   attachQueryFragment enc (evalSchemeRelative s.lowerASCII sr) q? f? := by
                 simp only [evalURLGrammar, evalAbsoluteURL]
                 exact attachQueryFragment_split enc _ (by
-                  cases hsp_p : sr.path? with
-                  | none => cases hsp_a : sr.auth <;> simp [evalSchemeRelative, hsp_p, hsp_a]
+                  cases hsp_p : sr.path with
+                  | none => cases hsp_a : sr.hostAndPort <;> simp [evalSchemeRelative, hsp_p, hsp_a]
                   | some pa =>
                       simp only [evalSchemeRelative, hsp_p]
-                      exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?
+                      exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2) q? f?
               rw [heval_eq]
               simp only [ValidNonSpecialBody.render]
               rw [hdrop, List.cons_append, List.cons_append, hdrop2, List.append_assoc]
               exact phaseAuthority_nonSpecial_complete enc s.lowerASCII hkind sr q? f?
-          | pathAbsoluteNonAuth pa =>
+          | pathAbsoluteNonAuthority pa =>
               rcases (validPathAbsoluteNonAuth_chars pa).1 with ⟨rest, hpa, hns_slash⟩
               have hne1 : rest.head? ≠ some '/' := hns_slash
               have heval_eq : evalURLGrammar
-                  (.absolute (.nonSpecial s hnsp (.pathAbsoluteNonAuth pa) q?) f? : ValidURLDerivation base) enc =
-                  attachQueryFragment enc (evalSegmentsAux { scheme := s.lowerASCII } pa.path.segs) q? f? := by
+                  (.absolute (.nonSpecial s hnsp (.pathAbsoluteNonAuthority pa) q?) f? : ValidURLDerivation base) enc =
+                  attachQueryFragment enc (evalSegmentsAux { scheme := s.lowerASCII } pa.path.segments) q? f? := by
                 simp only [evalURLGrammar, evalAbsoluteURL]
                 exact attachQueryFragment_split enc _
-                  (evalSegmentsAux_query_fragment _ rfl rfl pa.path.segs pa.path.nonEmpty).2 q? f?
+                  (evalSegmentsAux_query_fragment _ rfl rfl pa.path.segments pa.path.nonEmpty).2 q? f?
               rw [heval_eq]
               simp only [ValidNonSpecialBody.render, hpa, List.cons_append]
               have hnot_slash_hd : (rest ++ qfRenderList q? f?).head? ≠ some '/' := by
@@ -6196,14 +6196,14 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
                     · cases hql : qfRenderList q? f? with | nil => rw [hql] at hqh; cases hqh | cons c _ => rw [hql] at hqh; simp at hqh; subst hqh; simp
                     · cases hql : qfRenderList q? f? with | nil => rw [hql] at hfh; cases hfh | cons c _ => rw [hql] at hfh; simp at hfh; subst hfh; simp
                 | cons c _ => simp_all
-              have hrest_inter : rest = List.intercalate ['/'] (pa.path.segs.map (·.renderList)) := by
+              have hrest_inter : rest = List.intercalate ['/'] (pa.path.segments.map (·.renderList)) := by
                 have hr := congrArg List.tail hpa
                 simpa [ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render, ValidPathAbsolute.renderList] using hr.symm
               split
               · next _ heq => exact False.elim (hnot_slash_hd (by rw [(List.cons.inj heq).2]; rfl))
               · next _ heq =>
                   rw [← (List.cons.inj heq).2, hrest_inter]
-                  exact phasePath_complete enc { scheme := s.lowerASCII } rfl rfl pa.path.segs pa.path.nonEmpty q? f?
+                  exact phasePath_complete enc { scheme := s.lowerASCII } rfl rfl pa.path.segments pa.path.nonEmpty q? f?
               · next _ h => exact False.elim (h _ rfl)
           | opaquePath op =>
               have hns_op := (validOpaquePath_chars op).2
@@ -6229,7 +6229,7 @@ theorem phasedParser_patched_complete (enc : QueryEncoder)
               · exact phaseOpaquePath_complete enc { scheme := s.lowerASCII, path := .opaque Infra.ASCIIString.empty } rfl rfl rfl op q? f?
   | relative rel =>
       have hnosch := validRelativeURLWithFragment_scanSchemePrefix_none rel
-      simpa [renderURLGrammar] using
+      simpa [ValidURLDerivation.render] using
         (by
           rw [show scanSchemePrefixList rel.render.toList = none from hnosch]
           exact phaseNoScheme_complete enc hbase rel)
@@ -6240,7 +6240,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
     (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : phasedParser_patched enc input base = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+    ∃ d : ValidURLDerivation base, ValidURLDerivation.render d = input ∧ evalURLGrammar d enc = u := by
   unfold phasedParser_patched phasedParserWith at hp
   cases hpre : preprocessInputList input.toList with
   | mk cs preErrs =>
@@ -6333,17 +6333,17 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
       | none =>
           rw [hsc] at hp
           rcases phaseNoScheme_sound enc base hbase input.toList hsc hp with ⟨rel, hrl, hev⟩
-          exact ⟨.relative rel, string_ext_list (by simpa [renderURLGrammar] using hrl), hev⟩
+          exact ⟨.relative rel, string_ext_list (by simpa [ValidURLDerivation.render] using hrl), hev⟩
       | some sc =>
           rcases sc with ⟨schemeStr, afterColon⟩
           rw [hsc] at hp
           dsimp only at hp
           rcases (scanSchemePrefixList_some_iff input.toList schemeStr afterColon).mp hsc with ⟨s, hinput, hs_low⟩
           subst hs_low
-          have hsl : toASCIIStringOrEmpty s.lower = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
+          have hsl : toASCIIStringOrEmpty s.lowercase = s.lowerASCII := toASCIIStringOrEmpty_of_isASCII s.lower_isASCII
           simp only [hsl] at hp
           by_cases hfile : s.lowerASCII.val == "file"
-          · have hsfile : s.lower = "file" := eq_of_beq hfile
+          · have hsfile : s.lowercase = "file" := eq_of_beq hfile
             have hs_ascii : s.lowerASCII = asciiFile := Infra.ASCIIString.ext hsfile
             have hkind : s.kind = .file := by simp [ValidURLScheme.kind, hsfile]
             simp only [hfile, ↓reduceIte] at hp
@@ -6359,7 +6359,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                 ⟨sr, q?, f?, hsr, hu⟩ | ⟨_, _, _, _, _, _, hbad, _⟩
               · refine ⟨.absolute (.file s hkind sr q?) f?, ?_, ?_⟩
                 · apply string_ext_list
-                  simp only [renderURLGrammar, ValidAbsoluteURL.render, String.toList_append,
+                  simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, String.toList_append,
                     show (":" : String).toList = [':'] from rfl,
                     ValidURLUnits.render, renderURLUnits]
                   rw [hinput, hsr]
@@ -6371,12 +6371,12 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                     | empty => simp [evalSchemeRelativeFile, hbd, applyPathSegment_query_fragment]
                     | pathOnly pa =>
                         simp only [evalSchemeRelativeFile, hbd]
-                        exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2
+                        exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2
                     | hostAndPath hv pa? =>
                         simp only [evalSchemeRelativeFile, hbd]
                         cases pa? with
                         | none => exact (applyPathSegment_query_fragment _ [] none).2
-                        | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?]
+                        | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2) q? f?]
                   exact hu.symm
               · exact False.elim (hbad rfl)
             · exfalso
@@ -6386,26 +6386,26 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                 (phaseFile_errors_prefix hostParser_patched enc base _ [.specialSchemeMissingFollowingSolidus] afterColon)
                 (by simpa using congrArg Bikeshed2Lean.ParseOutcome.errors hp)
               cases herr
-          · have hnf : s.lower ≠ "file" := fun h => hfile (beq_iff_eq.mpr h)
+          · have hnf : s.lowercase ≠ "file" := fun h => hfile (beq_iff_eq.mpr h)
             simp only [hfile, Bool.false_eq_true, ↓reduceIte] at hp
             by_cases hsp : isSpecialScheme s.lowerASCII = true
             · have hsp_u : ({ scheme := s.lowerASCII } : URLRecord).isSpecial = true := by simp [URLRecord.isSpecial, hsp]
               have hkind : s.kind = .special := by
                 simp only [ValidURLScheme.kind, beq_false_of_ne hnf, Bool.false_eq_true, ↓reduceIte,
-                  isSpecialSchemeStr, s.lower_isASCII, ↓reduceDIte]
-                have hsp' : isSpecialScheme ⟨s.lower, s.lower_isASCII⟩ = true := hsp
+                  isSpecialSchemeString, s.lower_isASCII, ↓reduceDIte]
+                have hsp' : isSpecialScheme ⟨s.lowercase, s.lower_isASCII⟩ = true := hsp
                 simp [hsp']
               simp only [hsp_u, ↓reduceIte] at hp
               have extract_slashes : ∀ (base' : Option URLRecord) (rest_case : List Char),
                   (phaseIgnoreSlashesAuthority hostParser_patched enc { scheme := s.lowerASCII } [] rest_case = ⟨some u, []⟩) →
                   '/' :: '/' :: rest_case = afterColon →
-                  ∃ d : ValidURLDerivation base', renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+                  ∃ d : ValidURLDerivation base', ValidURLDerivation.render d = input ∧ evalURLGrammar d enc = u := by
                 intro base' rest_case hp_auth hac
                 rcases phaseIgnoreSlashesAuthority_sound enc s.lowerASCII hsp rest_case hp_auth with
                   ⟨sr, q?, f?, hsr, hu⟩
                 refine ⟨.absolute (.special s hkind sr q?) f?, ?_, ?_⟩
                 · apply string_ext_list
-                  simp only [renderURLGrammar, ValidAbsoluteURL.render, String.toList_append,
+                  simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, String.toList_append,
                     show (":" : String).toList = [':'] from rfl, ValidURLUnits.render, renderURLUnits]
                   rw [hinput, ← hac]
                   simp only [qfRenderList, ValidURLUnits.renderList] at hsr
@@ -6413,9 +6413,9 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                 · simp only [evalURLGrammar, evalAbsoluteURL]
                   rw [attachQueryFragment_split enc _ (by
                     simp only [evalSchemeRelativeSpecial]
-                    cases sr.path? with
+                    cases sr.path with
                     | none => exact (applyPathSegment_query_fragment _ [] none).2
-                    | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?]
+                    | some pa => exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2) q? f?]
                   exact hu.symm
               cases hbase_eq : base with
               | none =>
@@ -6520,8 +6520,8 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
               have hns_u : ({ scheme := s.lowerASCII } : URLRecord).isSpecial = false := by simp [URLRecord.isSpecial, hspf]
               have hkind : s.kind = .nonSpecial := by
                 simp only [ValidURLScheme.kind, beq_false_of_ne hnf, Bool.false_eq_true, ↓reduceIte,
-                  isSpecialSchemeStr, s.lower_isASCII, ↓reduceDIte]
-                have hspf' : isSpecialScheme ⟨s.lower, s.lower_isASCII⟩ = false := hspf
+                  isSpecialSchemeString, s.lower_isASCII, ↓reduceDIte]
+                have hspf' : isSpecialScheme ⟨s.lowercase, s.lower_isASCII⟩ = false := hspf
                 simp [hspf']
               simp only [hns_u, Bool.false_eq_true, ↓reduceIte] at hp
               cases hac : afterColon with
@@ -6531,7 +6531,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                     ⟨op, q?, f?, hop_eq, hu⟩
                   refine ⟨.absolute (.nonSpecial s hkind (.opaquePath op) q?) f?, ?_, ?_⟩
                   · apply string_ext_list
-                    simp only [renderURLGrammar, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
+                    simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
                       String.toList_append, show (":" : String).toList = [':'] from rfl,
                       ValidURLUnits.render, renderURLUnits]
                     rw [hinput, hac]
@@ -6561,7 +6561,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                       refine ⟨.absolute (.nonSpecial s hkind (.schemeRelative sr) q?) f?, ?_, ?_⟩
                       · apply string_ext_list
                         have htail : afterColon = sr.render.toList ++ qfRenderList q? f? := hac.trans hsr
-                        simp only [renderURLGrammar, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
+                        simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
                           String.toList_append, show (":" : String).toList = [':'] from rfl,
                           ValidURLUnits.render, renderURLUnits]
                         rw [hinput, htail]
@@ -6569,11 +6569,11 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                         cases q? <;> cases f? <;> simp [List.append_assoc]
                       · simp only [evalURLGrammar, evalAbsoluteURL]
                         rw [attachQueryFragment_split enc _ (by
-                          cases hsp_p : sr.path? with
-                          | none => cases hsp_a : sr.auth <;> simp [evalSchemeRelative, hsp_p, hsp_a]
+                          cases hsp_p : sr.path with
+                          | none => cases hsp_a : sr.hostAndPort <;> simp [evalSchemeRelative, hsp_p, hsp_a]
                           | some pa =>
                               simp only [evalSchemeRelative, hsp_p]
-                              exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segs pa.nonEmpty).2) q? f?]
+                              exact (evalSegmentsAux_query_fragment _ rfl rfl pa.segments pa.nonEmpty).2) q? f?]
                         exact hu.symm
                     · have hr1_ns : r1.head? ≠ some '/' := by
                         cases r1 with
@@ -6602,12 +6602,12 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                             | nil => exact trivial
                             | cons s1 rs => exact hnds0
                       let pa : ValidPathAbsoluteNonAuthority := ⟨⟨segs, hne⟩, hnds⟩
-                      refine ⟨.absolute (.nonSpecial s hkind (.pathAbsoluteNonAuth pa) q?) f?, ?_, ?_⟩
+                      refine ⟨.absolute (.nonSpecial s hkind (.pathAbsoluteNonAuthority pa) q?) f?, ?_, ?_⟩
                       · apply string_ext_list
                         have htail : afterColon = pa.render.toList ++ qfRenderList q? f? := by
                           simp only [pa, ValidPathAbsoluteNonAuthority.render, ValidPathAbsolute.render,
                             ValidPathAbsolute.renderList, String.toList_ofList, hac, hr1_eq, List.cons_append]
-                        simp only [renderURLGrammar, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
+                        simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
                           String.toList_append, show (":" : String).toList = [':'] from rfl,
                           ValidURLUnits.render, renderURLUnits]
                         rw [hinput, htail]
@@ -6615,7 +6615,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                         cases q? <;> cases f? <;> simp [List.append_assoc]
                       · simp only [evalURLGrammar, evalAbsoluteURL]
                         rw [attachQueryFragment_split enc _
-                          (evalSegmentsAux_query_fragment _ rfl rfl pa.path.segs pa.path.nonEmpty).2 q? f?]
+                          (evalSegmentsAux_query_fragment _ rfl rfl pa.path.segments pa.path.nonEmpty).2 q? f?]
                         exact hu.symm
                   · have hp' : phaseOpaquePath enc { scheme := s.lowerASCII, path := .opaque Infra.ASCIIString.empty } [] (c1 :: r1) = ⟨some u, []⟩ := by
                       rw [hac] at hp
@@ -6628,7 +6628,7 @@ theorem phasedParser_patched_sound (enc : QueryEncoder)
                     refine ⟨.absolute (.nonSpecial s hkind (.opaquePath op) q?) f?, ?_, ?_⟩
                     · apply string_ext_list
                       have htail : afterColon = op.render.toList ++ qfRenderList q? f? := hac.trans hop_eq
-                      simp only [renderURLGrammar, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
+                      simp only [ValidURLDerivation.render, ValidAbsoluteURL.render, ValidNonSpecialBody.render,
                         String.toList_append, show (":" : String).toList = [':'] from rfl,
                         ValidURLUnits.render, renderURLUnits]
                       rw [hinput, htail]
@@ -6652,7 +6652,7 @@ theorem basicURLParser_patched_sound
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
-    ∃ d : ValidURLDerivation base, renderURLGrammar d = input ∧ evalURLGrammar d enc = u := by
+    ∃ d : ValidURLDerivation base, ValidURLDerivation.render d = input ∧ evalURLGrammar d enc = u := by
   rw [basicURLParser_patched_eq_phasedParser enc input base] at hp
   exact phasedParser_patched_sound enc input base hbase hp
 
@@ -6663,8 +6663,8 @@ theorem basicURLParser_patched_complete
     (enc : QueryEncoder) {base : Option URLRecord}
     (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base) :
-    basicURLParser_patched enc (renderURLGrammar d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
-  rw [basicURLParser_patched_eq_phasedParser enc (renderURLGrammar d) base]
+    basicURLParser_patched enc (ValidURLDerivation.render d) base = ⟨some (evalURLGrammar d enc), []⟩ := by
+  rw [basicURLParser_patched_eq_phasedParser enc (ValidURLDerivation.render d) base]
   exact phasedParser_patched_complete enc hbase d
 
 /-- **Exact Zero-Error Acceptance (`#url-writing`)**: `basicURLParser_patched` accepts
@@ -6673,7 +6673,7 @@ theorem basicURLParser_patched_zero_errors_iff
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none)
     (hbase : ∀ b, base = some b → URLRecord.Invariant b) :
     (∃ u, basicURLParser_patched enc input base = ⟨some u, []⟩) ↔
-      ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
+      ∃ d : ValidURLDerivation base, ValidURLDerivation.render d = input := by
   constructor
   · rintro ⟨u, hp⟩
     rcases basicURLParser_patched_sound enc input base hbase hp with ⟨d, hd, _⟩
@@ -6688,8 +6688,8 @@ theorem basicURLParser_patched_unique_derivation
     (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     {u : URLRecord} (hp : basicURLParser_patched enc input base = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
-      (renderURLGrammar d = input ∧ evalURLGrammar d enc = u) ∧
-      ∀ d' : ValidURLDerivation base, renderURLGrammar d' = input → d' = d := by
+      (ValidURLDerivation.render d = input ∧ evalURLGrammar d enc = u) ∧
+      ∀ d' : ValidURLDerivation base, ValidURLDerivation.render d' = input → d' = d := by
   rcases basicURLParser_patched_sound enc input base hbase hp with ⟨d, hrend, heval⟩
   refine ⟨d, ⟨hrend, heval⟩, fun d' hrend' => ?_⟩
   exact ValidURLDerivation.unambiguous (hrend'.trans hrend.symm)
@@ -6706,7 +6706,7 @@ theorem basicURLParserFull_sound
     (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
-      renderURLGrammar d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u := by
+      ValidURLDerivation.render d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u := by
   have hno := basicURLParserFull_no_override hostParser_patched
     (urlMachineInvWitness hostParser_patched) encoding input base h_base_inv
   change URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
@@ -6721,14 +6721,14 @@ theorem basicURLParserFull_complete
     (hbase : ∀ b, base = some b → URLRecord.Invariant b)
     (d : ValidURLDerivation base)
     (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
-    URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
+    URLStepResult.toParseOutcome (basicURLParserFull (ValidURLDerivation.render d) base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       ⟨some (evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder), []⟩ := by
   have hno := basicURLParserFull_no_override hostParser_patched
-    (urlMachineInvWitness hostParser_patched) encoding (renderURLGrammar d) base h_base_inv
-  change URLStepResult.toParseOutcome (basicURLParserFull (renderURLGrammar d) base encoding none none
+    (urlMachineInvWitness hostParser_patched) encoding (ValidURLDerivation.render d) base h_base_inv
+  change URLStepResult.toParseOutcome (basicURLParserFull (ValidURLDerivation.render d) base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
-      basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder (renderURLGrammar d) base at hno
+      basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder (ValidURLDerivation.render d) base at hno
   rw [basicURLParser_patched_complete (Encoding.getOutputEncoding encoding).toQueryEncoder hbase d] at hno
   exact hno
 
@@ -6739,7 +6739,7 @@ theorem basicURLParserFull_zero_errors_iff
     (h_base_inv : Option.elim base True URLRecord.Invariant := base_invariant_of_all hbase) :
     (∃ u, URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) ↔
-      ∃ d : ValidURLDerivation base, renderURLGrammar d = input := by
+      ∃ d : ValidURLDerivation base, ValidURLDerivation.render d = input := by
   constructor
   · rintro ⟨u, hp⟩
     rcases basicURLParserFull_sound encoding input base hbase h_base_inv hp with ⟨d, hd, _⟩
@@ -6757,8 +6757,8 @@ theorem basicURLParserFull_unique_derivation
     (hp : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, []⟩) :
     ∃ d : ValidURLDerivation base,
-      (renderURLGrammar d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u) ∧
-      ∀ d' : ValidURLDerivation base, renderURLGrammar d' = input → d' = d := by
+      (ValidURLDerivation.render d = input ∧ evalURLGrammar d (Encoding.getOutputEncoding encoding).toQueryEncoder = u) ∧
+      ∀ d' : ValidURLDerivation base, ValidURLDerivation.render d' = input → d' = d := by
   rcases basicURLParserFull_sound encoding input base hbase h_base_inv hp with ⟨d, hrend, heval⟩
   refine ⟨d, ⟨hrend, heval⟩, fun d' hrend' => ?_⟩
   exact ValidURLDerivation.unambiguous (hrend'.trans hrend.symm)

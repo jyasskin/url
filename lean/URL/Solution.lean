@@ -246,8 +246,8 @@ theorem hostParser_zero_errors_iff_validHostString (input : String) :
 /-- Every valid host string has a unique grammar derivation. -/
 theorem validHostString_has_unique_derivation (input : String) (isValid : ValidHostString input) :
     ∃ derivation : ValidHostDerivation,
-      renderHost derivation = input ∧
-      ∀ otherDerivation : ValidHostDerivation, renderHost otherDerivation = input → otherDerivation = derivation := by
+      derivation.render = input ∧
+      ∀ otherDerivation : ValidHostDerivation, otherDerivation.render = input → otherDerivation = derivation := by
   rcases (URL.Proofs.validHostString_iff input).mp isValid with ⟨derivation, hd⟩
   exact ⟨derivation, hd, fun otherDerivation hd' => URL.Proofs.hostGrammar_unique (hd'.trans hd.symm)⟩
 
@@ -260,9 +260,9 @@ theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (input : String) 
 /-- Every valid opaque-host string has a unique grammar derivation. -/
 theorem validOpaqueHostString_has_unique_derivation (input : String) (isValid : ValidOpaqueHostString input) :
     ∃ derivation : ValidOpaqueHostDerivation,
-      renderOpaqueHost derivation = input ∧
+      derivation.render = input ∧
       ∀ otherDerivation : ValidOpaqueHostDerivation,
-        renderOpaqueHost otherDerivation = input → otherDerivation = derivation := by
+        otherDerivation.render = input → otherDerivation = derivation := by
   rcases (URL.Proofs.validOpaqueHostString_iff input).mp isValid with ⟨derivation, hd⟩
   exact ⟨derivation, hd, fun otherDerivation hd' => URL.Proofs.opaqueHostGrammar_unique (hd'.trans hd.symm)⟩
 
@@ -337,9 +337,9 @@ theorem basicURLParserFullWith_has_unique_derivation
         invariants input base encoding none none
         (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) :
     ∃ derivation : ValidURLDerivation base,
-      renderURLGrammar derivation = input ∧
+      derivation.render = input ∧
       ∀ otherDerivation : ValidURLDerivation base,
-        renderURLGrammar otherDerivation = input → otherDerivation = derivation := by
+        otherDerivation.render = input → otherDerivation = derivation := by
   have hbase : ∀ baseURL, base = some baseURL → URLRecord.Invariant baseURL := by
     intro baseURL hb; subst hb; exact baseValid
   have hno := URL.Proofs.basicURLParserFull_no_override @hostParser

@@ -67,12 +67,12 @@ def parseURLUnitsList (excluded : Char → Bool) : List Char → Option (List UR
         | h1 :: h2 :: tail =>
             if isASCIIHexDigit h1 && isASCIIHexDigit h2 &&
                 !excluded '%' && !excluded h1 && !excluded h2 then
-              (parseURLUnitsList excluded tail).map (.pct h1 h2 :: ·)
+              (parseURLUnitsList excluded tail).map (.percentEncodedByte h1 h2 :: ·)
             else none
         | _ => none
       else
         if isURLCodePoint c && !excluded c then
-          (parseURLUnitsList excluded rest).map (.cp c :: ·)
+          (parseURLUnitsList excluded rest).map (.codePoint c :: ·)
         else none
 
 def isURLUnits (excluded : Char → Bool) (s : String) : Bool :=
@@ -375,8 +375,8 @@ inductive URLPathSegmentClass where
   deriving DecidableEq, Repr
 
 def classifyPathSegment (s : ValidURLPathSegment) : URLPathSegmentClass :=
-  if isSingleDotSegmentStr s.render then .singleDot
-  else if isDoubleDotSegmentStr s.render then .doubleDot
+  if isSingleDotSegmentString s.render then .singleDot
+  else if isDoubleDotSegmentString s.render then .doubleDot
   else .regular
 
 end

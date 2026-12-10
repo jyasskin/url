@@ -11,17 +11,18 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 1. Parser outcome adapters (`ParseOutcome`, `URLStepState`, `URLStepResult`,
    `URLStepResult.toParseOutcome`).
 2. Computable IPv4 string, URL scheme, and port predicates (`splitOnChar`,
-   `isValidIPv4PartList`, `isValidIPv4String`, `isSchemeContChar`,
+   `isValidIPv4PartList`, `isValidIPv4String`, `isURLSchemeContinuationChar`,
    `isURLSchemeString`, `isValidPortString`) mirroring the `Prop` grammars in `URL.Generated`.
 3. WHATWG `Encoding` query-encoder adapters (`Encoding.Encoding.toQueryEncoder`,
    `utf8QueryEncoder`, `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
    `utf8CheckedQueryEncoder`).
 4. Representation invariants (`BaseURLInvariant`, `HostFnValid`), complementing the
    compiled `Host.Invariant` and `URLRecord.Invariant` in `URL.Generated`.
-5. Computational host and URL serializers (`ipv4Serializer`, `ipv6CompressedPieceIndex`,
+5. Computational host and URL serializers (`natToLowercaseHex`, `natToDecimal`,
+   `ipv4Serializer`, `ipv6CompressedPieceIndexLoop`, `ipv6CompressedPieceIndex`,
    `ipv6Serializer`, `hostSerializer`, `urlPathSerializer`, `serializeAuthority`,
    `urlSerializer`) returning proof-carrying `Infra.ASCIIString`.
-6. Writing-grammar derivation types and renderers (`ValidIPv4Derivation`,
+6. Writing-grammar derivation types with uniform `.render` methods (`ValidIPv4Derivation`,
    `ValidIPv6Derivation`, `ValidHostDerivation`, `ValidOpaqueHostDerivation`,
    `ValidURLDerivation`) for `#host-writing` and `#url-writing` uniqueness theorems.
 
@@ -71,8 +72,9 @@ def isValidIPv4String (input : String) : Bool :=
   let parts := splitOnChar '.' input.toList
   parts.length == 4 && parts.all isValidIPv4PartList
 
-/-- Continuation code point for a `URL-scheme string` (`ASCII alphanumeric`, `+`, `-`, `.`). -/
-def isSchemeContChar (char : Char) : Bool :=
+/-- Continuation code point allowed after the initial ASCII alpha in a `URL-scheme string`
+    (`ASCII alphanumeric`, `+`, `-`, or `.`). -/
+def isURLSchemeContinuationChar (char : Char) : Bool :=
   Infra.isASCIIAlphanumeric char || char == '+' || char == '-' || char == '.'
 
 /-- Computable `Bool` mirror of the `Prop` grammar `URLSchemeString` in `URL/Generated.lean`
@@ -80,7 +82,7 @@ def isSchemeContChar (char : Char) : Bool :=
 def isURLSchemeString (input : String) : Bool :=
   match input.toList with
   | [] => false
-  | firstChar :: rest => Infra.isASCIIAlpha firstChar && rest.all isSchemeContChar
+  | firstChar :: rest => Infra.isASCIIAlpha firstChar && rest.all isURLSchemeContinuationChar
 
 /-! ## Query Encoding Adapters -/
 
@@ -96,13 +98,14 @@ def _root_.Encoding.Encoding.toQueryEncoder (encoding : Encoding.Encoding) : Que
 def utf8QueryEncoder : QueryEncoder :=
   Encoding.utf8.toQueryEncoder
 
-/-- `QueryEncoder` paired with an explicit `encodeQuery_ascii` proof field.
+/-- `QueryEncoder` paired with an explicit `encodeQuery_isASCII` proof field.
     `QueryEncoder` lives in `URL.Prelude` as the minimal computational callback interface,
     whereas `CheckedQueryEncoder` exists separately here so invariant-preservation proofs
     in `URL.Proofs.Invariants` can consume a proof-carrying query encoder directly
-    (with `encodeQuery_ascii` populated automatically from `Infra.ASCIIString.valid`). -/
+    (with `encodeQuery_isASCII` populated automatically from `Infra.ASCIIString.valid`). -/
 structure CheckedQueryEncoder extends QueryEncoder where
-  encodeQuery_ascii : ∀ isSpecial query, Infra.isASCIIString (encodeQuery isSpecial query).val = true :=
+  /-- Proof that every encoded query returned by `encodeQuery` is an ASCII string. -/
+  encodeQuery_isASCII : ∀ isSpecial query, Infra.isASCIIString (encodeQuery isSpecial query).val = true :=
     fun isSpecial query => (encodeQuery isSpecial query).valid
 
 /-- Every WHATWG `Encoding`'s `QueryEncoder` adapter produces ASCII strings. -/
@@ -149,40 +152,41 @@ def HostFnValid (hostFn : String → Bool → ParseOutcome Host) : Prop :=
 
 /-! ## Host & URL Serializer Definitions (`#host-serializing`, `#url-serializing`) -/
 
-/-- Shortest lowercase hexadecimal representation of a natural number (`url.bs` `#concept-ipv6-serializer`),
+/-- Shortest lowercase hexadecimal ASCII representation of `value` (`url.bs` `#concept-ipv6-serializer`),
     backed by `Bikeshed2Lean.natToLowerHexLoop`. -/
-def natToLowerHex (num : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (Bikeshed2Lean.natToLowerHexLoop num) (by
+def natToLowercaseHex (value : Nat) : Infra.ASCIIString :=
+  Infra.ASCIIString.ofList (Bikeshed2Lean.natToLowerHexLoop value) (by
     rw [List.all_eq_true]
     intro char charMem
-    have charBound := Bikeshed2Lean.natToLowerHexLoop_toNat_le num char charMem
+    have charBound := Bikeshed2Lean.natToLowerHexLoop_toNat_le value char charMem
     simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
       Bool.and_eq_true, decide_eq_true_eq]
     omega)
 
-/-- Decimal serialization of a natural number (`serialize an integer`),
+/-- Shortest decimal ASCII representation of `value` (`serialize an integer`),
     backed by `Bikeshed2Lean.natToDecList`. -/
-def natToDec (num : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (Bikeshed2Lean.natToDecList num) (by
+def natToDecimal (value : Nat) : Infra.ASCIIString :=
+  Infra.ASCIIString.ofList (Bikeshed2Lean.natToDecList value) (by
     rw [List.all_eq_true]
     intro char charMem
-    have charBound := Bikeshed2Lean.natToDecList_toNat_le num char charMem
+    have charBound := Bikeshed2Lean.natToDecList_toNat_le value char charMem
     simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
       Bool.and_eq_true, decide_eq_true_eq]
     omega)
 
 /-- `IPv4 serializer` (`url.bs` `#concept-ipv4-serializer`). -/
 def ipv4Serializer (address : UInt32) : Infra.ASCIIString :=
-  let addrNat := address.toNat
-  let octet3 := addrNat % 256
-  let octet2 := (addrNat / 256) % 256
-  let octet1 := (addrNat / 65536) % 256
-  let octet0 := (addrNat / 16777216) % 256
+  let addressNat := address.toNat
+  let octet3 := addressNat % 256
+  let octet2 := (addressNat / 256) % 256
+  let octet1 := (addressNat / 65536) % 256
+  let octet0 := (addressNat / 16777216) % 256
   let dot : Infra.ASCIIString := ⟨".", by decide⟩
-  natToDec octet0 ++ dot ++ natToDec octet1 ++ dot ++ natToDec octet2 ++ dot ++ natToDec octet3
+  natToDecimal octet0 ++ dot ++ natToDecimal octet1 ++ dot ++ natToDecimal octet2 ++ dot ++ natToDecimal octet3
 
-/-- Scan the 8 IPv6 16-bit pieces to locate the start index of the longest run of `≥ 2` zero pieces. -/
-def ipv6CompressedLoop (pieces : List UInt16) (index : Nat)
+/-- Loop scanning the 8 IPv6 16-bit pieces to locate the start index of the longest run of `≥ 2`
+    zero pieces (`url.bs` `#find-the-ipv6-address-compressed-piece-index`). -/
+def ipv6CompressedPieceIndexLoop (pieces : List UInt16) (index : Nat)
     (longestIndex : Option Nat) (longestSize : Nat)
     (foundIndex : Option Nat) (foundSize : Nat) : Option Nat :=
   if index ≥ 8 then
@@ -192,15 +196,15 @@ def ipv6CompressedLoop (pieces : List UInt16) (index : Nat)
     if piece != 0 then
       let (nextLongestIndex, nextLongestSize) :=
         if foundSize > longestSize then (foundIndex, foundSize) else (longestIndex, longestSize)
-      ipv6CompressedLoop pieces (index + 1) nextLongestIndex nextLongestSize none 0
+      ipv6CompressedPieceIndexLoop pieces (index + 1) nextLongestIndex nextLongestSize none 0
     else
       let nextFoundIndex := if foundIndex.isNone then some index else foundIndex
-      ipv6CompressedLoop pieces (index + 1) longestIndex longestSize nextFoundIndex (foundSize + 1)
+      ipv6CompressedPieceIndexLoop pieces (index + 1) longestIndex longestSize nextFoundIndex (foundSize + 1)
 termination_by 8 - index
 
 /-- `find the IPv6 address compressed piece index`. -/
 def ipv6CompressedPieceIndex (pieces : List UInt16) : Option Nat :=
-  ipv6CompressedLoop pieces 0 none 1 none 0
+  ipv6CompressedPieceIndexLoop pieces 0 none 1 none 0
 
 /-- Render the 8 IPv6 pieces sequentially, collapsing the compressed zero run at `compress`. -/
 def ipv6SerializerLoop (pieces : List UInt16) (compress : Option Nat) (index : Nat)
@@ -214,7 +218,7 @@ def ipv6SerializerLoop (pieces : List UInt16) (compress : Option Nat) (index : N
       (output ++ (if index == 0 then ⟨"::", by decide⟩ else ⟨":", by decide⟩))
   else
     ipv6SerializerLoop pieces compress (index + 1) false
-      ((output ++ natToLowerHex (pieces[index]?.getD 0).toNat) ++
+      ((output ++ natToLowercaseHex (pieces[index]?.getD 0).toNat) ++
         (if index != 7 then ⟨":", by decide⟩ else Infra.ASCIIString.empty))
 termination_by 8 - index
 
@@ -241,16 +245,16 @@ def urlPathSerializer (url : URLRecord) : Infra.ASCIIString :=
 def serializeAuthority (schemePrefix : Infra.ASCIIString) (url : URLRecord) : Infra.ASCIIString :=
   match url.host with
   | some host =>
-      let withAuth :=
+      let withCredentials :=
         if url.includesCredentials then
           let passwordPart :=
             if url.password.val != "" then ⟨":", by decide⟩ ++ url.password else Infra.ASCIIString.empty
           schemePrefix ++ ⟨"//", by decide⟩ ++ url.username ++ passwordPart ++ ⟨"@", by decide⟩
         else
           schemePrefix ++ ⟨"//", by decide⟩
-      let withHost := withAuth ++ hostSerializer host
+      let withHost := withCredentials ++ hostSerializer host
       match url.port with
-      | some port => withHost ++ ⟨":", by decide⟩ ++ natToDec port.toNat
+      | some port => withHost ++ ⟨":", by decide⟩ ++ natToDecimal port.toNat
       | none => withHost
   | none =>
       match url.path with
@@ -276,16 +280,19 @@ def urlSerializer (url : URLRecord) (excludeScheme : Bool := false)
 
 /-! ## Writing-Grammar Derivation Types (`#host-writing`, `#url-writing`) -/
 
-/-- A single URL unit: either a URL code point or a percent-encoded byte `%HH`. -/
+/-- A single `URL unit` (`url.bs` `#url-units`): either a literal URL code point or a
+    percent-encoded byte `%HH` with two ASCII hex digits. -/
 inductive URLUnit where
-  | cp (char : Char)
-  | pct (hexHigh hexLow : Char)
+  /-- A single literal URL code point. -/
+  | codePoint (codePoint : Char)
+  /-- A percent-encoded byte `%HH` with high and low ASCII hex digits. -/
+  | percentEncodedByte (highHexDigit lowHexDigit : Char)
   deriving DecidableEq, Repr
 
 /-- Render a single `URLUnit` back to its source code points. -/
 def URLUnit.renderList : URLUnit → List Char
-  | .cp char => [char]
-  | .pct hexHigh hexLow => ['%', hexHigh, hexLow]
+  | .codePoint char => [char]
+  | .percentEncodedByte highHexDigit lowHexDigit => ['%', highHexDigit, lowHexDigit]
 
 /-- Render a sequence of `URLUnit`s as a `List Char`. -/
 def renderURLUnitsList (units : List URLUnit) : List Char :=
@@ -296,11 +303,11 @@ def renderURLUnits (units : List URLUnit) : String :=
   String.ofList (renderURLUnitsList units)
 
 /-- Check that a `URLUnit` is a valid URL code point or `%HH` byte and avoids `excluded` characters. -/
-def URLUnit.valid (excluded : Char → Bool) : URLUnit → Bool
-  | .cp char => isURLCodePoint char && !excluded char
-  | .pct hexHigh hexLow =>
-      Infra.isASCIIHexDigit hexHigh && Infra.isASCIIHexDigit hexLow &&
-        !excluded '%' && !excluded hexHigh && !excluded hexLow
+def URLUnit.isValid (excluded : Char → Bool) : URLUnit → Bool
+  | .codePoint char => isURLCodePoint char && !excluded char
+  | .percentEncodedByte highHexDigit lowHexDigit =>
+      Infra.isASCIIHexDigit highHexDigit && Infra.isASCIIHexDigit lowHexDigit &&
+        !excluded '%' && !excluded highHexDigit && !excluded lowHexDigit
 
 /-- Derivation witness for one shortest decimal IPv4 octet (`0`..`255`). -/
 structure ValidIPv4Part where
@@ -308,17 +315,24 @@ structure ValidIPv4Part where
   valid : isValidIPv4PartList chars = true
   deriving DecidableEq, Repr
 
-/-- Derivation witness for a canonical dotted-quad IPv4 address string (`#syntax-host-ipv4`). -/
+/-- Derivation witness for a canonical dotted-quad IPv4 address string (`#syntax-host-ipv4`),
+    holding its four shortest-decimal octet parts. -/
 structure ValidIPv4Derivation where
-  p1 : ValidIPv4Part
-  p2 : ValidIPv4Part
-  p3 : ValidIPv4Part
-  p4 : ValidIPv4Part
+  /-- First dotted-quad octet (`0`..`255`). -/
+  firstPart : ValidIPv4Part
+  /-- Second dotted-quad octet (`0`..`255`). -/
+  secondPart : ValidIPv4Part
+  /-- Third dotted-quad octet (`0`..`255`). -/
+  thirdPart : ValidIPv4Part
+  /-- Fourth dotted-quad octet (`0`..`255`). -/
+  fourthPart : ValidIPv4Part
   deriving DecidableEq, Repr
 
 /-- Render a `ValidIPv4Derivation` as a `List Char`. -/
 def ValidIPv4Derivation.renderList (derivation : ValidIPv4Derivation) : List Char :=
-  List.intercalate ['.'] [derivation.p1.chars, derivation.p2.chars, derivation.p3.chars, derivation.p4.chars]
+  List.intercalate ['.']
+    [derivation.firstPart.chars, derivation.secondPart.chars,
+     derivation.thirdPart.chars, derivation.fourthPart.chars]
 
 /-- Render a `ValidIPv4Derivation` as a `String`. -/
 def ValidIPv4Derivation.render (derivation : ValidIPv4Derivation) : String :=
@@ -341,57 +355,64 @@ structure ValidIPv6PiecesDerivation where
   nonEmpty : pieces ≠ []
   deriving DecidableEq, Repr
 
-/-- Number of 16-bit IPv6 pieces represented by a `ValidIPv6PiecesDerivation`. -/
-def ValidIPv6PiecesDerivation.effectivePieceCount (derivation : ValidIPv6PiecesDerivation) : Nat :=
+/-- Effective piece length (number of 16-bit IPv6 pieces) represented by a `ValidIPv6PiecesDerivation`. -/
+def ValidIPv6PiecesDerivation.effectivePieceLength (derivation : ValidIPv6PiecesDerivation) : Nat :=
   derivation.pieces.length
 
 /-- Render a `ValidIPv6PiecesDerivation` as `:`-separated characters. -/
 def ValidIPv6PiecesDerivation.renderList (derivation : ValidIPv6PiecesDerivation) : List Char :=
   List.intercalate [':'] (derivation.pieces.map (·.chars))
 
-/-- Derivation witness for an IPv6 piece sequence ending in a dotted-quad IPv4 address (which occupies 2 pieces). -/
+/-- Derivation witness for an IPv6 piece sequence ending in a dotted-quad IPv4 address
+    (which counts as 2 16-bit pieces toward the effective piece length). -/
 inductive ValidIPv6PiecesAndIPv4Derivation where
-  | piecesAndIPv4 (prefixPieces : ValidIPv6PiecesDerivation) (ipv4 : ValidIPv4Derivation)
-  | ipv4Only (ipv4 : ValidIPv4Derivation)
+  /-- One or more IPv6 hex pieces followed by `:` and an embedded IPv4 address. -/
+  | piecesFollowedByIPv4 (prefixPieces : ValidIPv6PiecesDerivation) (ipv4Address : ValidIPv4Derivation)
+  /-- A standalone embedded IPv4 address (effective piece length 2). -/
+  | ipv4Only (ipv4Address : ValidIPv4Derivation)
   deriving DecidableEq, Repr
 
-/-- Number of 16-bit IPv6 pieces represented (an embedded IPv4 address counts as 2 pieces). -/
-def ValidIPv6PiecesAndIPv4Derivation.effectivePieceCount : ValidIPv6PiecesAndIPv4Derivation → Nat
-  | .piecesAndIPv4 prefixPieces _ => prefixPieces.effectivePieceCount + 2
+/-- Effective piece length (number of 16-bit IPv6 pieces represented; an embedded IPv4 address
+    counts as 2 pieces). -/
+def ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength : ValidIPv6PiecesAndIPv4Derivation → Nat
+  | .piecesFollowedByIPv4 prefixPieces _ => prefixPieces.effectivePieceLength + 2
   | .ipv4Only _ => 2
 
 /-- Render a `ValidIPv6PiecesAndIPv4Derivation` as a `List Char`. -/
 def ValidIPv6PiecesAndIPv4Derivation.renderList : ValidIPv6PiecesAndIPv4Derivation → List Char
-  | .piecesAndIPv4 prefixPieces ipv4 => prefixPieces.renderList ++ ':' :: ipv4.renderList
-  | .ipv4Only ipv4 => ipv4.renderList
+  | .piecesFollowedByIPv4 prefixPieces ipv4Address => prefixPieces.renderList ++ ':' :: ipv4Address.renderList
+  | .ipv4Only ipv4Address => ipv4Address.renderList
 
 /-- Optional suffix appearing after `::` in a compressed IPv6 address derivation. -/
-inductive IPv6CompressedTail where
-  | none
+inductive IPv6CompressedSuffix where
+  /-- No pieces follow `::`. -/
+  | empty
+  /-- One or more IPv6 hex pieces follow `::`. -/
   | pieces (pieces : ValidIPv6PiecesDerivation)
+  /-- IPv6 hex pieces and/or an embedded IPv4 address follow `::`. -/
   | piecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4Derivation)
   deriving DecidableEq, Repr
 
-/-- Number of 16-bit IPv6 pieces represented by an `IPv6CompressedTail`. -/
-def IPv6CompressedTail.effectivePieceCount : IPv6CompressedTail → Nat
-  | .none => 0
-  | .pieces piecesDeriv => piecesDeriv.effectivePieceCount
-  | .piecesAndIPv4 piecesAndIPv4Deriv => piecesAndIPv4Deriv.effectivePieceCount
+/-- Effective piece length (number of 16-bit IPv6 pieces) represented by an `IPv6CompressedSuffix`. -/
+def IPv6CompressedSuffix.effectivePieceLength : IPv6CompressedSuffix → Nat
+  | .empty => 0
+  | .pieces piecesDerivation => piecesDerivation.effectivePieceLength
+  | .piecesAndIPv4 piecesAndIPv4Derivation => piecesAndIPv4Derivation.effectivePieceLength
 
-/-- Render an `IPv6CompressedTail` as a `List Char`. -/
-def IPv6CompressedTail.renderList : IPv6CompressedTail → List Char
-  | .none => []
-  | .pieces piecesDeriv => piecesDeriv.renderList
-  | .piecesAndIPv4 piecesAndIPv4Deriv => piecesAndIPv4Deriv.renderList
+/-- Render an `IPv6CompressedSuffix` as a `List Char`. -/
+def IPv6CompressedSuffix.renderList : IPv6CompressedSuffix → List Char
+  | .empty => []
+  | .pieces piecesDerivation => piecesDerivation.renderList
+  | .piecesAndIPv4 piecesAndIPv4Derivation => piecesAndIPv4Derivation.renderList
 
 /-- Derivation witness for a valid IPv6 address string (`#syntax-host-ipv6`, without enclosing `[...]`). -/
 inductive ValidIPv6Derivation where
-  | fullPieces (pieces : ValidIPv6PiecesDerivation) (hasEightPieces : pieces.effectivePieceCount = 8)
+  | fullPieces (pieces : ValidIPv6PiecesDerivation) (hasEightPieces : pieces.effectivePieceLength = 8)
   | fullPiecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4Derivation)
-      (hasEightPieces : piecesAndIPv4.effectivePieceCount = 8)
-  | compressed (prefixPieces : Option ValidIPv6PiecesDerivation) (suffix : IPv6CompressedTail)
+      (hasEightPieces : piecesAndIPv4.effectivePieceLength = 8)
+  | compressed (prefixPieces : Option ValidIPv6PiecesDerivation) (suffix : IPv6CompressedSuffix)
       (atMostSevenPieces :
-        (prefixPieces.map (·.effectivePieceCount) |>.getD 0) + suffix.effectivePieceCount ≤ 7)
+        (prefixPieces.map (·.effectivePieceLength) |>.getD 0) + suffix.effectivePieceLength ≤ 7)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidIPv6Derivation` as a `List Char`. -/
@@ -413,10 +434,14 @@ theorem Domain.nonEmpty_isIdentical (domain : Domain) :
 /-- Derivation witness for a valid domain string (`#valid-domain-string`): strict UTS #46 succeeds
     and the resulting ASCII domain does not end in a number. -/
 structure ValidDomainDerivation where
+  /-- Original input domain string as written in the URL. -/
   raw : String
-  ascii : Domain
-  strictValid : domainParserToASCII raw true = some ascii
-  noEndsInNumber : endsInNumber ascii.val ascii.nonEmpty_isIdentical = false
+  /-- ASCII domain produced by strict UTS #46 `domainParserToASCII`. -/
+  asciiDomain : Domain
+  /-- Proof that strict UTS #46 `domainParserToASCII` succeeds with `asciiDomain`. -/
+  strictValid : domainParserToASCII raw true = some asciiDomain
+  /-- Proof that `asciiDomain` does not end in a number (`#ends-in-a-number-checker`). -/
+  doesNotEndInNumber : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = false
   deriving DecidableEq, Repr
 
 /-- Derivation witness for a `#valid-host-string` (domain, IPv4, or bracketed IPv6). -/
@@ -427,29 +452,29 @@ inductive ValidHostDerivation where
   deriving DecidableEq, Repr
 
 /-- Render a `ValidHostDerivation` back to its source string. -/
-def renderHost : ValidHostDerivation → String
-  | .domain domain => domain.raw
-  | .ipv4 ipv4 => ipv4.render
-  | .ipv6 ipv6 => "[" ++ ipv6.render ++ "]"
+def ValidHostDerivation.render : ValidHostDerivation → String
+  | .domain domainDerivation => domainDerivation.raw
+  | .ipv4 ipv4Derivation => ipv4Derivation.render
+  | .ipv6 ipv6Derivation => "[" ++ ipv6Derivation.render ++ "]"
 
 /-- Derivation witness for a `#valid-opaque-host-string` (URL units avoiding forbidden host code points, or bracketed IPv6). -/
 inductive ValidOpaqueHostDerivation where
   | units (units : List URLUnit) (nonEmpty : units ≠ [])
-      (allValid : ∀ unit ∈ units, unit.valid isForbiddenHostCodePoint = true)
+      (allValid : ∀ unit ∈ units, unit.isValid isForbiddenHostCodePoint = true)
   | ipv6 (ipv6 : ValidIPv6Derivation)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidOpaqueHostDerivation` back to its source string. -/
-def renderOpaqueHost : ValidOpaqueHostDerivation → String
-  | .units units _ _ => renderURLUnits units
-  | .ipv6 ipv6 => "[" ++ ipv6.render ++ "]"
+def ValidOpaqueHostDerivation.render : ValidOpaqueHostDerivation → String
+  | .units urlUnits _ _ => renderURLUnits urlUnits
+  | .ipv6 ipv6Derivation => "[" ++ ipv6Derivation.render ++ "]"
 
 /-- Scan a leading `scheme:` prefix from a character list, returning the lowercased scheme and remainder. -/
 def scanSchemePrefixList : List Char → Option (String × List Char)
   | [] => none
   | firstChar :: rest =>
       if Infra.isASCIIAlpha firstChar then
-        match Bikeshed2Lean.splitFirst (fun char => !isSchemeContChar char) rest with
+        match Bikeshed2Lean.splitFirst (fun char => !isURLSchemeContinuationChar char) rest with
         | (tail, some (':', afterColon)) =>
             some (String.ofList ((firstChar :: tail).map Infra.asciiLowerChar), afterColon)
         | _ => none
@@ -462,7 +487,7 @@ structure ValidURLScheme where
   deriving DecidableEq, Repr
 
 /-- ASCII-lowercased form of a `ValidURLScheme`. -/
-def ValidURLScheme.lower (scheme : ValidURLScheme) : String :=
+def ValidURLScheme.lowercase (scheme : ValidURLScheme) : String :=
   Infra.asciiLowercase scheme.raw
 
 /-- Classification of a URL scheme for `#url-writing` grammar dispatch (`special`, `file`, or `nonSpecial`). -/
@@ -472,22 +497,22 @@ inductive URLSchemeKind where
   | nonSpecial
   deriving DecidableEq, Repr
 
-/-- String-level wrapper around `isSpecialScheme` returning `false` for non-ASCII inputs. -/
-def isSpecialSchemeStr (input : String) : Bool :=
+/-- String-level wrapper around `isSpecialScheme` returning `false` for non-ASCII strings. -/
+def isSpecialSchemeString (input : String) : Bool :=
   if isASCII : Infra.isASCIIString input = true then isSpecialScheme ⟨input, isASCII⟩ else false
 
-/-- String-level wrapper around `isSingleDotSegment` returning `false` for non-ASCII inputs. -/
-def isSingleDotSegmentStr (input : String) : Bool :=
+/-- String-level wrapper around `isSingleDotSegment` returning `false` for non-ASCII strings. -/
+def isSingleDotSegmentString (input : String) : Bool :=
   if isASCII : Infra.isASCIIString input = true then isSingleDotSegment ⟨input, isASCII⟩ else false
 
-/-- String-level wrapper around `isDoubleDotSegment` returning `false` for non-ASCII inputs. -/
-def isDoubleDotSegmentStr (input : String) : Bool :=
+/-- String-level wrapper around `isDoubleDotSegment` returning `false` for non-ASCII strings. -/
+def isDoubleDotSegmentString (input : String) : Bool :=
   if isASCII : Infra.isASCIIString input = true then isDoubleDotSegment ⟨input, isASCII⟩ else false
 
 /-- Classify a `ValidURLScheme` as `.file`, `.special`, or `.nonSpecial`. -/
 def ValidURLScheme.kind (scheme : ValidURLScheme) : URLSchemeKind :=
-  let lowered := scheme.lower
-  if lowered == "file" then .file else if isSpecialSchemeStr lowered then .special else .nonSpecial
+  let lowered := scheme.lowercase
+  if lowered == "file" then .file else if isSpecialSchemeString lowered then .special else .nonSpecial
 
 /-- Computable `Bool` mirror of the `Prop` grammar `URLPortString` in `URL/Generated.lean`
     (`url.bs` `#url-port-string`: empty or decimal integer `≤ 65535`), used in `ValidURLPort`
@@ -504,7 +529,7 @@ structure ValidURLPort where
 /-- Sequence of validated `URLUnit`s excluding characters matched by `excluded`. -/
 structure ValidURLUnits (excluded : Char → Bool) where
   units : List URLUnit
-  valid : ∀ unit ∈ units, unit.valid excluded = true
+  valid : ∀ unit ∈ units, unit.isValid excluded = true
   deriving DecidableEq, Repr
 
 /-- Render `ValidURLUnits` as a `List Char`. -/
@@ -527,7 +552,7 @@ abbrev ValidURLPathSegment := ValidURLUnits (fun char => char == '/' || char == 
 /-- Derivation witness for a `URL-opaque-path string` (`#syntax-url-opaque-path`, cannot start with `/`). -/
 structure ValidOpaquePath where
   body : ValidURLUnits (fun char => char == '?')
-  headNotSlash : body.units.head? ≠ some (.cp '/')
+  headNotSlash : body.units.head? ≠ some (.codePoint '/')
   deriving DecidableEq, Repr
 
 /-- Render a `ValidOpaquePath` back to its source string. -/
@@ -536,13 +561,14 @@ def ValidOpaquePath.render (opaquePath : ValidOpaquePath) : String :=
 
 /-- Derivation witness for a `path-absolute-URL string` (`/` followed by `/`-separated segments). -/
 structure ValidPathAbsolute where
-  segs : List ValidURLPathSegment
-  nonEmpty : segs ≠ []
+  /-- Non-empty list of `/`-separated path segments following the leading `/`. -/
+  segments : List ValidURLPathSegment
+  nonEmpty : segments ≠ []
   deriving DecidableEq, Repr
 
 /-- Render a `ValidPathAbsolute` as a `List Char`. -/
 def ValidPathAbsolute.renderList (path : ValidPathAbsolute) : List Char :=
-  '/' :: List.intercalate ['/'] (path.segs.map (·.renderList))
+  '/' :: List.intercalate ['/'] (path.segments.map (·.renderList))
 
 /-- Render a `ValidPathAbsolute` as a `String`. -/
 def ValidPathAbsolute.render (path : ValidPathAbsolute) : String :=
@@ -551,7 +577,7 @@ def ValidPathAbsolute.render (path : ValidPathAbsolute) : String :=
 /-- Derivation witness for a `path-absolute-non-authority-URL string` (cannot start with `//`). -/
 structure ValidPathAbsoluteNonAuthority where
   path : ValidPathAbsolute
-  notDoubleSlash : match path.segs with | firstSegment :: _ :: _ => firstSegment.units ≠ [] | _ => True
+  notDoubleSlash : match path.segments with | firstSegment :: _ :: _ => firstSegment.units ≠ [] | _ => True
   deriving DecidableEq, Repr
 
 /-- Render a `ValidPathAbsoluteNonAuthority` back to its source string. -/
@@ -560,14 +586,15 @@ def ValidPathAbsoluteNonAuthority.render (path : ValidPathAbsoluteNonAuthority) 
 
 /-- Derivation witness for a `path-relative-URL string` (cannot start with `/`). -/
 structure ValidPathRelative where
-  segs : List ValidURLPathSegment
-  nonEmpty : segs ≠ []
-  headNotSlash : match segs with | firstSegment :: _ :: _ => firstSegment.units ≠ [] | _ => True
+  /-- Non-empty list of `/`-separated path segments whose rendered string does not start with `/`. -/
+  segments : List ValidURLPathSegment
+  nonEmpty : segments ≠ []
+  headNotSlash : match segments with | firstSegment :: _ :: _ => firstSegment.units ≠ [] | _ => True
   deriving DecidableEq, Repr
 
 /-- Render a `ValidPathRelative` as a `List Char`. -/
 def ValidPathRelative.renderList (path : ValidPathRelative) : List Char :=
-  List.intercalate ['/'] (path.segs.map (·.renderList))
+  List.intercalate ['/'] (path.segments.map (·.renderList))
 
 /-- Render a `ValidPathRelative` as a `String`. -/
 def ValidPathRelative.render (path : ValidPathRelative) : String :=
@@ -585,41 +612,51 @@ def ValidPathRelativeSchemeLess.render (path : ValidPathRelativeSchemeLess) : St
 
 /-- Authority component of a non-special scheme-relative URL (empty or opaque host with optional port). -/
 inductive ValidOpaqueHostAndPort where
+  /-- Empty authority (`//` followed directly by path, query, fragment, or EOF). -/
   | empty
-  | hostPort (host : ValidOpaqueHostDerivation) (port? : Option ValidURLPort)
+  /-- Non-empty opaque host with an optional `:port` suffix. -/
+  | hostAndPort (host : ValidOpaqueHostDerivation) (port : Option ValidURLPort)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidOpaqueHostAndPort` back to its source string. -/
 def ValidOpaqueHostAndPort.render : ValidOpaqueHostAndPort → String
   | .empty => ""
-  | .hostPort host port? => renderOpaqueHost host ++ (port?.map (fun port => ":" ++ port.raw) |>.getD "")
+  | .hostAndPort host port => host.render ++ (port.map (fun portVal => ":" ++ portVal.raw) |>.getD "")
 
 /-- Derivation witness for a `scheme-relative-special-URL string` (`//host[:port][/path]`). -/
 structure ValidSchemeRelativeSpecial where
+  /-- Special-scheme host (domain, IPv4, or bracketed IPv6). -/
   host : ValidHostDerivation
-  port? : Option ValidURLPort
-  path? : Option ValidPathAbsolute
+  /-- Optional `:port` suffix. -/
+  port : Option ValidURLPort
+  /-- Optional absolute path beginning with `/`. -/
+  path : Option ValidPathAbsolute
   deriving DecidableEq, Repr
 
 /-- Render a `ValidSchemeRelativeSpecial` back to its source string. -/
 def ValidSchemeRelativeSpecial.render (derivation : ValidSchemeRelativeSpecial) : String :=
-  "//" ++ renderHost derivation.host ++ (derivation.port?.map (fun port => ":" ++ port.raw) |>.getD "") ++
-    (derivation.path?.map (·.render) |>.getD "")
+  "//" ++ derivation.host.render ++ (derivation.port.map (fun portVal => ":" ++ portVal.raw) |>.getD "") ++
+    (derivation.path.map (·.render) |>.getD "")
 
 /-- Derivation witness for a non-special `scheme-relative-URL string` (`//[host[:port]][/path]`). -/
 structure ValidSchemeRelative where
-  auth : ValidOpaqueHostAndPort
-  path? : Option ValidPathAbsolute
+  /-- Optional opaque host and port authority component after `//`. -/
+  hostAndPort : ValidOpaqueHostAndPort
+  /-- Optional absolute path beginning with `/`. -/
+  path : Option ValidPathAbsolute
   deriving DecidableEq, Repr
 
 /-- Render a `ValidSchemeRelative` back to its source string. -/
 def ValidSchemeRelative.render (derivation : ValidSchemeRelative) : String :=
-  "//" ++ derivation.auth.render ++ (derivation.path?.map (·.render) |>.getD "")
+  "//" ++ derivation.hostAndPort.render ++ (derivation.path.map (·.render) |>.getD "")
 
 /-- Body after `//` in a `scheme-relative-file-URL string`. -/
 inductive ValidFileRelativeBody where
+  /-- Empty body (`file://`). -/
   | empty
-  | hostAndPath (host : ValidHostDerivation) (path? : Option ValidPathAbsolute)
+  /-- Host followed by an optional absolute path (`file://host[/path]`). -/
+  | hostAndPath (host : ValidHostDerivation) (path : Option ValidPathAbsolute)
+  /-- Path-only body with empty host (`file:///path`). -/
   | pathOnly (path : ValidPathAbsolute)
   deriving DecidableEq, Repr
 
@@ -633,51 +670,62 @@ def ValidSchemeRelativeFile.render (derivation : ValidSchemeRelativeFile) : Stri
   "//" ++
     match derivation.body with
     | .empty => ""
-    | .hostAndPath host path? => renderHost host ++ (path?.map (·.render) |>.getD "")
+    | .hostAndPath host path => host.render ++ (path.map (·.render) |>.getD "")
     | .pathOnly path => path.render
 
 /-- Body after `scheme:` in a non-special `absolute-URL string`. -/
 inductive ValidNonSpecialBody where
+  /-- Scheme-relative authority and optional path (`//...`). -/
   | schemeRelative (schemeRelative : ValidSchemeRelative)
-  | pathAbsoluteNonAuth (pathAbsolute : ValidPathAbsoluteNonAuthority)
+  /-- Path-absolute non-authority body (`/...` not starting with `//`). -/
+  | pathAbsoluteNonAuthority (pathAbsoluteNonAuthority : ValidPathAbsoluteNonAuthority)
+  /-- Opaque path body (not starting with `/`). -/
   | opaquePath (opaquePath : ValidOpaquePath)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidNonSpecialBody` back to its source string. -/
 def ValidNonSpecialBody.render : ValidNonSpecialBody → String
-  | .schemeRelative schemeRel => schemeRel.render
-  | .pathAbsoluteNonAuth pathAbsolute => pathAbsolute.render
-  | .opaquePath opaquePathDeriv => opaquePathDeriv.render
+  | .schemeRelative schemeRelativeBody => schemeRelativeBody.render
+  | .pathAbsoluteNonAuthority pathAbsoluteNonAuthorityBody => pathAbsoluteNonAuthorityBody.render
+  | .opaquePath opaquePathBody => opaquePathBody.render
 
 /-- Derivation witness for an `absolute-URL string` (`#syntax-url-absolute`). -/
 inductive ValidAbsoluteURL where
+  /-- Special non-`file` scheme URL (`scheme://host[:port][/path][?query]`). -/
   | special (scheme : ValidURLScheme) (isSpecial : scheme.kind = .special)
-      (body : ValidSchemeRelativeSpecial) (query? : Option ValidURLQuery)
+      (body : ValidSchemeRelativeSpecial) (query : Option ValidURLQuery)
+  /-- `file:` scheme URL (`file://...`). -/
   | file (scheme : ValidURLScheme) (isFile : scheme.kind = .file)
-      (body : ValidSchemeRelativeFile) (query? : Option ValidURLQuery)
+      (body : ValidSchemeRelativeFile) (query : Option ValidURLQuery)
+  /-- Non-special scheme URL (`scheme:body[?query]`). -/
   | nonSpecial (scheme : ValidURLScheme) (isNonSpecial : scheme.kind = .nonSpecial)
-      (body : ValidNonSpecialBody) (query? : Option ValidURLQuery)
+      (body : ValidNonSpecialBody) (query : Option ValidURLQuery)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidAbsoluteURL` back to its source string. -/
 def ValidAbsoluteURL.render : ValidAbsoluteURL → String
-  | .special scheme _ body query? =>
-      scheme.raw ++ ":" ++ body.render ++ (query?.map (fun query => "?" ++ query.render) |>.getD "")
-  | .file scheme _ body query? =>
-      scheme.raw ++ ":" ++ body.render ++ (query?.map (fun query => "?" ++ query.render) |>.getD "")
-  | .nonSpecial scheme _ body query? =>
-      scheme.raw ++ ":" ++ body.render ++ (query?.map (fun query => "?" ++ query.render) |>.getD "")
+  | .special scheme _ body query =>
+      scheme.raw ++ ":" ++ body.render ++ (query.map (fun queryVal => "?" ++ queryVal.render) |>.getD "")
+  | .file scheme _ body query =>
+      scheme.raw ++ ":" ++ body.render ++ (query.map (fun queryVal => "?" ++ queryVal.render) |>.getD "")
+  | .nonSpecial scheme _ body query =>
+      scheme.raw ++ ":" ++ body.render ++ (query.map (fun queryVal => "?" ++ queryVal.render) |>.getD "")
 
 /-- Derivation witness for a `relative-URL string` body relative to `base` (`#syntax-url-relative`). -/
 inductive ValidRelativeBody (base : Option URLRecord) where
-  | pathAbsoluteNonAuth (pathAbsolute : ValidPathAbsoluteNonAuthority)
-  | pathRelativeSchemeLess (pathRelative : ValidPathRelativeSchemeLess)
+  /-- Path-absolute non-authority relative URL (`/...` not starting with `//`). -/
+  | pathAbsoluteNonAuthority (pathAbsoluteNonAuthority : ValidPathAbsoluteNonAuthority)
+  /-- Path-relative scheme-less URL (does not start with `/` or `scheme:`). -/
+  | pathRelativeSchemeLess (pathRelativeSchemeLess : ValidPathRelativeSchemeLess)
+  /-- Scheme-relative URL resolved against a special non-`file` base URL. -/
   | schemeRelativeSpecial (baseURL : URLRecord) (baseIsSome : base = some baseURL)
       (baseIsSpecialNonFile : isSpecialScheme baseURL.scheme = true ∧ baseURL.scheme ≠ "file")
       (body : ValidSchemeRelativeSpecial)
+  /-- Scheme-relative URL resolved against a `file:` base URL. -/
   | schemeRelativeFile (baseURL : URLRecord) (baseIsSome : base = some baseURL)
       (baseIsFile : baseURL.scheme = "file")
       (body : ValidSchemeRelativeFile)
+  /-- Scheme-relative URL resolved against a non-special base URL. -/
   | schemeRelative (baseURL : URLRecord) (baseIsSome : base = some baseURL)
       (baseIsNonSpecial : isSpecialScheme baseURL.scheme = false)
       (body : ValidSchemeRelative)
@@ -686,8 +734,8 @@ inductive ValidRelativeBody (base : Option URLRecord) where
 /-- Render a `ValidRelativeBody` back to its source string. -/
 def ValidRelativeBody.render {base : Option URLRecord} :
     ValidRelativeBody base → String
-  | .pathAbsoluteNonAuth pathAbsolute => pathAbsolute.render
-  | .pathRelativeSchemeLess pathRelative => pathRelative.render
+  | .pathAbsoluteNonAuthority pathAbsoluteNonAuthorityBody => pathAbsoluteNonAuthorityBody.render
+  | .pathRelativeSchemeLess pathRelativeSchemeLessBody => pathRelativeSchemeLessBody.render
   | .schemeRelativeSpecial _ _ _ body => body.render
   | .schemeRelativeFile _ _ _ body => body.render
   | .schemeRelative _ _ _ body => body.render
@@ -695,35 +743,40 @@ def ValidRelativeBody.render {base : Option URLRecord} :
 /-- Derivation witness for a `relative-URL-with-fragment string` relative to `base`.
     When `requireBase = true` (patched `#url-writing`), relative URLs require a non-null `base`. -/
 inductive ValidRelativeURLWithFragment (requireBase : Bool) (base : Option URLRecord) where
-  | opaqueBaseFrag (baseURL : URLRecord) (baseIsSome : base = some baseURL)
+  /-- Fragment-only relative URL (`#fragment`) against a base URL that has an opaque path. -/
+  | opaqueBaseFragment (baseURL : URLRecord) (baseIsSome : base = some baseURL)
       (baseHasOpaquePath : baseURL.opaquePath = true)
-      (frag : ValidURLFragment)
-  | nonOpaque
+      (fragment : ValidURLFragment)
+  /-- Relative URL body with optional `?query` and `#fragment` against a non-opaque base URL. -/
+  | nonOpaqueBase
       (baseAllowsRelative :
         if requireBase then base.isSome = true ∧ ∀ baseURL, base = some baseURL → ¬ baseURL.opaquePath
         else ∀ baseURL, base = some baseURL → ¬ baseURL.opaquePath)
-      (body : ValidRelativeBody base) (query? : Option ValidURLQuery) (frag? : Option ValidURLFragment)
+      (body : ValidRelativeBody base) (query : Option ValidURLQuery) (fragment : Option ValidURLFragment)
   deriving Repr
 
 /-- Render a `ValidRelativeURLWithFragment` back to its source string. -/
 def ValidRelativeURLWithFragment.render {requireBase : Bool} {base : Option URLRecord} :
     ValidRelativeURLWithFragment requireBase base → String
-  | .opaqueBaseFrag _ _ _ frag => "#" ++ frag.render
-  | .nonOpaque _ body query? frag? =>
-      body.render ++ (query?.map (fun query => "?" ++ query.render) |>.getD "") ++
-        (frag?.map (fun frag => "#" ++ frag.render) |>.getD "")
+  | .opaqueBaseFragment _ _ _ fragment => "#" ++ fragment.render
+  | .nonOpaqueBase _ body query fragment =>
+      body.render ++ (query.map (fun queryVal => "?" ++ queryVal.render) |>.getD "") ++
+        (fragment.map (fun fragmentVal => "#" ++ fragmentVal.render) |>.getD "")
 
 /-- Top-level derivation witness for a `#valid-url-string` relative to `base`. -/
 inductive ValidURLDerivation (base : Option URLRecord) where
-  | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
-  | relative (rel : ValidRelativeURLWithFragment true base)
+  /-- An `absolute-URL string` with an optional `#fragment`. -/
+  | absolute (absoluteURL : ValidAbsoluteURL) (fragment : Option ValidURLFragment)
+  /-- A `relative-URL-with-fragment string` resolved against a non-null `base`. -/
+  | relative (relativeURL : ValidRelativeURLWithFragment true base)
   deriving Repr
 
 /-- Render a `ValidURLDerivation` back to its source URL string. -/
-def renderURLGrammar {base : Option URLRecord} :
+def ValidURLDerivation.render {base : Option URLRecord} :
     ValidURLDerivation base → String
-  | .absolute abs frag? => abs.render ++ (frag?.map (fun frag => "#" ++ frag.render) |>.getD "")
-  | .relative rel => rel.render
+  | .absolute absoluteURL fragment =>
+      absoluteURL.render ++ (fragment.map (fun fragmentVal => "#" ++ fragmentVal.render) |>.getD "")
+  | .relative relativeURL => relativeURL.render
 
 end
 
