@@ -100,44 +100,44 @@ private theorem hexDigitVal_char_ofNat_eq_hexByteVal (b : UInt8) :
 
 private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx : Nat)
     (acc : Infra.ByteSequence) (hi : idx ≤ input.toList.length) :
-    Bikeshed2Lean.forEachSkipLoopAux (Ret := Infra.ByteSequence)
+    Bikeshed2Lean.forEachSkipLoopWithSkip (Ret := Infra.ByteSequence)
       (fun _idx byte output_1 =>
         if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
-          Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
+          Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
         else
           if (Bikeshed2Lean.isIdentical (byte) (0x25)) &&
               (!(Bikeshed2Lean.hasTwoFollowing
                 (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66))
                 (Bikeshed2Lean.SeqLike.toList input) _idx)) then
-            Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
+            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
           else
             let bytePoint :=
               Bikeshed2Lean.parseRadixNat 16
                 (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList
                   [(Bikeshed2Lean.SeqLike.toList input)[_idx + 1]!,
                    (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
-            Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
+            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
       (input.toList.drop idx) idx 0 acc =
       .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
   have wf : ∀ n (idx : Nat) (acc : Infra.ByteSequence),
       n = input.toList.length - idx → idx ≤ input.toList.length →
-      Bikeshed2Lean.forEachSkipLoopAux (Ret := Infra.ByteSequence)
+      Bikeshed2Lean.forEachSkipLoopWithSkip (Ret := Infra.ByteSequence)
         (fun _idx byte output_1 =>
           if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
-            Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
+            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
           else
             if (Bikeshed2Lean.isIdentical (byte) (0x25)) &&
                 (!(Bikeshed2Lean.hasTwoFollowing
                   (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66))
                   (Bikeshed2Lean.SeqLike.toList input) _idx)) then
-              Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
+              Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
             else
               let bytePoint :=
                 Bikeshed2Lean.parseRadixNat 16
                   (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList
                     [(Bikeshed2Lean.SeqLike.toList input)[_idx + 1]!,
                      (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
-              Bikeshed2Lean.LoopStep.next (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
+              Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
         (input.toList.drop idx) idx 0 acc =
         .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
     intro n
@@ -147,7 +147,7 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
         by_cases hlt : idx < input.toList.length
         · have hdrop : input.toList.drop idx = input.toList[idx] :: input.toList.drop (idx + 1) := list_drop_lt hlt
           rw [hdrop]
-          unfold Bikeshed2Lean.forEachSkipLoopAux
+          unfold Bikeshed2Lean.forEachSkipLoopWithSkip
           dsimp only
           by_cases hpct : input.toList[idx] = 0x25
           · rw [hpct]
@@ -228,7 +228,7 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                           Bikeshed2Lean.parseRadixNat, List.foldl_cons, List.foldl_nil,
                           Nat.zero_mul, Nat.zero_add, hexDigitVal_char_ofNat_eq_hexByteVal]
                       rw [hbp]
-                      dsimp only [Bikeshed2Lean.forEachSkipLoopAux]
+                      dsimp only [Bikeshed2Lean.forEachSkipLoopWithSkip]
                       have hrec := ih (input.toList.length - (idx + 3)) (by omega) (idx + 3)
                         (Bikeshed2Lean.SeqLike.push acc (UInt8.ofNat (hexByteVal b1 * 16 + hexByteVal b2)))
                         rfl (by omega)
@@ -274,7 +274,7 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
             simpa [List.append_assoc] using hrec
         · have heq : idx = input.toList.length := by omega
           subst heq
-          simp [Bikeshed2Lean.forEachSkipLoopAux, percentDecodeBytesClean]
+          simp [Bikeshed2Lean.forEachSkipLoopWithSkip, percentDecodeBytesClean]
   exact wf (input.toList.length - idx) idx acc rfl hi
 
 theorem percentDecodeBytes_eq_clean (input : Infra.ByteSequence) :
@@ -302,7 +302,7 @@ theorem utf8DecodeWithoutBOM_percentDecode_of_no_pct {s : String}
   rw [Encoding.utf8Encode_eq_utf8EncodeList,
     percentDecodeBytes_utf8EncodeList_of_no_pct hno',
     ← Encoding.utf8Encode_eq_utf8EncodeList,
-    Encoding.utf8DecodeWithoutBOM_utf8Encode, String.ofList_toList]
+    Encoding.utf8DecodeWithoutBOM_inverts_utf8Encode, String.ofList_toList]
 
 private theorem string_push_append_ofList (s : String) (c : Char) (cs : List Char) :
     s.push c ++ String.ofList cs = s ++ String.ofList (c :: cs) := by
@@ -317,7 +317,7 @@ private theorem string_append_percentEncodeByte (s : String) (b : UInt8) (cs : L
 private theorem forEachLoop_percentEncode_bytes (spaceAsPlus : Bool) (set : PercentEncodeSet)
     (bs : List UInt8) (acc : Infra.ASCIIString)
     (f : UInt8 → Infra.ASCIIString → Bikeshed2Lean.LoopStep Infra.ASCIIString Infra.ASCIIString)
-    (hf : ∀ b o, ∃ o', f b o = .next o' ∧
+    (hf : ∀ b o, ∃ o', f b o = .continue_ o' ∧
       o'.val =
         if spaceAsPlus && b == 0x20 then o.val.push '+'
         else if !(set.contains (Char.ofNat b.toNat)) then o.val.push (Char.ofNat b.toNat)
@@ -358,7 +358,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
     Infra.SeqLike.ofList_byteSequence, Infra.ByteSequence.toList_ofList]
   have hstep : ∀ b (o : Infra.ASCIIString), ∃ o' : Infra.ASCIIString,
       (if (Bikeshed2Lean.isIdentical (if (Bikeshed2Lean.isIdentical set PercentEncodeSet.formUrlencoded) = true then true else false) true && Bikeshed2Lean.isIdentical b 32) = true then
-        Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
+        Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
           { val := o.val.push '+', valid := by
               have _hv := o.valid
               simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
@@ -366,7 +366,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
               refine ⟨_hv, ?_⟩; decide }
       else
         if _h_if_9 : (!set.contains (Char.ofNat (Infra.byteValue b))) = true then
-          Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
+          Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
             { val := o.val.push (Char.ofNat (Infra.byteValue b)), valid := by
                 have _hv := o.valid
                 simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_push,
@@ -380,12 +380,12 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
                       Bikeshed2Lean.CharLike.toNat_char] at _h_nc ⊢ <;> omega
                   simp_all }
         else
-          Bikeshed2Lean.LoopStep.next (Ret := Infra.ASCIIString)
+          Bikeshed2Lean.LoopStep.continue_ (Ret := Infra.ASCIIString)
             { val := o.val ++ (percentEncodeByte b).val, valid := by
                 have _h1 := o.valid; have _h2 := (percentEncodeByte b).valid
                 simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append,
                   List.all_append, Bool.and_eq_true] at _h1 _h2 ⊢
-                exact ⟨_h1, _h2⟩ }) = Bikeshed2Lean.LoopStep.next o' ∧
+                exact ⟨_h1, _h2⟩ }) = Bikeshed2Lean.LoopStep.continue_ o' ∧
       o'.val =
         if (if set == .formUrlencoded then true else false) && b == 0x20 then o.val.push '+'
         else if !(set.contains (Char.ofNat b.toNat)) then o.val.push (Char.ofNat b.toNat)
@@ -421,7 +421,7 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
   funext b
   by_cases hf : set = .formUrlencoded <;> simp [hf]
 
-theorem percentEncodeAfterEncoding_isASCII (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
+theorem percentEncodeAfterEncoding_returns_ascii (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
     (h_assert : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨
       Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.specialQuery) = true ∨
       Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.formUrlencoded) = true) :
@@ -565,8 +565,8 @@ private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List 
       ((f part acc).run).run st =
         match parseIPv4Number part with
         | none => (Except.error (), { st with errors := st.errors ++ [.ipv4NonNumericPart] })
-        | some (n, true) => (Except.ok (.next (acc ++ [n])), { st with errors := st.errors ++ [.ipv4NonDecimalPart] })
-        | some (n, false) => (Except.ok (.next (acc ++ [n])), st))
+        | some (n, true) => (Except.ok (.continue_ (acc ++ [n])), { st with errors := st.errors ++ [.ipv4NonDecimalPart] })
+        | some (n, false) => (Except.ok (.continue_ (acc ++ [n])), st))
     (st : Bikeshed2Lean.ParseState ValidationError) :
     ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (Ret := UInt32) ps f nums).run).run st =
       match parseIPv4Parts qs nums st.errors with
@@ -604,7 +604,7 @@ private theorem forEachLoopM_ipv4Fold (xs : List Nat) (counter acc : Nat)
       (fun n (counter_8, ipv4_9) => do
         let ipv4_10 := ipv4_9 + n * 256 ^ (3 - counter_8)
         let counter_11 := counter_8 + 1
-        pure (Bikeshed2Lean.LoopStep.next (counter_11, ipv4_10)))
+        pure (Bikeshed2Lean.LoopStep.continue_ (counter_11, ipv4_10)))
       (counter, acc)).run).run st =
       (Except.ok (Bikeshed2Lean.LoopOutcome.completed (counter + xs.length,
         (xs.zipIdx counter).foldl (fun a (n, c) => a + n * pow256 (3 - c)) acc)), st) := by
@@ -831,7 +831,7 @@ theorem opaqueHostParser_eq_clean (s : String) :
   have henc : (utf8PercentEncodeSpec s .c0Control).val = utf8PercentEncodeString s inC0EncodeSet := by
     rw [utf8PercentEncodeSpec_eq_string _ _ (by decide)]
     rfl
-  by_cases hforb : s.toList.any isForbiddenHostCP = true
+  by_cases hforb : s.toList.any isForbiddenHostCodePoint = true
   · simp [hforb, parseM_run_bind, parseM_run_recordError, parseM_run_fail]
   · simp only [hforb, Bool.false_eq_true, ↓reduceIte]
     cases hasNonURLUnitChar s.toList <;> cases hasInvalidPctUnit s.toList <;>
@@ -1985,7 +1985,7 @@ theorem validOpaqueHostString_iff (s : String) :
   unfold ValidOpaqueHostString
   constructor
   · rintro (⟨hu, hne⟩ | ⟨s12, hv6, rfl⟩)
-    · rcases (isURLUnitsList_iff_validURLUnits isForbiddenHostCP s).mp hu with ⟨u, rfl⟩
+    · rcases (isURLUnitsList_iff_validURLUnits isForbiddenHostCodePoint s).mp hu with ⟨u, rfl⟩
       have hune : u.units ≠ [] := by
         intro hempty
         apply hne
@@ -1997,7 +1997,7 @@ theorem validOpaqueHostString_iff (s : String) :
     cases d with
     | units us hne hall =>
         left
-        refine ⟨(isURLUnitsList_iff_validURLUnits isForbiddenHostCP _).mpr ⟨⟨us, hall⟩, rfl⟩, ?_⟩
+        refine ⟨(isURLUnitsList_iff_validURLUnits isForbiddenHostCodePoint _).mpr ⟨⟨us, hall⟩, rfl⟩, ?_⟩
         intro hempty
         cases us with
         | nil => exact hne rfl

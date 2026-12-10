@@ -8,7 +8,7 @@ public import URL.Spec
 Proves `urlMachineInvWitness : basicURLParserFullWith_Invariants hostFn` over the
 Bikeshed-compiled state-machine handlers in `URL.Generated` without duplicating any
 specification algorithm logic, and defines the unparameterized `basicURLParserFull`,
-`basicURLParserFull_post_invariant`, and URL attribute setters (`setHref`..`setHash`).
+`basicURLParserFull_special_url_never_opaque`, and URL attribute setters (`setHref`..`setHash`).
 -/
 
 namespace URL.Proofs
@@ -294,7 +294,7 @@ private theorem forEachStepM_preserves {α : Type}
           | ok ls =>
               have hs1 : P s1 := hstep x s ls s1 hs hb
               cases ls with
-              | next _ => exact ih hs1
+              | continue_ _ => exact ih hs1
               | stop _ => exact ⟨s1, rfl, hs1⟩
               | ret _ => exact ⟨s1, rfl, hs1⟩
 
@@ -1211,7 +1211,7 @@ private def urlMachineSpecialNonOpaqueWitness
     rw [hrun] at hout
     exact hout
 
-private theorem runStateMachineInvAux_irrel {St Err Env : Type} (rank : St → Nat)
+private theorem runStateMachineInvLoop_irrel {St Err Env : Type} (rank : St → Nat)
     {StepInv : St → Env → Prop}
     (dispatch : (st : St) → (env : Env) → StepInv st env → Bikeshed2Lean.StepM St Err Env Unit)
     (hprog : Bikeshed2Lean.StepProgressInv rank StepInv dispatch)
@@ -1224,10 +1224,10 @@ private theorem runStateMachineInvAux_irrel {St Err Env : Type} (rank : St → N
       (dispatch s.state s.env (w2 s.state s.env hs)).run.run s = (.ok (), s') → S2 s'.state s'.env)
     (s : Bikeshed2Lean.StateMachineState St Err Env)
     (hs1 : S1 s.state s.env) (hs2 : S2 s.state s.env) :
-    Bikeshed2Lean.runStateMachineInvAux rank dispatch hprog S1 w1 p1 s hs1 =
-      Bikeshed2Lean.runStateMachineInvAux rank dispatch hprog S2 w2 p2 s hs2 := by
-  conv => lhs; unfold Bikeshed2Lean.runStateMachineInvAux
-  conv => rhs; unfold Bikeshed2Lean.runStateMachineInvAux
+    Bikeshed2Lean.runStateMachineInvLoop rank dispatch hprog S1 w1 p1 s hs1 =
+      Bikeshed2Lean.runStateMachineInvLoop rank dispatch hprog S2 w2 p2 s hs2 := by
+  conv => lhs; unfold Bikeshed2Lean.runStateMachineInvLoop
+  conv => rhs; unfold Bikeshed2Lean.runStateMachineInvLoop
   split
   · next s' h1 =>
     split
@@ -1271,7 +1271,7 @@ private theorem runStateMachineInvAux_irrel {St Err Env : Type} (rank : St → N
           rcases hord with hlt | ⟨heq, hptr⟩
           · exact Prod.Lex.left _ _ hlt
           · rw [heq]; exact Prod.Lex.right _ (by omega)
-        exact runStateMachineInvAux_irrel rank dispatch hprog S1 S2 w1 w2 p1 p2
+        exact runStateMachineInvLoop_irrel rank dispatch hprog S1 S2 w1 w2 p1 p2
           { s' with pointer := s'.pointer + 1 } (p1 s hs1 s' h1) (p2 s hs2 s' h2)
 termination_by (rank s.state, (s.input.length - s.pointer).toNat)
 decreasing_by exact hdec
@@ -1285,13 +1285,13 @@ private theorem runStateMachineInv_irrel {St Err Env : Type} (rank : St → Nat)
     (s : Bikeshed2Lean.StateMachineState St Err Env) (hinit : InitPre s.state s.env) :
     Bikeshed2Lean.runStateMachineInv rank hprog w1 s hinit =
       Bikeshed2Lean.runStateMachineInv rank hprog w2 s hinit :=
-  runStateMachineInvAux_irrel rank dispatch hprog w1.StrongInv w2.StrongInv
+  runStateMachineInvLoop_irrel rank dispatch hprog w1.StrongInv w2.StrongInv
     w1.weaken w2.weaken w1.preserve_ok w2.preserve_ok s (w1.init s.state s.env hinit) (w2.init s.state s.env hinit)
 
 /-! ## Unparameterized Driver, Postcondition Theorem, and URL Attribute Setters -/
 
 abbrev defaultHostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host :=
-  fun input isOpaque => hostParser input isOpaque
+  @hostParser
 
 /-- Unparameterized WHATWG `basic URL parser` backed by `basicURLParserFullWith` and `urlMachineInvWitness`. -/
 def basicURLParserFull (input : String)
@@ -1317,7 +1317,7 @@ def basicURLParserFull (input : String)
     input base encoding url stateOverride precondition1 precondition2 baseValid urlValid entryStateValid
 
 /-- Every execution of `basicURLParserFullWith` preserves that a special URL's path is a list. -/
-theorem basicURLParserFullWith_post_invariant
+theorem basicURLParserFullWith_special_url_never_opaque
     (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
     (w : basicURLParserFullWith_Invariants hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
@@ -1352,7 +1352,7 @@ theorem basicURLParserFullWith_post_invariant
     (urlMachineSpecialNonOpaqueWitness hostFn base stateOverride url) _ _
 
 /-- Every execution of `basicURLParserFull` preserves that a special URL's path is a list. -/
-theorem basicURLParserFull_post_invariant
+theorem basicURLParserFull_special_url_never_opaque
     (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
     (stateOverride : Option URLParserState := none)
@@ -1375,7 +1375,7 @@ theorem basicURLParserFull_post_invariant
       h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url = true →
       URLPath.isList (basicURLParserFull input base encoding url stateOverride
         h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry).env.url.path = true :=
-  basicURLParserFullWith_post_invariant defaultHostFn (urlMachineInvWitness defaultHostFn)
+  basicURLParserFullWith_special_url_never_opaque defaultHostFn (urlMachineInvWitness defaultHostFn)
     input base encoding url stateOverride h_assert_1 h_assert_2 h_base_inv h_url_inv h_entry
 
 def setHref (targetURL : URLRecord) (newValue : String) :

@@ -143,7 +143,7 @@ private def testIdnaTestV2 (path : System.FilePath) : IO Nat := do
     throw <| IO.userError s!"IdnaTestV2 failed: strict={strictMis}, relaxed={relaxedMis}"
   return checked
 
-private def isForbiddenDomainCPTest (c : Char) : Bool :=
+private def isForbiddenDomainCodePointTest (c : Char) : Bool :=
   let n := c.toNat
   n ≤ 0x1F || n == 0x20 || n == 0x23 || n == 0x25 || n == 0x2F || n == 0x3A ||
   n == 0x3C || n == 0x3E || n == 0x3F || n == 0x40 || n == 0x5B || n == 0x5C ||
@@ -159,7 +159,7 @@ private def whatwgDomainRelaxed (domain : String) : Option String :=
   match res? with
   | none => none
   | some r =>
-      if r == "" || r.toList.any isForbiddenDomainCPTest then none
+      if r == "" || r.toList.any isForbiddenDomainCodePointTest then none
       else some r
 
 private def testToAsciiJson (path : System.FilePath) : IO Nat := do

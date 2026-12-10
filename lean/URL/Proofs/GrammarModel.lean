@@ -347,7 +347,7 @@ theorem utf8PercentEncodeString_c0_isASCII (inp : String) :
   exact utf8PercentEncodeByte_c0_isASCII b c hc
 
 def opaqueHostParserClean (inp : String) : ParseOutcome Host :=
-  if inp.toList.any isForbiddenHostCP then
+  if inp.toList.any isForbiddenHostCodePoint then
     ⟨none, [.hostInvalidCodePoint]⟩
   else
     let errs := opaqueHostUnitsErrors inp.toList

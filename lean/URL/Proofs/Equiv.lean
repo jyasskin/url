@@ -625,7 +625,7 @@ private theorem validOpaqueHost_props (oh : ValidOpaqueHostDerivation) :
             subst hcu
             simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hv
             have hp := isURLCodePoint_props hv.1
-            have hfb : isForbiddenHostCP c = false := hv.2
+            have hfb : isForbiddenHostCodePoint c = false := hv.2
             have hne_slash : c ≠ '/' := fun he => by subst he; cases hfb
             have hne_q : c ≠ '?' := fun he => by subst he; cases hfb
             have hne_at : c ≠ '@' := fun he => by subst he; cases hfb

@@ -67,7 +67,7 @@ private def evalRequest (req : Json) : Except String Json := do
               (by simp) (by simp) trivial (by trivial) (by trivial)) = ⟨some bRaw.env.url, bRaw.errors⟩ := by
             simp [URLStepResult.toParseOutcome, bRaw, hsuc]
           let h_b_inv : BaseURLInvariant bRaw.env.url :=
-            basicURLParserFull_preserves_invariants Encoding.utf8 bStr none (fun _ h => by cases h) trivial h_out
+            basicURLParserFull_preserves_base_url_invariant Encoding.utf8 bStr none (fun _ h => by cases h) trivial h_out
           pure (some ⟨bRaw.env.url, h_b_inv⟩)
         else
           let errNames := bRaw.errors.map (·.toSpecName)
@@ -106,7 +106,7 @@ private def evalRequest (req : Json) : Except String Json := do
             (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some initRaw.env.url, initRaw.errors⟩ := by
           simp [URLStepResult.toParseOutcome, initRaw, hsuc]
         let h_u0_inv : URLRecord.Invariant initRaw.env.url :=
-          (basicURLParserFull_preserves_invariants Encoding.utf8 input base? hbase h_base_inv h_out).1
+          (basicURLParserFull_preserves_base_url_invariant Encoding.utf8 input base? hbase h_base_inv h_out).1
         match applyURLSetter setter newValue initRaw.env.url h_u0_inv with
         | .ok (res, errs) => pure (outcomeToJson ⟨some res, errs⟩)
         | .error errs => pure (outcomeToJson ⟨none, errs⟩)

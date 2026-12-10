@@ -2357,8 +2357,8 @@
       ],
       "dfn_type": "dfn",
       "dfn_for": [],
-      "lean_name": "URL.isForbiddenHostCP",
-      "local_name": "isForbiddenHostCP",
+      "lean_name": "URL.isForbiddenHostCodePoint",
+      "local_name": "isForbiddenHostCodePoint",
       "module": "URL.Generated",
       "kind": "set",
       "type": "Char \u2192 Bool",
@@ -2383,7 +2383,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "set",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.isForbiddenHostCP"
+        "data-lean-name": "URL.isForbiddenHostCodePoint"
       }
     },
     "forbidden-domain-code-point": {
@@ -2395,8 +2395,8 @@
       ],
       "dfn_type": "dfn",
       "dfn_for": [],
-      "lean_name": "URL.isForbiddenDomainCP",
-      "local_name": "isForbiddenDomainCP",
+      "lean_name": "URL.isForbiddenDomainCodePoint",
+      "local_name": "isForbiddenDomainCodePoint",
       "module": "URL.Generated",
       "kind": "set",
       "type": "Char \u2192 Bool",
@@ -2421,7 +2421,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "set",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.isForbiddenDomainCP"
+        "data-lean-name": "URL.isForbiddenDomainCodePoint"
       }
     },
     "concept-domain-to-ascii": {
@@ -2706,7 +2706,7 @@
       "type": "Nat \u2192 String \u2192 Prop",
       "params": [
         {
-          "name": "measure",
+          "name": "effectivePieceLength",
           "type": "Nat"
         },
         {
@@ -2748,7 +2748,7 @@
       "type": "Nat \u2192 String \u2192 Prop",
       "params": [
         {
-          "name": "measure",
+          "name": "effectivePieceLength",
           "type": "Nat"
         },
         {
@@ -3815,6 +3815,9 @@
         "data-lean-kind": "predicate",
         "data-lean-module": "URL.Generated",
         "data-lean-name": "URL.URLRecord.isSpecial"
+      },
+      "unit_meta": {
+        "single_field_pred": "scheme"
       }
     },
     "is-not-special": {
@@ -3932,6 +3935,9 @@
         "data-lean-kind": "predicate",
         "data-lean-module": "URL.Generated",
         "data-lean-name": "URL.URLRecord.opaquePath"
+      },
+      "unit_meta": {
+        "single_field_pred": "path"
       }
     },
     "cannot-have-a-username-password-port": {
@@ -5990,7 +5996,7 @@
             "type": "String \u2192 Bool \u2192 ParseOutcome ValidationError Host"
           }
         ],
-        "inv_default_inj_expr": "(fun input isOpaque => hostParser input isOpaque)",
+        "inv_default_inj_expr": "@hostParser",
         "inv_inj_pname": "hostFn",
         "inv_struct_name": "URLRecord",
         "inv_struct_fn": "URLRecord.Invariant",
@@ -6040,6 +6046,27 @@
           }
         ],
         "inv_sa_fn": "basicURLParserFullWith_stateAssert",
+        "inv_sa_states": [
+          "scheme",
+          "relative",
+          "host",
+          "hostname",
+          "fileSlash",
+          "pathStart",
+          "path",
+          "opaquePath"
+        ],
+        "inv_sa_state_props": {
+          "scheme": "Infra.isASCIIString env.buffer = true",
+          "relative": "base.isSome = true \u2227 Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) (\"file\") = false \u2227 URLRecord.opaquePath (base.getD default) = false",
+          "host": "URLRecord.opaquePath env.url = false",
+          "hostname": "URLRecord.opaquePath env.url = false",
+          "fileSlash": "URLRecord.opaquePath env.url = false",
+          "pathStart": "URLRecord.opaquePath env.url = false",
+          "path": "URLRecord.opaquePath env.url = false \u2227 Infra.isASCIIString env.buffer = true",
+          "opaquePath": "URLRecord.opaquePath env.url = true"
+        },
+        "inv_opt_state_param": "stateOverride",
         "inv_sa_simp_defs": [
           "basicURLParserFullWith_stateAssert",
           "Infra.isASCIIString",
@@ -6058,8 +6085,8 @@
       "dfn_for": [
         "url"
       ],
-      "lean_name": "URL.setUsername",
-      "local_name": "setUsername",
+      "lean_name": "URL.setTheUsername",
+      "local_name": "setTheUsername",
       "module": "URL.Generated",
       "kind": "algorithm",
       "type": "",
@@ -6088,7 +6115,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.setUsername"
+        "data-lean-name": "URL.setTheUsername"
       }
     },
     "set-the-password": {
@@ -6102,8 +6129,8 @@
       "dfn_for": [
         "url"
       ],
-      "lean_name": "URL.setPassword",
-      "local_name": "setPassword",
+      "lean_name": "URL.setThePassword",
+      "local_name": "setThePassword",
       "module": "URL.Generated",
       "kind": "algorithm",
       "type": "",
@@ -6132,7 +6159,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.setPassword"
+        "data-lean-name": "URL.setThePassword"
       }
     },
     "concept-url-url": {
@@ -6182,11 +6209,11 @@
       "local_name": "setHref",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 URLRecord \u2192 String \u2192 Except (List ValidationError) (URLRecord \u00d7 List ValidationError)",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6228,11 +6255,11 @@
       "local_name": "setProtocol",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6274,8 +6301,8 @@
       ],
       "dfn_type": "dfn",
       "dfn_for": [],
-      "lean_name": "URL.setUsernameAttr",
-      "local_name": "setUsernameAttr",
+      "lean_name": "URL.setUsername",
+      "local_name": "setUsername",
       "module": "URL.Generated",
       "kind": "algorithm",
       "type": "URLRecord \u2192 String \u2192 URLRecord",
@@ -6304,7 +6331,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.setUsernameAttr"
+        "data-lean-name": "URL.setUsername"
       }
     },
     "passwordSetter": {
@@ -6316,8 +6343,8 @@
       ],
       "dfn_type": "dfn",
       "dfn_for": [],
-      "lean_name": "URL.setPasswordAttr",
-      "local_name": "setPasswordAttr",
+      "lean_name": "URL.setPassword",
+      "local_name": "setPassword",
       "module": "URL.Generated",
       "kind": "algorithm",
       "type": "URLRecord \u2192 String \u2192 URLRecord",
@@ -6346,7 +6373,7 @@
       "data_lean_attrs": {
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
-        "data-lean-name": "URL.setPasswordAttr"
+        "data-lean-name": "URL.setPassword"
       }
     },
     "hostSetter": {
@@ -6362,11 +6389,11 @@
       "local_name": "setHost",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6412,11 +6439,11 @@
       "local_name": "setHostname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6462,11 +6489,11 @@
       "local_name": "setPort",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6512,11 +6539,11 @@
       "local_name": "setPathname",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6562,11 +6589,11 @@
       "local_name": "setSearch",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6612,11 +6639,11 @@
       "local_name": "setHash",
       "module": "URL.Generated",
       "kind": "algorithm",
-      "type": "(basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
+      "type": "basicURLParserFullWith_Invariants @hostParser \u2192 (targetURL : URLRecord) \u2192 String \u2192 URLRecord.Invariant targetURL \u2192 URLRecord \u00d7 List ValidationError",
       "params": [
         {
           "name": "invariants",
-          "type": "basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)"
+          "type": "basicURLParserFullWith_Invariants @hostParser"
         },
         {
           "name": "targetURL",
@@ -6675,8 +6702,8 @@
     "URL.inFormUrlencodedEncodeSet": [
       "URL.inComponentEncodeSet"
     ],
-    "URL.isForbiddenDomainCP": [
-      "URL.isForbiddenHostCP",
+    "URL.isForbiddenDomainCodePoint": [
+      "URL.isForbiddenHostCodePoint",
       "Infra.isC0Control"
     ],
     "URL.isSingleDotSegment": [

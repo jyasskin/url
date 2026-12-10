@@ -10,12 +10,12 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 `URL/Proofs/*` and `URL/Solution.lean` (ADR 0010):
 1. Parser outcome adapters (`ParseOutcome`, `URLStepState`, `URLStepResult`,
    `URLStepResult.toParseOutcome`).
-2. Host delimiter, IPv4 string, and URL scheme predicates (`isURLHostDelimiter`,
-   `splitOnChar`, `isValidIPv4PartList`, `isValidIPv4String`, `isSchemeContChar`,
-   `isURLSchemeString`).
+2. Computable IPv4 string, URL scheme, and port predicates (`splitOnChar`,
+   `isValidIPv4PartList`, `isValidIPv4String`, `isSchemeContChar`,
+   `isURLSchemeString`, `isValidPortString`) mirroring the `Prop` grammars in `URL.Generated`.
 3. WHATWG `Encoding` query-encoder adapters (`Encoding.Encoding.toQueryEncoder`,
    `utf8QueryEncoder`, `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
-   `utf8CheckedQueryEncoder`, `encodeQueryForScheme`).
+   `utf8CheckedQueryEncoder`).
 4. Representation invariants (`BaseURLInvariant`, `HostFnValid`), complementing the
    compiled `Host.Invariant` and `URLRecord.Invariant` in `URL.Generated`.
 5. Computational host and URL serializers (`ipv4Serializer`, `ipv6CompressedPieceIndex`,
@@ -47,14 +47,7 @@ abbrev URLStepResult := Bikeshed2Lean.StateMachineResult ValidationError URLPars
 def URLStepResult.toParseOutcome (result : URLStepResult) : ParseOutcome URLRecord :=
   ⟨if result.succeeded then some result.env.url else none, result.errors⟩
 
-/-! ## Host Delimiter, IPv4 & Scheme String Predicates -/
-
-/-- Host-delimiting characters rejected by strict UTS #46 `ToASCII` (`VerifyDnsLength`,
-    `UseSTD3ASCIIRules`, `CheckHyphens`, etc.) that terminate or corrupt a URL host token. -/
-def isURLHostDelimiter (char : Char) : Bool :=
-  char == '/' || char == '\\' || char == '?' || char == '#' || char == ':' || char == '@' ||
-  char == '[' || char == ']' || char == '%' || char == ' ' || char == '\t' || char == '\n' ||
-  char == '\r' || Infra.isC0Control char || char == '\x7F'
+/-! ## Computable IPv4 & Scheme String Predicates -/
 
 /-- Structural list splitter matching `Infra.strictlySplit`. -/
 def splitOnChar (separator : Char) : List Char → List (List Char)
@@ -72,7 +65,8 @@ def isValidIPv4PartList (chars : List Char) : Bool :=
   !chars.isEmpty && chars.all Infra.isASCIIDigit && (chars.length == 1 || chars.head? != some '0') &&
     Bikeshed2Lean.parseRadixNat 10 chars ≤ 255
 
-/-- Decidable check for a canonical dotted-quad IPv4 address string (`url.bs` `#syntax-host-ipv4`). -/
+/-- Computable `Bool` mirror of the `Prop` grammar `ValidIPv4AddressString` in `URL/Generated.lean`
+    (`url.bs` `#syntax-host-ipv4`), used in derivation witnesses and executable checks. -/
 def isValidIPv4String (input : String) : Bool :=
   let parts := splitOnChar '.' input.toList
   parts.length == 4 && parts.all isValidIPv4PartList
@@ -81,7 +75,8 @@ def isValidIPv4String (input : String) : Bool :=
 def isSchemeContChar (char : Char) : Bool :=
   Infra.isASCIIAlphanumeric char || char == '+' || char == '-' || char == '.'
 
-/-- Decidable check for a `URL-scheme string` (`url.bs` `#syntax-url-scheme`). -/
+/-- Computable `Bool` mirror of the `Prop` grammar `URLSchemeString` in `URL/Generated.lean`
+    (`url.bs` `#syntax-url-scheme`), used in `ValidURLScheme` witnesses and executable checks. -/
 def isURLSchemeString (input : String) : Bool :=
   match input.toList with
   | [] => false
@@ -129,21 +124,6 @@ theorem utf8QueryEncoder_isASCII (isSpecial : Bool) (query : String) :
 def utf8CheckedQueryEncoder : CheckedQueryEncoder :=
   Encoding.utf8.toCheckedQueryEncoder
 
-/-- Query encoding inside `query state`: non-special URLs and `ws`/`wss` URLs always
-    use `utf8QueryEncoder` even if `encoder` is a legacy encoding. -/
-def encodeQueryForScheme (encoder : CheckedQueryEncoder) (scheme : Infra.ASCIIString) (query : String) :
-    Infra.ASCIIString :=
-  if isSpecialScheme scheme && scheme.val != "ws" && scheme.val != "wss" then
-    encoder.encodeQuery true query
-  else
-    utf8QueryEncoder.encodeQuery (isSpecialScheme scheme) query
-
-/-- `encodeQueryForScheme` always returns an ASCII string. -/
-theorem encodeQueryForScheme_isASCII (encoder : CheckedQueryEncoder) (scheme : Infra.ASCIIString)
-    (query : String) :
-    Infra.isASCIIString (encodeQueryForScheme encoder scheme query).val = true :=
-  (encodeQueryForScheme encoder scheme query).valid
-
 /-! ## Extended Base-URL Invariant & Host-Parser Contract -/
 
 /-- Extended base-URL invariant (`BaseURLInvariant`).
@@ -169,87 +149,27 @@ def HostFnValid (hostFn : String → Bool → ParseOutcome Host) : Prop :=
 
 /-! ## Host & URL Serializer Definitions (`#host-serializing`, `#url-serializing`) -/
 
-private theorem char_ofNat_toNat_lt_ser {code : Nat} (belowSurrogate : code < 0xD800) :
-    (Char.ofNat code).toNat = code := by
-  have isValid : Nat.isValidChar code := Or.inl belowSurrogate
-  simp [Char.ofNat, isValid, Char.toNat, Char.ofNatAux]
-
-/-- Lowercase hex digit for `nibble < 16`. -/
-def lowerHexDigitChar (nibble : Nat) : Char :=
-  if nibble < 10 then Char.ofNat (0x30 + nibble) else Char.ofNat (0x61 + (nibble - 10))
-
-private theorem lowerHexDigitChar_isASCII (nibble : Nat) (inRange : nibble < 16) :
-    Infra.isASCIICodePoint (lowerHexDigitChar nibble) = true := by
-  unfold lowerHexDigitChar
-  split <;> simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
-    Bool.and_eq_true, decide_eq_true_eq]
-  · rw [char_ofNat_toNat_lt_ser (by omega)]; omega
-  · rw [char_ofNat_toNat_lt_ser (by omega)]; omega
-
-/-- Format a natural number in shortest lowercase hexadecimal as a `List Char`. -/
-def natToLowerHexAux (num : Nat) : List Char :=
-  if num < 16 then
-    [lowerHexDigitChar num]
-  else
-    natToLowerHexAux (num / 16) ++ [lowerHexDigitChar (num % 16)]
-
-private theorem natToLowerHexAux_isASCII (num : Nat) :
-    ∀ char ∈ natToLowerHexAux num, Infra.isASCIICodePoint char = true := by
-  induction num using Nat.strongRecOn with
-  | ind value ih =>
-      unfold natToLowerHexAux
-      split
-      · intro char charMem
-        simp only [List.mem_singleton] at charMem
-        subst charMem
-        exact lowerHexDigitChar_isASCII value (by omega)
-      · intro char charMem
-        rcases List.mem_append.mp charMem with inPrefix | inLast
-        · exact ih (value / 16) (by omega) char inPrefix
-        · simp only [List.mem_singleton] at inLast
-          subst inLast
-          exact lowerHexDigitChar_isASCII (value % 16) (Nat.mod_lt _ (by omega))
-
-/-- Shortest lowercase hexadecimal representation of a natural number (`url.bs` `#concept-ipv6-serializer`). -/
+/-- Shortest lowercase hexadecimal representation of a natural number (`url.bs` `#concept-ipv6-serializer`),
+    backed by `Bikeshed2Lean.natToLowerHexLoop`. -/
 def natToLowerHex (num : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (natToLowerHexAux num) (by
+  Infra.ASCIIString.ofList (Bikeshed2Lean.natToLowerHexLoop num) (by
     rw [List.all_eq_true]
-    exact natToLowerHexAux_isASCII num)
+    intro char charMem
+    have charBound := Bikeshed2Lean.natToLowerHexLoop_toNat_le num char charMem
+    simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
+      Bool.and_eq_true, decide_eq_true_eq]
+    omega)
 
-/-- Format a natural number in shortest decimal as a `List Char`. -/
-def natToDecAux (num : Nat) : List Char :=
-  if num < 10 then
-    [Char.ofNat (0x30 + num)]
-  else
-    natToDecAux (num / 10) ++ [Char.ofNat (0x30 + num % 10)]
-
-private theorem natToDecAux_isASCII (num : Nat) :
-    ∀ char ∈ natToDecAux num, Infra.isASCIICodePoint char = true := by
-  induction num using Nat.strongRecOn with
-  | ind value ih =>
-      unfold natToDecAux
-      split
-      · intro char charMem
-        simp only [List.mem_singleton] at charMem
-        subst charMem
-        simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
-          Bool.and_eq_true, decide_eq_true_eq]
-        rw [char_ofNat_toNat_lt_ser (by omega)]; omega
-      · intro char charMem
-        rcases List.mem_append.mp charMem with inPrefix | inLast
-        · exact ih (value / 10) (by omega) char inPrefix
-        · simp only [List.mem_singleton] at inLast
-          subst inLast
-          have remLt : value % 10 < 10 := Nat.mod_lt _ (by omega)
-          simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
-            Bool.and_eq_true, decide_eq_true_eq]
-          rw [char_ofNat_toNat_lt_ser (by omega)]; omega
-
-/-- Decimal serialization of a natural number (`serialize an integer`). -/
+/-- Decimal serialization of a natural number (`serialize an integer`),
+    backed by `Bikeshed2Lean.natToDecList`. -/
 def natToDec (num : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (natToDecAux num) (by
+  Infra.ASCIIString.ofList (Bikeshed2Lean.natToDecList num) (by
     rw [List.all_eq_true]
-    exact natToDecAux_isASCII num)
+    intro char charMem
+    have charBound := Bikeshed2Lean.natToDecList_toNat_le num char charMem
+    simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
+      Bool.and_eq_true, decide_eq_true_eq]
+    omega)
 
 /-- `IPv4 serializer` (`url.bs` `#concept-ipv4-serializer`). -/
 def ipv4Serializer (address : UInt32) : Infra.ASCIIString :=
@@ -515,7 +435,7 @@ def renderHost : ValidHostDerivation → String
 /-- Derivation witness for a `#valid-opaque-host-string` (URL units avoiding forbidden host code points, or bracketed IPv6). -/
 inductive ValidOpaqueHostDerivation where
   | units (units : List URLUnit) (nonEmpty : units ≠ [])
-      (allValid : ∀ unit ∈ units, unit.valid isForbiddenHostCP = true)
+      (allValid : ∀ unit ∈ units, unit.valid isForbiddenHostCodePoint = true)
   | ipv6 (ipv6 : ValidIPv6Derivation)
   deriving DecidableEq, Repr
 
@@ -569,7 +489,9 @@ def ValidURLScheme.kind (scheme : ValidURLScheme) : URLSchemeKind :=
   let lowered := scheme.lower
   if lowered == "file" then .file else if isSpecialSchemeStr lowered then .special else .nonSpecial
 
-/-- Decidable check for a `URL-port string` (empty or decimal integer `≤ 65535`). -/
+/-- Computable `Bool` mirror of the `Prop` grammar `URLPortString` in `URL/Generated.lean`
+    (`url.bs` `#url-port-string`: empty or decimal integer `≤ 65535`), used in `ValidURLPort`
+    witnesses and executable checks. -/
 def isValidPortString (input : String) : Bool :=
   input == "" || (input.toList.all Infra.isASCIIDigit && Bikeshed2Lean.parseRadixNat 10 input.toList ≤ 65535)
 

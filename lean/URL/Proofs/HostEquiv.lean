@@ -3930,7 +3930,7 @@ private def domainParserFalseClean (domain : String) : ParseOutcome Domain :=
   | none => ⟨none, errs⟩
   | some result =>
       if h : result.val == "" then ⟨none, errs⟩
-      else if result.toList.any isForbiddenDomainCP then ⟨none, errs⟩
+      else if result.toList.any isForbiddenDomainCodePoint then ⟨none, errs⟩
       else ⟨some ⟨result, by simpa using h⟩, errs⟩
 
 private theorem domainParser_false_eq_clean (domain : String) :
@@ -3949,9 +3949,9 @@ private theorem domainParser_false_eq_clean (domain : String) :
        · have hempf : ((Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).val == "") = false :=
            Bool.eq_false_iff.mpr hemp
          simp only [hempf, Bool.false_eq_true, ↓reduceDIte]
-         by_cases hforb : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCP = true
+         by_cases hforb : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCodePoint = true
          · simp only [hforb, ↓reduceIte]
-         · have hforbf : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCP = false :=
+         · have hforbf : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCodePoint = false :=
              Bool.eq_false_iff.mpr hforb
            simp only [hforbf, Bool.false_eq_true, ↓reduceIte]
      · have hascf : Infra.isASCIIString domain = false := Bool.eq_false_iff.mpr hasc
@@ -3964,9 +3964,9 @@ private theorem domainParser_false_eq_clean (domain : String) :
            · simp only [hemp, ↓reduceDIte]
            · have hempf : (res.val == "") = false := Bool.eq_false_iff.mpr hemp
              simp only [hempf, Bool.false_eq_true, ↓reduceDIte]
-             by_cases hforb : res.toList.any isForbiddenDomainCP = true
+             by_cases hforb : res.toList.any isForbiddenDomainCodePoint = true
              · simp only [hforb, ↓reduceIte]
-             · have hforbf : res.toList.any isForbiddenDomainCP = false := Bool.eq_false_iff.mpr hforb
+             · have hforbf : res.toList.any isForbiddenDomainCodePoint = false := Bool.eq_false_iff.mpr hforb
                simp only [hforbf, Bool.false_eq_true, ↓reduceIte])
 
 private theorem domainParser_strict_iff (domain : String) :
@@ -3988,8 +3988,8 @@ private theorem domainParser_strict_iff (domain : String) :
   · rintro ⟨r, hst⟩
     have hv := domainParserToASCII_strict_valid domain r hst
     have hne : (r.val.val == "") = false := beq_false_of_ne r.nonEmpty
-    have hforb : r.val.toList.any isForbiddenDomainCP = false := by
-      cases hb : r.val.toList.any isForbiddenDomainCP
+    have hforb : r.val.toList.any isForbiddenDomainCodePoint = false := by
+      cases hb : r.val.toList.any isForbiddenDomainCodePoint
       · rfl
       · exfalso
         rcases List.any_eq_true.mp hb with ⟨c, hcm, hfc⟩
@@ -4014,8 +4014,8 @@ private theorem domainParser_strict_sound (domain : String) (r : Domain)
   unfold domainParserFalseClean
   have hv := domainParserToASCII_strict_valid domain r hst
   have hne : (r.val.val == "") = false := beq_false_of_ne r.nonEmpty
-  have hforb : r.val.toList.any isForbiddenDomainCP = false := by
-    cases hb : r.val.toList.any isForbiddenDomainCP
+  have hforb : r.val.toList.any isForbiddenDomainCodePoint = false := by
+    cases hb : r.val.toList.any isForbiddenDomainCodePoint
     · rfl
     · exfalso
       rcases List.any_eq_true.mp hb with ⟨c, hcm, hfc⟩
@@ -4520,15 +4520,15 @@ private theorem checkURLUnitsErrors_tail {c : Char} {rest : List Char}
   exact (List.append_eq_nil_iff.mp h).2
 
 private theorem checkURLUnitsErrors_of_validUnits (us : List URLUnit)
-    (hv : ∀ u ∈ us, u.valid isForbiddenHostCP = true) :
-    (renderURLUnitsList us).any isForbiddenHostCP = false ∧
+    (hv : ∀ u ∈ us, u.valid isForbiddenHostCodePoint = true) :
+    (renderURLUnitsList us).any isForbiddenHostCodePoint = false ∧
     checkURLUnitsErrors (renderURLUnitsList us) = [] := by
   induction us with
   | nil => simp [renderURLUnitsList, checkURLUnitsErrors]
   | cons u rest ih =>
       have hu := hv u (by simp)
       have hih := ih (fun x hx => hv x (by simp [hx]))
-      have hih1 : (rest.flatMap URLUnit.renderList).any isForbiddenHostCP = false := hih.1
+      have hih1 : (rest.flatMap URLUnit.renderList).any isForbiddenHostCodePoint = false := hih.1
       have hih2 : checkURLUnitsErrors (rest.flatMap URLUnit.renderList) = [] := hih.2
       cases u with
       | cp c =>
@@ -4542,9 +4542,9 @@ private theorem checkURLUnitsErrors_of_validUnits (us : List URLUnit)
           exact hih2
       | pct h1 h2 =>
           simp only [URLUnit.valid, Bool.and_eq_true, Bool.not_eq_true'] at hu
-          have hfb1 : isForbiddenHostCP '%' = false := by decide
-          have hfb2 : isForbiddenHostCP h1 = false := hu.1.2
-          have hfb3 : isForbiddenHostCP h2 = false := hu.2
+          have hfb1 : isForbiddenHostCodePoint '%' = false := by decide
+          have hfb2 : isForbiddenHostCodePoint h1 = false := hu.1.2
+          have hfb3 : isForbiddenHostCodePoint h2 = false := hu.2
           have hx1 : isASCIIHexDigit h1 = true := hu.1.1.1.1
           have hx2 : isASCIIHexDigit h2 = true := hu.1.1.1.2
           simp only [renderURLUnitsList, List.flatMap_cons, URLUnit.renderList, List.cons_append,
@@ -4575,8 +4575,8 @@ private theorem checkURLUnitsErrors_of_validUnits (us : List URLUnit)
           exact hih2
 
 private theorem parseURLUnitsList_of_no_errors (cs : List Char)
-    (hno : cs.any isForbiddenHostCP = false) (herr : checkURLUnitsErrors cs = []) :
-    ∃ us, parseURLUnitsList isForbiddenHostCP cs = some us := by
+    (hno : cs.any isForbiddenHostCodePoint = false) (herr : checkURLUnitsErrors cs = []) :
+    ∃ us, parseURLUnitsList isForbiddenHostCodePoint cs = some us := by
   match cs with
   | [] => exact ⟨[], rfl⟩
   | c :: rest =>
@@ -4620,7 +4620,7 @@ private theorem parseURLUnitsList_of_no_errors (cs : List Char)
           · have hnb : (isURLCodePoint c == false) := by cases hb : isURLCodePoint c <;> simp_all
             simp [hu, hc] at he1
         rcases parseURLUnitsList_of_no_errors rest hno_rest herr_rest with ⟨ts, hts⟩
-        rw [parseURLUnitsList_cp isForbiddenHostCP hc]
+        rw [parseURLUnitsList_cp isForbiddenHostCodePoint hc]
         simp only [hcp, hfc, Bool.not_false, Bool.and_self, ↓reduceIte, hts, Option.map_some]
         exact ⟨.cp c :: ts, rfl⟩
 termination_by cs.length
@@ -4638,7 +4638,7 @@ private theorem utf8PercentEncodeString_eq_empty_iff (s : String) (set : Char �
         exfalso
         rw [hs, utf8PercentEncodeList_cons] at hlist
         have hchar_ne := (List.append_eq_nil_iff.mp hlist).1
-        have hne := (utf8EncodeCharList_nonempty_and_range c).1
+        have hne := (utf8EncodeCharList_returns_valid_utf8_byte_ranges c).1
         cases hb : utf8EncodeCharList c with
         | nil => exact hne hb
         | cons b bs =>
@@ -4686,7 +4686,7 @@ theorem opaqueHostGrammar_sound (d : ValidOpaqueHostDerivation) :
                 simp only [renderURLUnits, renderURLUnitsList, List.flatMap_cons, URLUnit.renderList,
                   List.cons_append, List.nil_append, String.toList_ofList, List.cons.injEq] at he
                 rcases he with ⟨rfl, _⟩
-                simp [URLUnit.valid, isForbiddenHostCP] at hu
+                simp [URLUnit.valid, isForbiddenHostCodePoint] at hu
             | pct h1 h2 =>
                 simp only [renderURLUnits, renderURLUnitsList, List.flatMap_cons, URLUnit.renderList,
                   List.cons_append, List.nil_append, String.toList_ofList, List.cons.injEq] at he
@@ -4759,9 +4759,9 @@ theorem opaqueHostGrammar_complete {inp : String} {h : Host}
     rw [opaqueHostParser_eq_clean] at hp
     unfold opaqueHostParserClean at hp
     dsimp only at hp
-    by_cases hfb : inp.toList.any isForbiddenHostCP = true
+    by_cases hfb : inp.toList.any isForbiddenHostCodePoint = true
     · simp [hfb] at hp
-    · have hfb_f : inp.toList.any isForbiddenHostCP = false := Bool.eq_false_iff.mpr hfb
+    · have hfb_f : inp.toList.any isForbiddenHostCodePoint = false := Bool.eq_false_iff.mpr hfb
       simp only [hfb_f, Bool.false_eq_true, ↓reduceIte] at hp
       by_cases hemp : inp = ""
       · subst hemp
@@ -4806,7 +4806,7 @@ theorem opaqueHostParser_valid_iff (inp : String) (h : Host) :
 
 theorem opaqueHostGrammar_unique {d₁ d₂ : ValidOpaqueHostDerivation}
     (h : renderOpaqueHost d₁ = renderOpaqueHost d₂) : d₁ = d₂ := by
-  have units_no_lb : ∀ (us : List URLUnit), (∀ u ∈ us, u.valid isForbiddenHostCP = true) →
+  have units_no_lb : ∀ (us : List URLUnit), (∀ u ∈ us, u.valid isForbiddenHostCodePoint = true) →
       (renderURLUnits us).toList.head? ≠ some '[' := by
     intro us hall he
     cases us with
@@ -4819,7 +4819,7 @@ theorem opaqueHostGrammar_unique {d₁ d₂ : ValidOpaqueHostDerivation}
               List.cons_append, List.nil_append, String.toList_ofList, List.head?_cons,
               Option.some.injEq] at he
             subst he
-            simp [URLUnit.valid, isForbiddenHostCP] at hu
+            simp [URLUnit.valid, isForbiddenHostCodePoint] at hu
         | pct h1 h2 =>
             simp only [renderURLUnits, renderURLUnitsList, List.flatMap_cons, URLUnit.renderList,
               List.cons_append, List.nil_append, String.toList_ofList, List.head?_cons,

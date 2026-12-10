@@ -97,8 +97,8 @@ def applyURLSetter (setter newValue : String) (targetURL : URLRecord)
   match setter with
   | "href" => setHref targetURL newValue
   | "protocol" => .ok (setProtocol targetURL newValue targetURLValid)
-  | "username" => .ok (setUsernameAttr targetURL newValue, [])
-  | "password" => .ok (setPasswordAttr targetURL newValue, [])
+  | "username" => .ok (setUsername targetURL newValue, [])
+  | "password" => .ok (setPassword targetURL newValue, [])
   | "host" => .ok (setHost targetURL newValue targetURLValid)
   | "hostname" => .ok (setHostname targetURL newValue targetURLValid)
   | "port" => .ok (setPort targetURL newValue targetURLValid)
@@ -117,13 +117,13 @@ theorem strictlySplit_eq_splitOnChar (input : String) (separator : Char) :
     Infra.strictlySplit input separator = (splitOnChar separator input.toList).map String.ofList :=
   URL.Proofs.strictlySplit_eq_splitOnChar input separator
 
-theorem percentEncodeAfterEncoding_isASCII (encoding : Encoding.Encoding) (input : String)
+theorem percentEncodeAfterEncoding_returns_ascii (encoding : Encoding.Encoding) (input : String)
     (percentEncodeSet : PercentEncodeSet)
     (precondition : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨
       Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true ∨
       Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true) :
     Infra.isASCIIString (percentEncodeAfterEncoding encoding input percentEncodeSet precondition).val = true :=
-  URL.Proofs.percentEncodeAfterEncoding_isASCII encoding input percentEncodeSet precondition
+  URL.Proofs.percentEncodeAfterEncoding_returns_ascii encoding input percentEncodeSet precondition
 
 theorem urlInvariant_non_opaque_of_special {url : URLRecord} (urlValid : URLRecord.Invariant url)
     (isSpecial : url.isSpecial = true) : url.opaquePath = false :=
@@ -135,12 +135,12 @@ theorem base_invariant_of_all {base : Option URLRecord}
   URL.Proofs.base_invariant_of_all baseValidAll
 
 /-- Witness existence: `basicURLParserFullWith_Invariants` for `hostParser` is inhabited. -/
-theorem urlMachineInvWitness_exists :
-    Nonempty (basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque)) :=
-  ⟨URL.Proofs.urlMachineInvWitness (fun input isOpaque => hostParser input isOpaque)⟩
+theorem basicURLParserFullWith_state_assertions_hold :
+    Nonempty (basicURLParserFullWith_Invariants @hostParser) :=
+  ⟨URL.Proofs.urlMachineInvWitness @hostParser⟩
 
 /-- Every execution of `basicURLParserFullWith` preserves that a special URL's path is a list. -/
-theorem basicURLParserFullWith_post_invariant
+theorem basicURLParserFullWith_special_url_never_opaque
     (hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host)
     (invariants : basicURLParserFullWith_Invariants hostFn)
     (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding)
@@ -164,11 +164,11 @@ theorem basicURLParserFullWith_post_invariant
       precondition1 precondition2 baseValid urlValid entryStateValid).env.url = true →
       URLPath.isList (basicURLParserFullWith hostFn invariants input base encoding url stateOverride
         precondition1 precondition2 baseValid urlValid entryStateValid).env.url.path = true :=
-  URL.Proofs.basicURLParserFullWith_post_invariant hostFn invariants input base encoding url stateOverride
+  URL.Proofs.basicURLParserFullWith_special_url_never_opaque hostFn invariants input base encoding url stateOverride
     precondition1 precondition2 baseValid urlValid entryStateValid
 
 /-- Every execution of `basicURLParserFull` preserves that a special URL's path is a list. -/
-theorem basicURLParserFull_post_invariant
+theorem basicURLParserFull_special_url_never_opaque
     (input : String) (base : Option URLRecord := none)
     (encoding : Encoding.Encoding := Encoding.utf8) (url : Option URLRecord := none)
     (stateOverride : Option URLParserState := none)
@@ -191,7 +191,7 @@ theorem basicURLParserFull_post_invariant
       precondition1 precondition2 baseValid urlValid entryStateValid).env.url = true →
       URLPath.isList (basicURLParserFull input base encoding url stateOverride
         precondition1 precondition2 baseValid urlValid entryStateValid).env.url.path = true :=
-  URL.Proofs.basicURLParserFull_post_invariant input base encoding url stateOverride
+  URL.Proofs.basicURLParserFull_special_url_never_opaque input base encoding url stateOverride
     precondition1 precondition2 baseValid urlValid entryStateValid
 
 /-! ## Host Grammar ↔ Host Parser Equivalence & Invariants (`#host-writing`, `#host-parsing`) -/
@@ -211,7 +211,7 @@ theorem ipv4Parser_zero_errors_iff_validIPv4AddressString (input : Infra.ASCIISt
     exact URL.Proofs.ipv4Grammar_sound derivation
 
 /-- Every valid IPv4-address string has a unique grammar derivation. -/
-theorem validIPv4AddressString_unique_derivation (input : String) (isValid : ValidIPv4AddressString input) :
+theorem validIPv4AddressString_has_unique_derivation (input : String) (isValid : ValidIPv4AddressString input) :
     ∃ derivation : ValidIPv4Derivation,
       derivation.render = input ∧
       ∀ otherDerivation : ValidIPv4Derivation, otherDerivation.render = input → otherDerivation = derivation := by
@@ -230,7 +230,7 @@ theorem ipv6Parser_zero_errors_iff_validIPv6AddressString (input : String) :
     exact ⟨derivation.eval, URL.Proofs.ipv6Grammar_sound derivation⟩
 
 /-- Every valid IPv6-address string has a unique grammar derivation. -/
-theorem validIPv6AddressString_unique_derivation (input : String) (isValid : ValidIPv6AddressString input) :
+theorem validIPv6AddressString_has_unique_derivation (input : String) (isValid : ValidIPv6AddressString input) :
     ∃ derivation : ValidIPv6Derivation,
       derivation.render = input ∧
       ∀ otherDerivation : ValidIPv6Derivation, otherDerivation.render = input → otherDerivation = derivation := by
@@ -244,7 +244,7 @@ theorem hostParser_zero_errors_iff_validHostString (input : String) :
   URL.Proofs.hostParser_patched_zero_errors_iff_validHostString input
 
 /-- Every valid host string has a unique grammar derivation. -/
-theorem validHostString_unique_derivation (input : String) (isValid : ValidHostString input) :
+theorem validHostString_has_unique_derivation (input : String) (isValid : ValidHostString input) :
     ∃ derivation : ValidHostDerivation,
       renderHost derivation = input ∧
       ∀ otherDerivation : ValidHostDerivation, renderHost otherDerivation = input → otherDerivation = derivation := by
@@ -258,7 +258,7 @@ theorem opaqueHostParser_zero_errors_iff_validOpaqueHostString (input : String) 
   URL.Proofs.opaqueHostParser_zero_errors_iff_validOpaqueHostString input
 
 /-- Every valid opaque-host string has a unique grammar derivation. -/
-theorem validOpaqueHostString_unique_derivation (input : String) (isValid : ValidOpaqueHostString input) :
+theorem validOpaqueHostString_has_unique_derivation (input : String) (isValid : ValidOpaqueHostString input) :
     ∃ derivation : ValidOpaqueHostDerivation,
       renderOpaqueHost derivation = input ∧
       ∀ otherDerivation : ValidOpaqueHostDerivation,
@@ -267,25 +267,25 @@ theorem validOpaqueHostString_unique_derivation (input : String) (isValid : Vali
   exact ⟨derivation, hd, fun otherDerivation hd' => URL.Proofs.opaqueHostGrammar_unique (hd'.trans hd.symm)⟩
 
 /-- `hostParser` satisfies the `#host-representation` invariant contract `HostFnValid`. -/
-theorem hostParser_valid : HostFnValid (fun input isOpaque => hostParser input isOpaque) :=
+theorem hostParser_produces_valid_hosts : HostFnValid @hostParser :=
   URL.Proofs.hostParser_patched_valid
 
 /-! ## URL Parser Invariant Preservation & Grammar Equivalence (`#url-writing`, `#url-parsing`) -/
 
 /-- Every non-failure execution of `basicURLParserFullWith` with `hostParser` (with or without
     validation errors) preserves `BaseURLInvariant` (and hence `URLRecord.Invariant`). -/
-theorem basicURLParserFullWith_preserves_invariants
-    (invariants : basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque))
+theorem basicURLParserFullWith_preserves_base_url_invariant
+    (invariants : basicURLParserFullWith_Invariants @hostParser)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (baseIsValid : ∀ baseURL, base = some baseURL → BaseURLInvariant baseURL)
     {url : URLRecord} {errors : List ValidationError}
     (baseValid : Option.elim base True URLRecord.Invariant)
     (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith
-        (fun input isOpaque => hostParser input isOpaque)
+        @hostParser
         invariants input base encoding none none
         (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, errors⟩) :
     BaseURLInvariant url := by
-  have hp := URL.Proofs.basicURLParserFull_no_override (fun input isOpaque => hostParser input isOpaque)
+  have hp := URL.Proofs.basicURLParserFull_no_override @hostParser
     invariants encoding input base baseValid
   rw [parseSucceeds] at hp
   exact URL.Proofs.basicURLParser_patched_preserves_invariants
@@ -293,7 +293,7 @@ theorem basicURLParserFullWith_preserves_invariants
 
 /-- Every non-failure execution of `basicURLParserFull` (with or without validation errors)
     preserves `BaseURLInvariant` (and hence `URLRecord.Invariant`). -/
-theorem basicURLParserFull_preserves_invariants
+theorem basicURLParserFull_preserves_base_url_invariant
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (baseIsValid : ∀ baseURL, base = some baseURL → BaseURLInvariant baseURL)
     {url : URLRecord} {errors : List ValidationError}
@@ -302,23 +302,23 @@ theorem basicURLParserFull_preserves_invariants
     (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
         (by simp) (by simp) baseValid (by trivial) (by trivial)) = ⟨some url, errors⟩) :
     BaseURLInvariant url :=
-  URL.Proofs.basicURLParserFull_preserves_invariants encoding input base baseIsValid baseValid parseSucceeds
+  URL.Proofs.basicURLParserFull_preserves_base_url_invariant encoding input base baseIsValid baseValid parseSucceeds
 
 /-- **Main Equivalence Theorem (`basicURLParserFullWith`, `#url-writing` ↔ `#concept-basic-url-parser`)**:
     For any invariant witness bundle `invariants`, `basicURLParserFullWith` with `hostParser` accepts `input` with
     zero validation errors iff `input` satisfies the Bikeshed-compiled writing grammar `ValidURLString base input`. -/
 theorem basicURLParserFullWith_zero_errors_iff_validURLString
-    (invariants : basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque))
+    (invariants : basicURLParserFullWith_Invariants @hostParser)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (baseValid : Option.elim base True URLRecord.Invariant) :
     (∃ url, URLStepResult.toParseOutcome (basicURLParserFullWith
-        (fun input isOpaque => hostParser input isOpaque)
+        @hostParser
         invariants input base encoding none none
         (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) ↔
       ValidURLString base input := by
   have hbase : ∀ baseURL, base = some baseURL → URLRecord.Invariant baseURL := by
     intro baseURL hb; subst hb; exact baseValid
-  have hp := URL.Proofs.basicURLParserFull_no_override (fun input isOpaque => hostParser input isOpaque)
+  have hp := URL.Proofs.basicURLParserFull_no_override @hostParser
     invariants encoding input base baseValid
   rw [hp]
   exact URL.Proofs.basicURLParser_patched_zero_errors_iff_validURLString
@@ -327,13 +327,13 @@ theorem basicURLParserFullWith_zero_errors_iff_validURLString
 /-- **Unique Derivation (`basicURLParserFullWith`)**:
     Every zero-error parse of `basicURLParserFullWith` with `hostParser` determines a unique
     `ValidURLDerivation base` rendering to `input`. -/
-theorem basicURLParserFullWith_unique_derivation
-    (invariants : basicURLParserFullWith_Invariants (fun input isOpaque => hostParser input isOpaque))
+theorem basicURLParserFullWith_has_unique_derivation
+    (invariants : basicURLParserFullWith_Invariants @hostParser)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     {url : URLRecord}
     (baseValid : Option.elim base True URLRecord.Invariant)
     (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith
-        (fun input isOpaque => hostParser input isOpaque)
+        @hostParser
         invariants input base encoding none none
         (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) :
     ∃ derivation : ValidURLDerivation base,
@@ -342,7 +342,7 @@ theorem basicURLParserFullWith_unique_derivation
         renderURLGrammar otherDerivation = input → otherDerivation = derivation := by
   have hbase : ∀ baseURL, base = some baseURL → URLRecord.Invariant baseURL := by
     intro baseURL hb; subst hb; exact baseValid
-  have hno := URL.Proofs.basicURLParserFull_no_override (fun input isOpaque => hostParser input isOpaque)
+  have hno := URL.Proofs.basicURLParserFull_no_override @hostParser
     invariants encoding input base baseValid
   rw [parseSucceeds] at hno
   rcases URL.Proofs.basicURLParser_patched_unique_derivation
@@ -364,25 +364,25 @@ theorem basicURLParserFull_zero_errors_iff_validURLString
 
 /-! ## Serializer ASCII Preservation Theorems (`#host-serializing`, `#url-serializing`) -/
 
-theorem ipv4Serializer_isASCII (address : UInt32) :
+theorem ipv4Serializer_returns_ascii (address : UInt32) :
     Infra.isASCIIString (ipv4Serializer address).val = true :=
-  URL.Proofs.ipv4Serializer_isASCII address
+  URL.Proofs.ipv4Serializer_returns_ascii address
 
-theorem ipv6Serializer_isASCII (pieces : List UInt16) :
+theorem ipv6Serializer_returns_ascii (pieces : List UInt16) :
     Infra.isASCIIString (ipv6Serializer pieces).val = true :=
-  URL.Proofs.ipv6Serializer_isASCII pieces
+  URL.Proofs.ipv6Serializer_returns_ascii pieces
 
-theorem hostSerializer_isASCII (host : Host) :
+theorem hostSerializer_returns_ascii (host : Host) :
     Infra.isASCIIString (hostSerializer host).val = true :=
-  URL.Proofs.hostSerializer_isASCII host
+  URL.Proofs.hostSerializer_returns_ascii host
 
-theorem urlPathSerializer_isASCII (url : URLRecord) :
+theorem urlPathSerializer_returns_ascii (url : URLRecord) :
     Infra.isASCIIString (urlPathSerializer url).val = true :=
-  URL.Proofs.urlPathSerializer_isASCII url
+  URL.Proofs.urlPathSerializer_returns_ascii url
 
-theorem urlSerializer_isASCII (url : URLRecord) (excludeScheme excludeFragment : Bool) :
+theorem urlSerializer_returns_ascii (url : URLRecord) (excludeScheme excludeFragment : Bool) :
     Infra.isASCIIString (urlSerializer url excludeScheme excludeFragment).val = true :=
-  URL.Proofs.urlSerializer_isASCII url excludeScheme excludeFragment
+  URL.Proofs.urlSerializer_returns_ascii url excludeScheme excludeFragment
 
 /-! ## Key Spec Counterexamples -/
 

@@ -144,7 +144,7 @@ theorem utf8PercentEncodeList_ne_nil {set : Char → Bool} {cs : List Char} (hne
       intro hemp
       simp only [utf8PercentEncodeList, utf8PercentEncodeBytes, utf8EncodeList,
         List.flatMap_cons, List.flatMap_append, List.append_eq_nil_iff] at hemp
-      have hbytes := (utf8EncodeCharList_nonempty_and_range c).1
+      have hbytes := (utf8EncodeCharList_returns_valid_utf8_byte_ranges c).1
       cases hb : utf8EncodeCharList c with
       | nil => exact hbytes hb
       | cons b bs =>
@@ -335,12 +335,6 @@ def encodeQueryForSchemeRaw (enc : QueryEncoder) (scheme : Infra.ASCIIString) (q
     utf8QueryEncoder.encodeQuery (isSpecialScheme scheme) q
   else
     enc.encodeQuery (isSpecialScheme scheme) q
-
-theorem encodeQueryForScheme_eq_raw (enc : CheckedQueryEncoder) (scheme : Infra.ASCIIString) (q : String) :
-    encodeQueryForScheme enc scheme q = encodeQueryForSchemeRaw enc.toQueryEncoder scheme q := by
-  unfold encodeQueryForScheme encodeQueryForSchemeRaw
-  by_cases hsp : isSpecialScheme scheme <;> by_cases hws : scheme.val = "ws" <;> by_cases hwss : scheme.val = "wss" <;>
-    simp [hsp, hws, hwss]
 
 theorem encodeQueryForSchemeRaw_isASCII (enc : CheckedQueryEncoder) (scheme : Infra.ASCIIString) (q : String) :
     isASCIIString (encodeQueryForSchemeRaw enc.toQueryEncoder scheme q).val = true :=

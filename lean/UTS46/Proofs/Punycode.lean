@@ -3,11 +3,11 @@ module
 public import UTS46.Proofs.Basic
 
 /-!
-# RFC 3492 Punycode Round-Trip & `UTS46.strict_idempotent` Proof
+# RFC 3492 Punycode Round-Trip & `UTS46.strict_toASCII_is_idempotent` Proof
 
 Proves `punycodeDecodeRaw_encode` (exact left-inverse of `punycodeEncode` on every
 code-point list containing a non-ASCII scalar value) and uses it to establish
-`UTS46.strict_idempotent`.
+`UTS46.strict_toASCII_is_idempotent`.
 -/
 
 namespace UTS46.Proofs
@@ -803,7 +803,7 @@ theorem punycodeDecode_encode (cps : List Char)
   rw [punycodeDecodeRaw_encode cps hnonasc]
   simp
 
-/-! ## Challenge Theorem 7: `UTS46.strict_idempotent` -/
+/-! ## Challenge Theorem 7: `UTS46.strict_toASCII_is_idempotent` -/
 
 theorem validateLabel_not_xn (lbl : List Char) (fp : Bool)
     (h : validateLabel lbl true true fp = true) :
@@ -887,10 +887,10 @@ theorem processLabels_length_eq (beStrict : Bool) (labels outLabels : List (List
               subst h
               simp [ih ls' hps]
 
-theorem strict_idempotent (domain : String) (out : String)
+theorem strict_toASCII_is_idempotent (domain : String) (out : String)
     (h : toASCII domain true = some out) :
     toASCII out true = some out := by
-  have hstd3 := strict_std3_chars domain out h
+  have hstd3 := strict_toASCII_returns_std3_host_chars domain out h
   have hout_asc : ∀ c ∈ out.toList, c.toNat < 0x80 :=
     fun c hc => isSTD3HostChar_ascii c (hstd3 c hc)
   have hout_low : out.toList.map Infra.asciiLowerChar = out.toList :=

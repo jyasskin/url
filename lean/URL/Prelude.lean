@@ -111,9 +111,9 @@ def domainParserToASCII (domain : String) (beStrict : Bool) :
   match toASCIIResult : UTS46.toASCII domain beStrict with
   | none => none
   | some asciiStr =>
-      let ascii : Infra.ASCIIString := ⟨asciiStr, UTS46.toASCII_isASCII domain beStrict asciiStr toASCIIResult⟩
+      let ascii : Infra.ASCIIString := ⟨asciiStr, UTS46.toASCII_returns_ascii domain beStrict asciiStr toASCIIResult⟩
       match beStrict, toASCIIResult with
-      | true, toASCIIResult => some ⟨ascii, UTS46.strict_nonempty domain asciiStr toASCIIResult⟩
+      | true, toASCIIResult => some ⟨ascii, UTS46.strict_toASCII_returns_nonempty domain asciiStr toASCIIResult⟩
       | false, _ => some ascii
 
 end

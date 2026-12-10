@@ -632,7 +632,7 @@ theorem utf8PercentEncodeChar_ascii_unencoded {set : Char → Bool} {c : Char}
     utf8PercentEncodeByte, char_ofNat_uint8_toNat hle, hnot, Bool.false_eq_true]
 
 /-- Re-exported from `Encoding` (zero duplicated UTF-8 proofs). -/
-abbrev utf8EncodeCharList_nonempty_and_range := Encoding.utf8EncodeCharList_nonempty_and_range
+abbrev utf8EncodeCharList_returns_valid_utf8_byte_ranges := Encoding.utf8EncodeCharList_returns_valid_utf8_byte_ranges
 
 /-! ## Percent-Decode Round-Trip Lemmas -/
 
@@ -717,7 +717,7 @@ theorem percentDecodeBytesClean_utf8EncodeList_of_no_pct {cs : List Char}
         | cons x xs =>
             cases xs with
             | nil =>
-                have hx := utf8EncodeCharList_nonempty_and_range x
+                have hx := utf8EncodeCharList_returns_valid_utf8_byte_ranges x
                 by_cases hx7f : x.toNat ≤ 0x7F
                 · simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, hx.2.1 hx7f]
                   rw [percentDecodeBytesClean_cons_pct_no_hex _ trivial]
@@ -741,8 +741,8 @@ theorem percentDecodeBytesClean_utf8EncodeList_of_no_pct {cs : List Char}
                 have hno_xy : ¬ (isASCIIHexDigit x = true ∧ isASCIIHexDigit y = true) := by
                   intro ⟨hx, hy⟩
                   simp [hasPercentEncodedByteList, Bikeshed2Lean.hasPairMatching, hx, hy] at hno
-                have hx := utf8EncodeCharList_nonempty_and_range x
-                have hy := utf8EncodeCharList_nonempty_and_range y
+                have hx := utf8EncodeCharList_returns_valid_utf8_byte_ranges x
+                have hy := utf8EncodeCharList_returns_valid_utf8_byte_ranges y
                 by_cases hx7f : x.toNat ≤ 0x7F
                 · by_cases hy7f : y.toNat ≤ 0x7F
                   · have hnothex : (isASCIIHexByte (UInt8.ofNat x.toNat) && isASCIIHexByte (UInt8.ofNat y.toNat)) = false := by
@@ -792,7 +792,7 @@ theorem percentDecodeBytesClean_utf8EncodeList_of_no_pct {cs : List Char}
             · exact False.elim (hpct (eq_of_beq h))
           simpa [hasPercentEncodedByteList, Bikeshed2Lean.hasPairMatching, hbeq] using hno
         have hih := ih hrest_no
-        have hc := utf8EncodeCharList_nonempty_and_range c
+        have hc := utf8EncodeCharList_returns_valid_utf8_byte_ranges c
         by_cases hc7f : c.toNat ≤ 0x7F
         · have hbne : UInt8.ofNat c.toNat ≠ 0x25 := by
             intro hEq

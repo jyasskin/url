@@ -76,17 +76,17 @@ def sortRunByCombiningClass : List Char → List Char
   | char :: rest => insertByCombiningClass char (sortRunByCombiningClass rest)
 
 /-- Step 2 of NFC helper: accumulate maximal non-starter runs between starters and sort each run. -/
-def canonicalOrderAux (run : List Char) : List Char → List Char
+def canonicalOrderLoop (run : List Char) : List Char → List Char
   | [] => sortRunByCombiningClass run
   | char :: rest =>
       if canonicalCombiningClass char == 0 then
-        sortRunByCombiningClass run ++ char :: canonicalOrderAux [] rest
+        sortRunByCombiningClass run ++ char :: canonicalOrderLoop [] rest
       else
-        canonicalOrderAux (run ++ [char]) rest
+        canonicalOrderLoop (run ++ [char]) rest
 
 /-- Step 2 of NFC: canonical ordering of every maximal non-starter run between starters. -/
 def canonicalOrder (chars : List Char) : List Char :=
-  canonicalOrderAux [] chars
+  canonicalOrderLoop [] chars
 
 /-- Step 3 of NFC helper: canonical composition starting from an active starter (`ccc = 0`). -/
 def canonicalComposeFrom (starter : Char) (marksRev : List Char) (lastCombiningClass : UInt8) :
@@ -382,7 +382,7 @@ def scanRightJoiner : List Char → Bool
 
 /-- Helper verifying RFC 5892 Appendix A.1 (`U+200C` ZWNJ) and A.2 (`U+200D` ZWJ) context rules
     while tracking reversed preceding characters `revPrev`. -/
-def checkContextJAux (revPrev : List Char) : List Char → Bool
+def checkContextJLoop (revPrev : List Char) : List Char → Bool
   | [] => true
   | char :: rest =>
       let validJoiner :=
@@ -399,11 +399,11 @@ def checkContextJAux (revPrev : List Char) : List Char → Bool
           | prevChar :: _ => canonicalCombiningClass prevChar == 9
           | [] => false
         else true
-      validJoiner && checkContextJAux (char :: revPrev) rest
+      validJoiner && checkContextJLoop (char :: revPrev) rest
 
 /-- RFC 5892 Appendix A ContextJ check (`CheckJoiners = true`) for one Unicode label. -/
 def checkContextJ (label : List Char) : Bool :=
-  checkContextJAux [] label
+  checkContextJLoop [] label
 
 /-- True iff `Bidi_Class` triggers RFC 5893 Bidi-domain validation (`.R` Right_To_Left,
     `.AL` Arabic_Letter, or `.AN` Arabic_Number). -/
@@ -441,7 +441,7 @@ def isLTREnd : BidiClass → Bool
 /-- Single-pass RFC 5893 Rules 2–6 checker for one label (`rtl` distinguishes RTL vs. LTR labels,
     `validEnd` tracks whether the last non-`.NSM` character is a valid label ending, and `numType`
     enforces Rule 4 forbidding mixed `.EN` European_Number and `.AN` Arabic_Number in an RTL label). -/
-def checkBidiLabelAux (rtl : Bool) (validEnd : Bool) (numType : Option BidiClass) :
+def checkBidiLabelLoop (rtl : Bool) (validEnd : Bool) (numType : Option BidiClass) :
     List Char → Bool
   | [] => validEnd
   | char :: rest =>
@@ -453,17 +453,17 @@ def checkBidiLabelAux (rtl : Bool) (validEnd : Bool) (numType : Option BidiClass
             if isRTLEnd charBidi then true else if charBidi == .NSM then validEnd else false
           if charBidi == .EN || charBidi == .AN then
             match numType with
-            | none => checkBidiLabelAux true nextValidEnd (some charBidi) rest
+            | none => checkBidiLabelLoop true nextValidEnd (some charBidi) rest
             | some prevNumType =>
-                if prevNumType == charBidi then checkBidiLabelAux true nextValidEnd numType rest else false
+                if prevNumType == charBidi then checkBidiLabelLoop true nextValidEnd numType rest else false
           else
-            checkBidiLabelAux true nextValidEnd numType rest
+            checkBidiLabelLoop true nextValidEnd numType rest
       else
         if !isLTRAllowed charBidi then false
         else
           let nextValidEnd :=
             if isLTREnd charBidi then true else if charBidi == .NSM then validEnd else false
-          checkBidiLabelAux false nextValidEnd numType rest
+          checkBidiLabelLoop false nextValidEnd numType rest
 
 /-- RFC 5893 Section 2 Bidi validity check for a single label in a Bidi domain (Rule 1 dispatches
     on the first character: `.R`/`.AL` starts an RTL label, `.L` starts an LTR label). -/
@@ -471,8 +471,8 @@ def checkBidiLabel : List Char → Bool
   | [] => true
   | char :: rest =>
       match bidiClass char with
-      | .R | .AL => checkBidiLabelAux true false none (char :: rest) -- Right_To_Left | Arabic_Letter
-      | .L => checkBidiLabelAux false false none (char :: rest)      -- Left_To_Right
+      | .R | .AL => checkBidiLabelLoop true false none (char :: rest) -- Right_To_Left | Arabic_Letter
+      | .L => checkBidiLabelLoop false false none (char :: rest)      -- Left_To_Right
       | _ => false
 
 /-- RFC 5893 Bidi check across all labels of a domain: active only if at least one label contains

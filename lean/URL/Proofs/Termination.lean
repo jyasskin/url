@@ -806,7 +806,7 @@ private theorem startsWithTwo_drop_eq (cs : List Char) (ptr : Nat) :
 private theorem forEachLoop_range'_push (cs : List Char) (start len : Nat) (acc : String)
     (hle : start + len ≤ cs.length) :
     @Bikeshed2Lean.forEachLoop Nat String String (List.range' start len)
-      (fun i result_1 => Bikeshed2Lean.LoopStep.next (result_1.push cs[i]!)) acc =
+      (fun i result_1 => Bikeshed2Lean.LoopStep.continue_ (result_1.push cs[i]!)) acc =
       .completed (String.ofList (acc.toList ++ (cs.drop start).take len)) := by
   induction len generalizing start acc with
   | zero =>
@@ -918,7 +918,7 @@ private theorem forEachStepM_userinfo_eq (raw : List Char) (st : URLStepState) :
         Bikeshed2Lean.modifyEnv fun env =>
           { encoding := env.encoding, url := env.url, buffer := env.buffer, atSignSeen := env.atSignSeen,
             insideBrackets := env.insideBrackets, passwordTokenSeen := true }
-        pure (Bikeshed2Lean.LoopStep.next ())
+        pure (Bikeshed2Lean.LoopStep.continue_ ())
       else do
         let encodedCodePoints ← pure (utf8PercentEncodeScalar codePoint PercentEncodeSet.userinfo)
         if env.passwordTokenSeen = true then do
@@ -935,7 +935,7 @@ private theorem forEachStepM_userinfo_eq (raw : List Char) (st : URLStepState) :
                   fragment := env.url.fragment },
               buffer := env.buffer, atSignSeen := env.atSignSeen, insideBrackets := env.insideBrackets,
               passwordTokenSeen := env.passwordTokenSeen }
-          pure (Bikeshed2Lean.LoopStep.next ())
+          pure (Bikeshed2Lean.LoopStep.continue_ ())
         else do
           Bikeshed2Lean.modifyEnv fun env =>
             { encoding := env.encoding,
@@ -950,7 +950,7 @@ private theorem forEachStepM_userinfo_eq (raw : List Char) (st : URLStepState) :
                   path := env.url.path, query := env.url.query, fragment := env.url.fragment },
               buffer := env.buffer, atSignSeen := env.atSignSeen, insideBrackets := env.insideBrackets,
               passwordTokenSeen := env.passwordTokenSeen }
-          pure (Bikeshed2Lean.LoopStep.next ())
+          pure (Bikeshed2Lean.LoopStep.continue_ ())
     ) : URLStepM Unit).run.run st =
       let res : Bool × Infra.ASCIIString × Infra.ASCIIString := raw.foldl
         (fun (p : Bool × Infra.ASCIIString × Infra.ASCIIString) (cp : Char) =>
@@ -1003,7 +1003,7 @@ private theorem run_bind_forEachStepM_userinfo {α : Type} (raw : List Char)
         Bikeshed2Lean.modifyEnv fun env =>
           { encoding := env.encoding, url := env.url, buffer := env.buffer, atSignSeen := env.atSignSeen,
             insideBrackets := env.insideBrackets, passwordTokenSeen := true }
-        pure (Bikeshed2Lean.LoopStep.next ())
+        pure (Bikeshed2Lean.LoopStep.continue_ ())
       else do
         let encodedCodePoints ← pure (utf8PercentEncodeScalar codePoint PercentEncodeSet.userinfo)
         if env.passwordTokenSeen = true then do
@@ -1020,7 +1020,7 @@ private theorem run_bind_forEachStepM_userinfo {α : Type} (raw : List Char)
                   fragment := env.url.fragment },
               buffer := env.buffer, atSignSeen := env.atSignSeen, insideBrackets := env.insideBrackets,
               passwordTokenSeen := env.passwordTokenSeen }
-          pure (Bikeshed2Lean.LoopStep.next ())
+          pure (Bikeshed2Lean.LoopStep.continue_ ())
         else do
           Bikeshed2Lean.modifyEnv fun env =>
             { encoding := env.encoding,
@@ -1035,7 +1035,7 @@ private theorem run_bind_forEachStepM_userinfo {α : Type} (raw : List Char)
                   path := env.url.path, query := env.url.query, fragment := env.url.fragment },
               buffer := env.buffer, atSignSeen := env.atSignSeen, insideBrackets := env.insideBrackets,
               passwordTokenSeen := env.passwordTokenSeen }
-          pure (Bikeshed2Lean.LoopStep.next ())
+          pure (Bikeshed2Lean.LoopStep.continue_ ())
     ) : URLStepM Unit) >>= f).run.run st =
       let res : Bool × Infra.ASCIIString × Infra.ASCIIString := raw.foldl
         (fun (p : Bool × Infra.ASCIIString × Infra.ASCIIString) (cp : Char) =>
@@ -3392,7 +3392,7 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
     (henc : encodingMatches enc0 s actualEnc)
     (hs : (w base none none).StrongInv s.state (toStepState actualEnc cs s).env) :
     URLStepResult.toParseOutcome
-      (Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
+      (Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
         (basicURLParserFullWith_dispatch hostFn base none)
         (basicURLParserFullWith_progress hostFn base none)
         (w base none none).StrongInv
@@ -3402,7 +3402,7 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
       basicURLParserLoop hostFn enc0.toQueryEncoder cs base s hptr := by
   have hinv_gen := (w base none none).weaken s.state (toStepState actualEnc cs s).env hs
   have hmatch := dispatch_matches_clean hostFn enc0 actualEnc cs base s hptr hinv henc hinv_gen
-  rw [Bikeshed2Lean.runStateMachineInvAux.eq_def]
+  rw [Bikeshed2Lean.runStateMachineInvLoop.eq_def]
   split
   · next s' hrun =>
       rw [hrun] at hmatch
@@ -3454,12 +3454,12 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
                 (h1 : (w base none none).StrongInv s1.state s1.env)
                 (h2 : (w base none none).StrongInv s2.state s2.env),
                 s1 = s2 →
-                Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
+                Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
                   (basicURLParserFullWith_dispatch hostFn base none)
                   (basicURLParserFullWith_progress hostFn base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok
                   s1 h1 =
-                Bikeshed2Lean.runStateMachineInvAux URLParserState.rank
+                Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
                   (basicURLParserFullWith_dispatch hostFn base none)
                   (basicURLParserFullWith_progress hostFn base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok

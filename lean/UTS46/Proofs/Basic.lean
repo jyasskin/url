@@ -5,7 +5,7 @@ public import UTS46.Spec
 /-!
 # Basic & Structural Proofs for Standalone `UTS46`
 
-Proves 8 of the 9 challenge theorems (all except `strict_idempotent`, which depends on
+Proves 8 of the 9 challenge theorems (all except `strict_toASCII_is_idempotent`, which depends on
 the RFC 3492 Punycode round-trip theorem in `UTS46.Proofs.Punycode`) plus shared helper
 lemmas reused by `UTS46.Proofs.Punycode`.
 -/
@@ -449,12 +449,12 @@ theorem sortRunByCombiningClass_mem (x : Char) (xs : List Char) :
   | cons y ys ih =>
       simp [sortRunByCombiningClass, insertByCombiningClass_mem, ih]
 
-theorem canonicalOrderAux_mem (run cs : List Char) (x : Char) :
-    x ∈ canonicalOrderAux run cs ↔ x ∈ run ∨ x ∈ cs := by
+theorem canonicalOrderLoop_mem (run cs : List Char) (x : Char) :
+    x ∈ canonicalOrderLoop run cs ↔ x ∈ run ∨ x ∈ cs := by
   induction cs generalizing run with
-  | nil => simp [canonicalOrderAux, sortRunByCombiningClass_mem]
+  | nil => simp [canonicalOrderLoop, sortRunByCombiningClass_mem]
   | cons c cs ih =>
-      rw [canonicalOrderAux]
+      rw [canonicalOrderLoop]
       split
       · simp only [List.mem_append, sortRunByCombiningClass_mem, List.mem_cons, ih, List.not_mem_nil, false_or]
       · simp only [ih, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
@@ -470,7 +470,7 @@ theorem canonicalOrderAux_mem (run cs : List Char) (x : Char) :
 
 theorem canonicalOrder_mem (cs : List Char) (x : Char) :
     x ∈ canonicalOrder cs ↔ x ∈ cs := by
-  simp [canonicalOrder, canonicalOrderAux_mem]
+  simp [canonicalOrder, canonicalOrderLoop_mem]
 
 theorem canonicalOrder_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80) :
     canonicalOrder cs = cs := by
@@ -478,7 +478,7 @@ theorem canonicalOrder_ascii (cs : List Char) (h : ∀ c ∈ cs, c.toNat < 0x80)
   induction cs with
   | nil => rfl
   | cons c cs ih =>
-      rw [canonicalOrderAux]
+      rw [canonicalOrderLoop]
       have hc : canonicalCombiningClass c = 0 := ccc_ascii c (h c List.mem_cons_self)
       simp only [hc, beq_self_eq_true, ↓reduceIte, sortRunByCombiningClass, List.nil_append]
       exact congrArg (c :: ·) (ih (fun x hx => h x (List.mem_cons_of_mem _ hx)))
@@ -1001,7 +1001,7 @@ theorem processLabels_exists (beStrict : Bool) (labels outLabels : List (List Ch
 
 /-! ## Challenge Theorems 1–6, 8–9 -/
 
-theorem toASCII_isASCII (domain : String) (beStrict : Bool) (out : String)
+theorem toASCII_returns_ascii (domain : String) (beStrict : Bool) (out : String)
     (h : toASCII domain beStrict = some out) :
     Infra.isASCIIString out = true := by
   unfold toASCII at h
@@ -1022,7 +1022,7 @@ theorem toASCII_isASCII (domain : String) (beStrict : Bool) (out : String)
           obtain ⟨lbl, _, rfl⟩ := hal
           exact encodeLabel_all_ascii lbl c hcal
 
-theorem strict_nonempty (domain : String) (out : String)
+theorem strict_toASCII_returns_nonempty (domain : String) (out : String)
     (h : toASCII domain true = some out) :
     out ≠ "" := by
   unfold toASCII at h
@@ -1048,7 +1048,7 @@ theorem strict_nonempty (domain : String) (out : String)
         rw [h0] at hlen
         omega
 
-theorem strict_std3_chars (domain : String) (out : String)
+theorem strict_toASCII_returns_std3_host_chars (domain : String) (out : String)
     (h : toASCII domain true = some out) :
     ∀ c ∈ out.toList, isSTD3HostChar c = true := by
   unfold toASCII at h
@@ -1110,7 +1110,7 @@ theorem strict_std3_chars (domain : String) (out : String)
                     exact (encodeLabel_all_std3 lbl (hlbl_std3 lbl hlbl) c hcal).1
                 · simp at hp
 
-theorem strict_no_nonComposing_input (domain : String) (out : String)
+theorem strict_toASCII_rejects_non_composing_disallowed_ascii (domain : String) (out : String)
     (h : toASCII domain true = some out) :
     ∀ c ∈ domain.toList, isNonComposingNonSTD3ASCII c = false := by
   intro c hmem
@@ -1254,7 +1254,7 @@ theorem processLabels_ascii_encode (labels outLabels : List (List Char))
               · exact processLabel_ascii_encode lbl l' (hasc lbl List.mem_cons_self) hp
               · exact ih ls' (fun l hl => hasc l (List.mem_cons_of_mem _ hl)) hps
 
-theorem strict_ascii_eq_lower (domain : String) (out : String)
+theorem strict_toASCII_lowercases_ascii (domain : String) (out : String)
     (hasc : Infra.isASCIIString domain = true) (h : toASCII domain true = some out) :
     out = Infra.asciiLowercase domain := by
   rw [isASCIIString_iff] at hasc
@@ -1343,7 +1343,7 @@ theorem processLabels_strict_to_relaxed (labels outLabels : List (List Char))
               subst h
               rw [processLabel_strict_to_relaxed lbl l' hp, ih ls' hps]
 
-theorem strict_implies_relaxed (domain : String) (out : String)
+theorem strict_toASCII_matches_relaxed (domain : String) (out : String)
     (h : toASCII domain true = some out) :
     toASCII domain false = some out := by
   unfold toASCII at h ⊢
@@ -1372,13 +1372,13 @@ theorem strict_implies_relaxed (domain : String) (out : String)
                   simp [hbidi]
                 · simp at hp
 
-theorem checkContextJAux_ascii (revPrev cs : List Char)
+theorem checkContextJLoop_ascii (revPrev cs : List Char)
     (hcs : ∀ c ∈ cs, c.toNat < 0x80) :
-    checkContextJAux revPrev cs = true := by
+    checkContextJLoop revPrev cs = true := by
   induction cs generalizing revPrev with
   | nil => rfl
   | cons c tl ih =>
-      unfold checkContextJAux
+      unfold checkContextJLoop
       have hlt := hcs c List.mem_cons_self
       have h1 : (c == '\u200C') = false := by
         simp only [beq_eq_false_iff_ne]
@@ -1389,7 +1389,7 @@ theorem checkContextJAux_ascii (revPrev cs : List Char)
       simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Bool.true_and]
       exact ih (c :: revPrev) (fun x hx => hcs x (List.mem_cons_of_mem _ hx))
 
-theorem strict_alphanumeric_labels (domain : String)
+theorem strict_toASCII_preserves_alphanumeric_labels (domain : String)
     (hnonempty : domain ≠ "")
     (hlen : domain.toList.length ≤ 253)
     (hlabels : ∀ lbl ∈ splitDot domain.toList,
@@ -1459,7 +1459,7 @@ theorem strict_alphanumeric_labels (domain : String)
     have hval : validateLabel lbl true true false = true := by
       unfold validateLabel
       simp only [nfc_ascii lbl hlbl_asc, beq_self_eq_true, hno_h34, hhead, hlast,
-        checkContextJ, checkContextJAux_ascii [] lbl hlbl_asc,
+        checkContextJ, checkContextJLoop_ascii [] lbl hlbl_asc,
         Bool.not_false, Bool.not_true, Bool.true_and, Bool.false_or, Bool.true_or, Bool.and_true]
       rw [hall_valid, Bool.and_true]
       cases lbl with
@@ -1529,7 +1529,7 @@ theorem strict_alphanumeric_labels (domain : String)
   simp only [hbidi, ↓reduceIte, henc, hvd, Bool.not_true, Bool.and_false, Bool.false_eq_true,
     joinDot_splitDot, String.ofList_toList]
 
-theorem leading_bom_ignored (domain : String) (beStrict : Bool) :
+theorem toASCII_ignores_leading_bom (domain : String) (beStrict : Bool) :
     toASCII ("\uFEFF" ++ domain) beStrict = toASCII domain beStrict := by
   unfold toASCII processing
   have hlist : ("\uFEFF" ++ domain).toList = '\uFEFF' :: domain.toList := by

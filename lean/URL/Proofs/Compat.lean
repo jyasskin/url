@@ -220,18 +220,18 @@ private theorem length_takeWhile_le {α : Type} (p : α → Bool) :
         simp only [↓reduceIte, List.length_cons]
         omega
 
-private theorem collectWhileAux_eq_takeWhile {α : Type} (p : α → Bool) (xs : List α)
+private theorem collectWhileLoop_eq_takeWhile {α : Type} (p : α → Bool) (xs : List α)
     (pos : Nat) (acc : List α) (hpos : pos ≤ xs.length) :
-    Bikeshed2Lean.collectWhileAux p xs pos acc =
+    Bikeshed2Lean.collectWhileLoop p xs pos acc =
       (acc ++ (xs.drop pos).takeWhile p, pos + ((xs.drop pos).takeWhile p).length) := by
-  unfold Bikeshed2Lean.collectWhileAux
+  unfold Bikeshed2Lean.collectWhileLoop
   split
   · rename_i hlt
     have hdrop : xs.drop pos = xs[pos] :: xs.drop (pos + 1) := List.drop_eq_getElem_cons hlt
     rw [hdrop, List.takeWhile_cons]
     split
     · rename_i hp
-      have ih := collectWhileAux_eq_takeWhile p xs (pos + 1) (acc ++ [xs[pos]]) (by omega)
+      have ih := collectWhileLoop_eq_takeWhile p xs (pos + 1) (acc ++ [xs[pos]]) (by omega)
       rw [ih]
       refine Prod.ext ?_ ?_
       · simp only [List.append_assoc, List.singleton_append]
@@ -291,7 +291,7 @@ private theorem strictlySplit_whileLoop_eq (input : String) (delimiter : Char)
          (pos + 1) + ((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length) := by
       unfold Infra.collectCodePoints Bikeshed2Lean.collectWhile
       simp only [Bikeshed2Lean.StringLike.toChars_string, Bikeshed2Lean.StringLike.ofChars_string]
-      rw [collectWhileAux_eq_takeWhile _ _ _ _ (by omega)]
+      rw [collectWhileLoop_eq_takeWhile _ _ _ _ (by omega)]
       simp
     simp only [hcw, Infra.listAppend]
     have hpre_le : ((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length ≤
@@ -340,7 +340,7 @@ theorem strictlySplit_eq_splitOnChar (input : String) (sep : Char) :
       (String.ofList (input.toList.takeWhile (fun c => c != sep)),
        (input.toList.takeWhile (fun c => c != sep)).length) := by
     unfold Infra.collectCodePoints Bikeshed2Lean.collectWhile
-    rw [collectWhileAux_eq_takeWhile _ _ _ _ (Nat.zero_le _)]
+    rw [collectWhileLoop_eq_takeWhile _ _ _ _ (Nat.zero_le _)]
     simp
   simp only [hcw, Infra.listAppend, List.nil_append]
   have hpre_le : (input.toList.takeWhile (fun c => c != sep)).length ≤ input.toList.length :=
@@ -365,13 +365,13 @@ theorem splitOnChar_dot_eq_splitDot (cs : List Char) :
       rw [ih]
       rfl
 
-private theorem isForbiddenDomainCP_false_of_std3 (c : Char)
+private theorem isForbiddenDomainCodePoint_false_of_std3 (c : Char)
     (h : UTS46.isSTD3HostChar c = true) :
-    isForbiddenDomainCP c = false := by
+    isForbiddenDomainCodePoint c = false := by
   unfold UTS46.isSTD3HostChar Infra.isASCIIDigit Infra.isASCIILowerAlpha at h
   simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_true, Bool.and_eq_true,
     beq_iff_eq, decide_eq_true_eq] at h
-  unfold isForbiddenDomainCP isForbiddenHostCP Infra.isC0Control
+  unfold isForbiddenDomainCodePoint isForbiddenHostCodePoint Infra.isC0Control
   simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.or_eq_false_iff, Bool.and_eq_false_iff,
     beq_eq_false_iff_ne, decide_eq_false_iff_not]
   rcases h with ((rfl | rfl) | ⟨h1, h2⟩) | ⟨h1, h2⟩
@@ -387,6 +387,13 @@ private theorem isForbiddenDomainCP_false_of_std3 (c : Char)
       | omega
       | (right; omega)
       | (intro heq; subst heq; simp at h1 h2)
+
+/-- Host-delimiting characters rejected by strict UTS #46 `ToASCII` (`VerifyDnsLength`,
+    `UseSTD3ASCIIRules`, `CheckHyphens`, etc.) that terminate or corrupt a URL host token. -/
+def isURLHostDelimiter (char : Char) : Bool :=
+  char == '/' || char == '\\' || char == '?' || char == '#' || char == ':' || char == '@' ||
+  char == '[' || char == ']' || char == '%' || char == ' ' || char == '\t' || char == '\n' ||
+  char == '\r' || Infra.isC0Control char || char == '\x7F'
 
 private theorem isNonComposing_of_urlHostDelimiter (c : Char)
     (h : isURLHostDelimiter c = true) :
@@ -528,7 +535,7 @@ private theorem isValidIPv4PartList_len_le_3 (cs : List Char)
 
 theorem domainParserToASCII_strict_valid (s : String) (r : Domain)
     (h : domainParserToASCII s true = some r) :
-    ∀ c ∈ r.val.val.toList, isForbiddenDomainCP c = false := by
+    ∀ c ∈ r.val.val.toList, isForbiddenDomainCodePoint c = false := by
   unfold domainParserToASCII at h
   split at h
   · cases h
@@ -536,7 +543,7 @@ theorem domainParserToASCII_strict_valid (s : String) (r : Domain)
     simp only [Option.some.injEq] at h
     subst h
     intro c hc
-    exact isForbiddenDomainCP_false_of_std3 c (UTS46.strict_std3_chars s out hout c hc)
+    exact isForbiddenDomainCodePoint_false_of_std3 c (UTS46.strict_toASCII_returns_std3_host_chars s out hout c hc)
 
 theorem domainParserToASCII_strict_ascii_eq_lower (s : String) (r : Domain)
     (hasc : Infra.isASCIIString s = true) (h : domainParserToASCII s true = some r) :
@@ -547,7 +554,7 @@ theorem domainParserToASCII_strict_ascii_eq_lower (s : String) (r : Domain)
   · rename_i out hout
     simp only [Option.some.injEq] at h
     subst h
-    exact UTS46.strict_ascii_eq_lower s out hasc hout
+    exact UTS46.strict_toASCII_lowercases_ascii s out hasc hout
 
 theorem domainParserToASCII_strict_implies_relaxed (s : String) (r : Domain)
     (h : domainParserToASCII s true = some r) :
@@ -558,7 +565,7 @@ theorem domainParserToASCII_strict_implies_relaxed (s : String) (r : Domain)
   · rename_i out hout
     simp only [Option.some.injEq] at h
     subst h
-    have hrel := UTS46.strict_implies_relaxed s out hout
+    have hrel := UTS46.strict_toASCII_matches_relaxed s out hout
     split
     · rename_i hnone; rw [hrel] at hnone; cases hnone
     · rename_i out' hout'
@@ -606,8 +613,8 @@ theorem domainParserToASCII_strict_ipv4 (s : String)
                 omega
   have hne : s ≠ "" := by
     intro hemp; subst hemp; simp at hlen_bounds
-  have hto := UTS46.strict_alphanumeric_labels s hne hlen_bounds.2 hlabels
-  refine ⟨⟨⟨s, UTS46.toASCII_isASCII s true s hto⟩, UTS46.strict_nonempty s s hto⟩, ?_, rfl⟩
+  have hto := UTS46.strict_toASCII_preserves_alphanumeric_labels s hne hlen_bounds.2 hlabels
+  refine ⟨⟨⟨s, UTS46.toASCII_returns_ascii s true s hto⟩, UTS46.strict_toASCII_returns_nonempty s s hto⟩, ?_, rfl⟩
   unfold domainParserToASCII
   split
   · rename_i hnone; rw [hto] at hnone; cases hnone
@@ -628,13 +635,13 @@ theorem domainParserToASCII_strict_no_delimiters (s : String) (r : Domain)
     cases hd : isURLHostDelimiter c
     · rfl
     · have hnc := isNonComposing_of_urlHostDelimiter c hd
-      have hfalse := UTS46.strict_no_nonComposing_input s out hout c hc
+      have hfalse := UTS46.strict_toASCII_rejects_non_composing_disallowed_ascii s out hout c hc
       rw [hnc] at hfalse
       cases hfalse
 
 theorem domainParserToASCII_leading_bom_ignored (s : String) (b : Bool) :
     domainParserToASCII ("\uFEFF" ++ s) b = domainParserToASCII s b := by
-  have hbom := UTS46.leading_bom_ignored s b
+  have hbom := UTS46.toASCII_ignores_leading_bom s b
   cases b
   · unfold domainParserToASCII
     split

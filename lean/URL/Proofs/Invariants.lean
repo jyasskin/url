@@ -6,7 +6,7 @@ public import URL.Proofs.HostEquiv
 /-!
 # URL Representation Invariants and Parser Preservation
 
-Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_invariants`
+Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_base_url_invariant`
 for ALL non-failure parses (with or without validation errors) against the Bikeshed-compiled
 `Host.Invariant` and `URLRecord.Invariant` (`URL.Generated`) together with `BaseURLInvariant`
 and `HostFnValid` (`URL.Spec`).
@@ -365,7 +365,7 @@ private theorem ipv6Parser_length (inp : String) {ps : List UInt16} {errs : List
                 exact ipv6CompressSwapLoop_length addr1 cIdx 7 (pi1 - cIdx) hlen1
 
 private theorem upperHexDigitChar_no_forbidden_cases : ∀ n < 16,
-    isForbiddenHostCP (upperHexDigitChar n) = false := by
+    isForbiddenHostCodePoint (upperHexDigitChar n) = false := by
   intro n hn
   match n with
   | 0 => decide | 1 => decide | 2 => decide | 3 => decide
@@ -375,7 +375,7 @@ private theorem upperHexDigitChar_no_forbidden_cases : ∀ n < 16,
   | k + 16 => omega
 
 private theorem percentEncodeByteList_not_forbiddenHostCP (b : UInt8) :
-    ∀ c ∈ percentEncodeByteList b, isForbiddenHostCP c = false := by
+    ∀ c ∈ percentEncodeByteList b, isForbiddenHostCodePoint c = false := by
   intro c hc
   simp only [percentEncodeByteList, List.mem_cons, List.not_mem_nil, or_false] at hc
   have h16a : b.toNat / 16 < 16 := by have := b.toNat_lt; omega
@@ -386,9 +386,9 @@ private theorem percentEncodeByteList_not_forbiddenHostCP (b : UInt8) :
   · exact upperHexDigitChar_no_forbidden_cases _ h16b
 
 private theorem utf8PercentEncodeCharList_not_forbiddenHostCP {c x : Char}
-    (hc : isForbiddenHostCP c = false)
+    (hc : isForbiddenHostCodePoint c = false)
     (hx : x ∈ utf8PercentEncodeCharList inC0EncodeSet c) :
-    isForbiddenHostCP x = false := by
+    isForbiddenHostCodePoint x = false := by
   simp only [utf8PercentEncodeCharList, utf8PercentEncodeBytes, List.mem_flatMap] at hx
   rcases hx with ⟨b, hb, hxb⟩
   unfold utf8PercentEncodeByte at hxb
@@ -426,8 +426,8 @@ private theorem utf8PercentEncodeCharList_not_forbiddenHostCP {c x : Char}
     exact hc
 
 private theorem utf8PercentEncodeList_not_forbiddenHostCP (cs : List Char)
-    (hno : ∀ c ∈ cs, isForbiddenHostCP c = false) :
-    ∀ x ∈ utf8PercentEncodeList inC0EncodeSet cs, isForbiddenHostCP x = false := by
+    (hno : ∀ c ∈ cs, isForbiddenHostCodePoint c = false) :
+    ∀ x ∈ utf8PercentEncodeList inC0EncodeSet cs, isForbiddenHostCodePoint x = false := by
   intro x hx
   induction cs with
   | nil => simp [utf8PercentEncodeList, utf8PercentEncodeBytes, utf8EncodeList] at hx
@@ -438,7 +438,7 @@ private theorem utf8PercentEncodeList_not_forbiddenHostCP (cs : List Char)
       · exact ih (fun y hy => hno y (by simp [hy])) hx2
 
 private theorem utf8EncodeCharList_ne_nil (c : Char) : utf8EncodeCharList c ≠ [] :=
-  (utf8EncodeCharList_nonempty_and_range c).1
+  (utf8EncodeCharList_returns_valid_utf8_byte_ranges c).1
 
 private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List ValidationError}
     (ho : opaqueHostParser inp = ⟨some h, errs⟩) :
@@ -448,13 +448,13 @@ private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List Va
   split at ho
   · simp at ho
   · next hforb =>
-    have hno : ∀ c ∈ inp.toList, isForbiddenHostCP c = false := by
+    have hno : ∀ c ∈ inp.toList, isForbiddenHostCodePoint c = false := by
       intro c hc
-      cases hf : isForbiddenHostCP c
+      cases hf : isForbiddenHostCodePoint c
       · rfl
       · exact False.elim (hforb (List.any_eq_true.mpr ⟨c, hc, hf⟩))
     have hnoforb : ∀ x ∈ (utf8PercentEncodeString inp inC0EncodeSet).toList,
-        isForbiddenHostCP x = false := by
+        isForbiddenHostCodePoint x = false := by
       simp only [utf8PercentEncodeString, String.toList_ofList]
       exact utf8PercentEncodeList_not_forbiddenHostCP inp.toList hno
     dsimp only at ho
@@ -495,7 +495,7 @@ private def domainParserFalseCleanInv (domain : String) : ParseOutcome Domain :=
   | none => ⟨none, errs⟩
   | some result =>
       if h : result.val == "" then ⟨none, errs⟩
-      else if result.toList.any isForbiddenDomainCP then ⟨none, errs⟩
+      else if result.toList.any isForbiddenDomainCodePoint then ⟨none, errs⟩
       else ⟨some ⟨result, by simpa using h⟩, errs⟩
 
 private theorem domainParser_false_eq_clean_inv (domain : String) :
@@ -513,9 +513,9 @@ private theorem domainParser_false_eq_clean_inv (domain : String) :
        · have hempf : ((Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).val == "") = false :=
            Bool.eq_false_iff.mpr hemp
          simp only [hempf, Bool.false_eq_true, ↓reduceDIte]
-         by_cases hforb : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCP = true
+         by_cases hforb : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCodePoint = true
          · simp only [hforb, ↓reduceIte]
-         · have hforbf : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCP = false :=
+         · have hforbf : (Infra.asciiLowercase (⟨domain, hasc⟩ : Infra.ASCIIString)).toList.any isForbiddenDomainCodePoint = false :=
              Bool.eq_false_iff.mpr hforb
            simp only [hforbf, Bool.false_eq_true, ↓reduceIte]
      · have hascf : Infra.isASCIIString domain = false := Bool.eq_false_iff.mpr hasc
@@ -528,34 +528,34 @@ private theorem domainParser_false_eq_clean_inv (domain : String) :
            · simp only [hemp, ↓reduceDIte]
            · have hempf : (res.val == "") = false := Bool.eq_false_iff.mpr hemp
              simp only [hempf, Bool.false_eq_true, ↓reduceDIte]
-             by_cases hforb : res.toList.any isForbiddenDomainCP = true
+             by_cases hforb : res.toList.any isForbiddenDomainCodePoint = true
              · simp only [hforb, ↓reduceIte]
-             · have hforbf : res.toList.any isForbiddenDomainCP = false := Bool.eq_false_iff.mpr hforb
+             · have hforbf : res.toList.any isForbiddenDomainCodePoint = false := Bool.eq_false_iff.mpr hforb
                simp only [hforbf, Bool.false_eq_true, ↓reduceIte])
 
 private theorem domainParser_valid (domain : String) {res : Domain} {errs : List ValidationError}
     (hd : domainParser domain false = ⟨some res, errs⟩) :
-    res.val.val ≠ "" ∧ ∀ c ∈ res.val.val.toList, isForbiddenDomainCP c = false := by
+    res.val.val ≠ "" ∧ ∀ c ∈ res.val.val.toList, isForbiddenDomainCodePoint c = false := by
   rw [domainParser_false_eq_clean_inv] at hd
   unfold domainParserFalseCleanInv at hd
   dsimp only at hd
   have hcheck : ∀ (r : Infra.ASCIIString) (e : List ValidationError),
       (if h : r.val == "" then ⟨none, e⟩
-       else if r.toList.any isForbiddenDomainCP then ⟨none, e⟩
+       else if r.toList.any isForbiddenDomainCodePoint then ⟨none, e⟩
        else ⟨some ⟨r, by simpa using h⟩, e⟩) = (⟨some res, errs⟩ : ParseOutcome Domain) →
-      res.val.val ≠ "" ∧ ∀ c ∈ res.val.val.toList, isForbiddenDomainCP c = false := by
+      res.val.val ≠ "" ∧ ∀ c ∈ res.val.val.toList, isForbiddenDomainCodePoint c = false := by
     intro r e h0
     by_cases he : (r.val == "") = true
     · simp [he] at h0
     · have hef : (r.val == "") = false := Bool.eq_false_iff.mpr he
       simp only [hef, Bool.false_eq_true, ↓reduceDIte] at h0
-      by_cases hf : r.toList.any isForbiddenDomainCP = true
+      by_cases hf : r.toList.any isForbiddenDomainCodePoint = true
       · simp only [hf, ↓reduceIte] at h0; cases h0
-      · have hff : r.toList.any isForbiddenDomainCP = false := Bool.eq_false_iff.mpr hf
+      · have hff : r.toList.any isForbiddenDomainCodePoint = false := Bool.eq_false_iff.mpr hf
         simp only [hff, Bool.false_eq_true, ↓reduceIte, Bikeshed2Lean.ParseOutcome.mk.injEq, Option.some.injEq] at h0
         rcases h0 with ⟨rfl, _⟩
         refine ⟨fun hemp => he (beq_iff_eq.mpr hemp), fun c hc => ?_⟩
-        cases hfc : isForbiddenDomainCP c
+        cases hfc : isForbiddenDomainCodePoint c
         · rfl
         · exact False.elim (hf (List.any_eq_true.mpr ⟨c, hc, hfc⟩))
   by_cases hasc : isASCIIString domain = true
@@ -1789,7 +1789,7 @@ theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLRecord.Invar
   simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
   exact hlist
 
-theorem basicURLParserFull_preserves_invariants
+theorem basicURLParserFull_preserves_base_url_invariant
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
