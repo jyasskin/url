@@ -258,34 +258,29 @@ def Host.Invariant : Host → Prop
 def domainParser (domain : String) (beStrict : Bool) : Bikeshed2Lean.ParseOutcome ValidationError Domain :=
   Bikeshed2Lean.runParseM (do
     let strictResult := (URL.domainParserToASCII domain true)
-    if (strictResult.isNone) then do
+    if (strictResult.isNone) then
       Bikeshed2Lean.MonadParse.recordError .domainToASCII
-      pure ()
-    else do
-      pure ()
-    if (Bikeshed2Lean.isIdentical (beStrict) (true)) then do
+    if (Bikeshed2Lean.isIdentical (beStrict) (true)) then
       match strictResult with
-      | none => do
+      | none =>
         Bikeshed2Lean.MonadParse.fail
-      | some strictResult => do
-        pure (strictResult)
-    else do
-      let result ← if branchCondition : (Infra.isASCIIString domain) then do
-        let result := (Infra.asciiLowercase (⟨domain, branchCondition⟩ : Infra.ASCIIString))
+      | some strictResult =>
+        return (strictResult)
+    let result ← if branchCondition : (Infra.isASCIIString domain) then
+      let result := (Infra.asciiLowercase (⟨domain, branchCondition⟩ : Infra.ASCIIString))
+      pure result
+    else
+      match (URL.domainParserToASCII domain false) with
+      | none =>
+        Bikeshed2Lean.MonadParse.fail
+      | some result =>
         pure result
-      else do
-        match (URL.domainParserToASCII domain false) with
-        | none => do
-          Bikeshed2Lean.MonadParse.fail
-        | some result => do
-          pure result
-      if branchCondition : ((Bikeshed2Lean.isIdentical (result.val) (""))) then do
+    if branchCondition : ((Bikeshed2Lean.isIdentical (result.val) (""))) then
+      Bikeshed2Lean.MonadParse.fail
+    else
+      if (result.toList.any isForbiddenDomainCodePoint) then
         Bikeshed2Lean.MonadParse.fail
-      else do
-        if (result.toList.any isForbiddenDomainCodePoint) then do
-          Bikeshed2Lean.MonadParse.fail
-        else do
-          pure ((URL.Domain.mk result (by simpa using branchCondition)))
+      return ((URL.Domain.mk result (by simpa using branchCondition)))
   ) domain.toList
 
 /-- Compiled from `url.bs`:L1401 (`#ipv4-number-parser`). -/
@@ -337,107 +332,81 @@ def isValidDomain (input : Infra.JSString) : Bool := Id.run do
 /-- Compiled from `url.bs`:L1326 (`#concept-ipv4-parser`). -/
 def ipv4Parser (input : Infra.ASCIIString) : Bikeshed2Lean.ParseOutcome ValidationError UInt32 :=
   Bikeshed2Lean.runParseM (do
-    let parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
-    let parts ← if (Bikeshed2Lean.isIdentical ((parts.getLast!).val) ("")) then do
+    let mut parts := (Infra.strictlySplit input (CharLike.ofChar '.'))
+    if (Bikeshed2Lean.isIdentical ((parts.getLast!).val) ("")) then
       Bikeshed2Lean.MonadParse.recordError .ipv4EmptyPart
-      if ((Infra.listSize parts) > 1) then do
-        let parts := (Infra.listRemove parts (fun idx _ => idx == parts.length - 1)).2
-        pure parts
-      else do
-        pure parts
-    else do
-      pure parts
-    if ((Infra.listSize parts) < 4) then do
+      if ((Infra.listSize parts) > 1) then
+        parts := (Infra.listRemove parts (fun idx _ => idx == parts.length - 1)).2
+    if ((Infra.listSize parts) < 4) then
       Bikeshed2Lean.MonadParse.recordError .ipv4TooFewParts
-      pure ()
-    else do
-      pure ()
-    if ((Infra.listSize parts) > 4) then do
+    if ((Infra.listSize parts) > 4) then
       Bikeshed2Lean.MonadParse.recordError .ipv4TooManyParts
       Bikeshed2Lean.MonadParse.fail
-    else do
-      let numbers : List Nat := []
-      let loopResult ← Bikeshed2Lean.forEachLoopM (parts) (fun part numbers => do
-        match (parseIPv4Number part) with
-        | none => do
-          Bikeshed2Lean.MonadParse.recordError .ipv4NonNumericPart
-          Bikeshed2Lean.MonadParse.fail
-        | some result => do
-          if (Bikeshed2Lean.isIdentical ((result.2)) (true)) then do
-            Bikeshed2Lean.MonadParse.recordError .ipv4NonDecimalPart
-            pure ()
-          else do
-            pure ()
-          let numbers := (Infra.listAppend numbers ((result.1)))
-          pure (Bikeshed2Lean.LoopStep.continue_ numbers)
-      ) numbers
-      match loopResult with
-      | .earlyReturn value => pure value
-      | .completed numbers => do
-        if (numbers.any (fun item => (item > 255))) then do
-          Bikeshed2Lean.MonadParse.recordError .ipv4OutOfRangePart
-          pure ()
-        else do
-          pure ()
-        if ((numbers.dropLast).any (fun item => (item > 255))) then do
-          Bikeshed2Lean.MonadParse.fail
-        else do
-          if ((numbers.getLast!) ≥ (256 ^ (5 - (Infra.listSize numbers)))) then do
-            Bikeshed2Lean.MonadParse.fail
-          else do
-            let ipv4 := (numbers.getLast!)
-            let numbers := (Infra.listRemove numbers (fun idx _ => idx == numbers.length - 1)).2
-            let counter := 0
-            let loopResult ← Bikeshed2Lean.forEachLoopM (numbers) (fun n (counter, ipv4) => do
-              let ipv4 := ipv4 + (n * (256 ^ (3 - counter)))
-              let counter := counter + 1
-              pure (Bikeshed2Lean.LoopStep.continue_ (counter, ipv4))
-            ) (counter, ipv4)
-            match loopResult with
-            | .earlyReturn value => pure value
-            | .completed (_, ipv4) => do
-              pure ((UInt32.ofNat ipv4))
+    let mut numbers : List Nat := []
+    for part in parts do
+      match (parseIPv4Number part) with
+      | none =>
+        Bikeshed2Lean.MonadParse.recordError .ipv4NonNumericPart
+        Bikeshed2Lean.MonadParse.fail
+      | some result =>
+        if (Bikeshed2Lean.isIdentical ((result.2)) (true)) then
+          Bikeshed2Lean.MonadParse.recordError .ipv4NonDecimalPart
+        numbers := (Infra.listAppend numbers ((result.1)))
+    if (numbers.any (fun item => (item > 255))) then
+      Bikeshed2Lean.MonadParse.recordError .ipv4OutOfRangePart
+    if ((numbers.dropLast).any (fun item => (item > 255))) then
+      Bikeshed2Lean.MonadParse.fail
+    if ((numbers.getLast!) ≥ (256 ^ (5 - (Infra.listSize numbers)))) then
+      Bikeshed2Lean.MonadParse.fail
+    let mut ipv4 := (numbers.getLast!)
+    numbers := (Infra.listRemove numbers (fun idx _ => idx == numbers.length - 1)).2
+    let mut counter := 0
+    for n in numbers do
+      ipv4 := ipv4 + (n * (256 ^ (3 - counter)))
+      counter := counter + 1
+    return ((UInt32.ofNat ipv4))
   ) input.toList
 
 /-- Compiled from `url.bs`:L1456 (`#concept-ipv6-parser`). -/
 def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (List UInt16) :=
   Bikeshed2Lean.runParseM (do
-    let address := (List.replicate 8 (0 : UInt16))
+    let mut address := (List.replicate 8 (0 : UInt16))
     let pieceIndex := 0
-    let compress : Option Nat := none
+    let mut compress : Option Nat := none
     let inputChars : List Char := input.toList
-    let pointer : Int := 0
-    let ⟨(compress, pieceIndex, pointer), boundProof⟩ : { nextState : (Option Nat) × Nat × Int // nextState.2.1 ≤ 8 } ← if (Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':')))) then do
-      if branchCondition : (!((if pointer < 0 then inputChars else inputChars.drop (pointer.toNat + 1)).head? == some ':')) then do
+    let mut pointer : Int := 0
+    let ⟨pieceIndex, boundProof⟩ : { nextState : Nat // nextState ≤ 8 } ← if (Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':')))) then
+      if branchCondition : (!((if pointer < 0 then inputChars else inputChars.drop (pointer.toNat + 1)).head? == some ':')) then
         Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCompression
         Bikeshed2Lean.MonadParse.fail
-      else do
-        let pointer : Int := pointer + (2 : Int)
+      else
+        pointer := pointer + (2 : Int)
         let pieceIndex := pieceIndex + 1
-        let compress := (some (pieceIndex))
-        pure ⟨(compress, pieceIndex, pointer), by (try simp_all +zetaDelta); try omega⟩
-    else do
-      pure ⟨(compress, pieceIndex, pointer), by (try simp_all +zetaDelta); try omega⟩
+        compress := (some (pieceIndex))
+        pure ⟨pieceIndex, by (try simp_all +zetaDelta); try omega⟩
+    else
+      pure ⟨pieceIndex, by (try simp_all +zetaDelta); try omega⟩
     let rec loop (address : List UInt16) (compress : Option Nat) (pieceIndex : Nat) (pointer : Int) (boundProof : pieceIndex ≤ 8) : Bikeshed2Lean.ParseM ValidationError ((List UInt16) × (Option Nat) × Nat × Int) := do
-      if loopCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then do
-        if branchCondition : ((Bikeshed2Lean.isIdentical (pieceIndex) (8))) then do
+      if _loopCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then
+        let mut pointer := pointer
+        if branchCondition : ((Bikeshed2Lean.isIdentical (pieceIndex) (8))) then
           Bikeshed2Lean.MonadParse.recordError .ipv6TooManyPieces
           Bikeshed2Lean.MonadParse.fail
-        else do
-          if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':'))))) then do
-            if branchCondition : ((compress.isSome)) then do
+        else
+          if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':'))))) then
+            if branchCondition : ((compress.isSome)) then
               Bikeshed2Lean.MonadParse.recordError .ipv6MultipleCompression
               Bikeshed2Lean.MonadParse.fail
-            else do
-              let pointer : Int := pointer + (1 : Int)
+            else
+              pointer := pointer + (1 : Int)
               let pieceIndex := pieceIndex + 1
               let compress := (some (pieceIndex))
               loop address compress pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
-          else do
+          else
             let value := 0
             let length := 0
             let rec innerLoop (length : Nat) (pointer : Int) (value : Nat) : Bikeshed2Lean.ParseM ValidationError (Nat × Int × Nat) := do
-              if loopCondition : ((length < 4) && (match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIHexDigit char | none => false)) then do
+              if _loopCondition : ((length < 4) && (match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIHexDigit char | none => false)) then
                 let value := ((value * (0x10 : Nat)) + (Bikeshed2Lean.hexDigitVal ((if pointer < 0 then none else inputChars[pointer.toNat]?).getD '\x00')))
                 let pointer : Int := pointer + (1 : Int)
                 let length := length + 1
@@ -446,52 +415,53 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                 pure (length, pointer, value)
             termination_by 4 - length
             decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
-            let (length, pointer, value) ← innerLoop length pointer value
-            if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some ('.'))))) then do
-              if branchCondition : ((Bikeshed2Lean.isIdentical (length) (0))) then do
+            let (length, afterPointer, value) ← innerLoop length pointer value
+            pointer := afterPointer
+            if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some ('.'))))) then
+              if branchCondition : ((Bikeshed2Lean.isIdentical (length) (0))) then
                 Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
                 Bikeshed2Lean.MonadParse.fail
-              else do
-                let pointer : Int := pointer - (length : Int)
-                if branchCondition : ((pieceIndex > 6)) then do
+              else
+                pointer := pointer - (length : Int)
+                if branchCondition : ((pieceIndex > 6)) then
                   Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6TooManyPieces
                   Bikeshed2Lean.MonadParse.fail
-                else do
+                else
                   let numbersSeen := 0
                   let rec innerLoop2 (address : List UInt16) (numbersSeen : Nat) (pieceIndex : Nat) (pointer : Int) (boundProof : numbersSeen ≤ 4) : Bikeshed2Lean.ParseM ValidationError ((List UInt16) × Nat × Nat × Int) := do
-                    if loopCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then do
+                    if _loopCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then
+                      let mut pieceIndex := pieceIndex
+                      let mut pointer := pointer
                       let ipv4Piece : Option Nat := none
-                      let ⟨pointer, boundProof⟩ : { nextState : Int // numbersSeen < 4 } ← if branchCondition : ((numbersSeen > 0)) then do
-                        if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some ('.')))) && (numbersSeen < 4)) then do
-                          let pointer : Int := pointer + (1 : Int)
-                          pure ⟨pointer, by (try simp_all +zetaDelta); try omega⟩
-                        else do
+                      let ⟨(), boundProof⟩ : { _nextState : Unit // numbersSeen < 4 } ← if branchCondition : ((numbersSeen > 0)) then
+                        if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some ('.')))) && (numbersSeen < 4)) then
+                          pointer := pointer + (1 : Int)
+                          pure ⟨(), by (try simp_all +zetaDelta); try omega⟩
+                        else
                           Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
                           Bikeshed2Lean.MonadParse.fail
-                      else do
-                        pure ⟨pointer, by (try simp_all +zetaDelta); try omega⟩
-                      if branchCondition : (!(match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIDigit char | none => false)) then do
+                      else
+                        pure ⟨(), by (try simp_all +zetaDelta); try omega⟩
+                      if branchCondition : (!(match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIDigit char | none => false)) then
                         Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
                         Bikeshed2Lean.MonadParse.fail
-                      else do
+                      else
                         let rec nestedLoop (ipv4Piece : Option Nat) (pointer : Int) : Bikeshed2Lean.ParseM ValidationError ((Option Nat) × Int) := do
-                          if pointerProof : (0 ≤ pointer ∧ pointer < (List.length input.toList : Int)) then do
-                            if loopCondition : ((match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIDigit char | none => false)) then do
+                          if _pointerProof : (0 ≤ pointer ∧ pointer < (List.length input.toList : Int)) then
+                            if _loopCondition : ((match (if pointer < 0 then none else inputChars[pointer.toNat]?) with | some char => Infra.isASCIIDigit char | none => false)) then
+                              let mut ipv4Piece := ipv4Piece
                               let number := (Bikeshed2Lean.decDigitVal ((if pointer < 0 then none else inputChars[pointer.toNat]?).getD '\x00'))
-                              let ipv4Piece ← if branchCondition : ((ipv4Piece.isNone)) then do
-                                let ipv4Piece := (some (number))
-                                pure ipv4Piece
-                              else do
-                                if branchCondition : ((Bikeshed2Lean.isIdentical (ipv4Piece) ((some (0))))) then do
-                                  Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
-                                  Bikeshed2Lean.MonadParse.fail
-                                else do
-                                  let ipv4Piece := (some ((((ipv4Piece.getD 0) * 10) + number)))
-                                  pure ipv4Piece
-                              if branchCondition : (((ipv4Piece.getD 0) > 255)) then do
+                              if branchCondition : ((ipv4Piece.isNone)) then
+                                ipv4Piece := (some (number))
+                              else if branchCondition : ((Bikeshed2Lean.isIdentical (ipv4Piece) ((some (0))))) then
+                                Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6InvalidCodePoint
+                                Bikeshed2Lean.MonadParse.fail
+                              else
+                                ipv4Piece := (some ((((ipv4Piece.getD 0) * 10) + number)))
+                              if branchCondition : (((ipv4Piece.getD 0) > 255)) then
                                 Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6OutOfRangePart
                                 Bikeshed2Lean.MonadParse.fail
-                              else do
+                              else
                                 let pointer : Int := pointer + (1 : Int)
                                 nestedLoop ipv4Piece pointer
                             else
@@ -500,43 +470,35 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
                             pure (ipv4Piece, pointer)
                         termination_by ((List.length input.toList : Int) - pointer).toNat
                         decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
-                        let (ipv4Piece, pointer) ← nestedLoop ipv4Piece pointer
+                        let (ipv4Piece, afterPointer) ← nestedLoop ipv4Piece pointer
+                        pointer := afterPointer
                         let address := address.set (pieceIndex) ((UInt16.ofNat ((((address[pieceIndex]!).toNat) * 0x100) + (ipv4Piece.getD 0))))
                         let numbersSeen := numbersSeen + 1
-                        if branchCondition : ((Bikeshed2Lean.isIdentical (numbersSeen) (2)) || (Bikeshed2Lean.isIdentical (numbersSeen) (4))) then do
-                          let pieceIndex := pieceIndex + 1
-                          innerLoop2 address numbersSeen pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
-                        else do
-                          innerLoop2 address numbersSeen pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
+                        if branchCondition : ((Bikeshed2Lean.isIdentical (numbersSeen) (2)) || (Bikeshed2Lean.isIdentical (numbersSeen) (4))) then
+                          pieceIndex := pieceIndex + 1
+                        innerLoop2 address numbersSeen pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
                     else
                       pure (address, numbersSeen, pieceIndex, pointer)
                   termination_by 4 - numbersSeen
                   decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
-                  let (address, numbersSeen, pieceIndex, pointer) ← innerLoop2 address numbersSeen pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
-                  if branchCondition : (!(Bikeshed2Lean.isIdentical (numbersSeen) (4))) then do
+                  let (address, numbersSeen, pieceIndex, afterPointer) ← innerLoop2 address numbersSeen pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
+                  pointer := afterPointer
+                  if branchCondition : (!(Bikeshed2Lean.isIdentical (numbersSeen) (4))) then
                     Bikeshed2Lean.MonadParse.recordError .ipv4InIPv6TooFewParts
                     Bikeshed2Lean.MonadParse.fail
-                  else do
-                    pure (address, compress, pieceIndex, pointer)
-            else do
-              let pointer ← if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':'))))) then do
-                let pointer : Int := pointer + (1 : Int)
-                if branchCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isNone)) then do
+                  else
+                    return (address, compress, pieceIndex, pointer)
+            else
+              if branchCondition : ((Bikeshed2Lean.isIdentical ((if pointer < 0 then none else inputChars[pointer.toNat]?)) ((some (':'))))) then
+                pointer := pointer + (1 : Int)
+                if branchCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isNone)) then
                   Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCodePoint
                   Bikeshed2Lean.MonadParse.fail
-                else do
-                  pure pointer
-              else do
-                if branchCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then do
-                  Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCodePoint
-                  Bikeshed2Lean.MonadParse.fail
-                else do
-                  pure pointer
-              if branchCondition : ((length > 1) && (value < ((0x10 : Nat) ^ (length - 1)))) then do
+              else if branchCondition : (((if pointer < 0 then none else inputChars[pointer.toNat]?).isSome)) then
+                Bikeshed2Lean.MonadParse.recordError .ipv6InvalidCodePoint
+                Bikeshed2Lean.MonadParse.fail
+              if branchCondition : ((length > 1) && (value < ((0x10 : Nat) ^ (length - 1)))) then
                 Bikeshed2Lean.MonadParse.recordError .ipv6PieceLeadingZero
-                pure ()
-              else do
-                pure ()
               let address := address.set (pieceIndex) ((UInt16.ofNat value))
               let pieceIndex := pieceIndex + 1
               loop address compress pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
@@ -544,12 +506,14 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
         pure (address, compress, pieceIndex, pointer)
     termination_by 8 - pieceIndex
     decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
-    let (address, compress, pieceIndex, _) ← loop address compress pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
-    let (address, pieceIndex) ← if (compress.isSome) then do
+    let (afterAddress, afterCompress, pieceIndex, _) ← loop address compress pieceIndex pointer (by (try simp_all +zetaDelta); try omega)
+    address := afterAddress
+    compress := afterCompress
+    if (compress.isSome) then
       let swaps := (pieceIndex - (compress.getD 0))
       let pieceIndex := 7
       let rec loop2 (address : List UInt16) (pieceIndex : Nat) (swaps : Nat) : Bikeshed2Lean.ParseM ValidationError ((List UInt16) × Nat × Nat) := do
-        if loopCondition : ((!(Bikeshed2Lean.isIdentical (pieceIndex) (0))) && (swaps > 0)) then do
+        if _loopCondition : ((!(Bikeshed2Lean.isIdentical (pieceIndex) (0))) && (swaps > 0)) then
           let address := Bikeshed2Lean.swapAt address (pieceIndex) ((((compress.getD 0) + swaps) - 1))
           let pieceIndex := pieceIndex - 1
           let swaps := swaps - 1
@@ -558,15 +522,12 @@ def ipv6Parser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError (Li
           pure (address, pieceIndex, swaps)
       termination_by swaps
       decreasing_by all_goals ((try simp_all +zetaDelta); try omega)
-      let (address, pieceIndex, _) ← loop2 address pieceIndex swaps
-      pure (address, pieceIndex)
-    else do
-      if (compress.isNone) && (!(Bikeshed2Lean.isIdentical (pieceIndex) (8))) then do
-        Bikeshed2Lean.MonadParse.recordError .ipv6TooFewPieces
-        Bikeshed2Lean.MonadParse.fail
-      else do
-        pure (address, pieceIndex)
-    pure (address)
+      let (afterAddress, _, _) ← loop2 address pieceIndex swaps
+      address := afterAddress
+    else if (compress.isNone) && (!(Bikeshed2Lean.isIdentical (pieceIndex) (8))) then
+      Bikeshed2Lean.MonadParse.recordError .ipv6TooFewPieces
+      Bikeshed2Lean.MonadParse.fail
+    return (address)
   ) input.toList
 
 /-- Compiled from `url.bs`:L2194 (`#url-path`). -/
@@ -675,73 +636,55 @@ def isURLCodePoint (char : Char) : Bool :=
 /-- Compiled from `url.bs`:L1652 (`#concept-opaque-host-parser`). -/
 def opaqueHostParser (input : String) : Bikeshed2Lean.ParseOutcome ValidationError Host :=
   Bikeshed2Lean.runParseM (do
-    if (input.toList.any isForbiddenHostCodePoint) then do
+    if (input.toList.any isForbiddenHostCodePoint) then
       Bikeshed2Lean.MonadParse.recordError .hostInvalidCodePoint
       Bikeshed2Lean.MonadParse.fail
-    else do
-      if (input.toList.any (fun char => !(isURLCodePoint char) && char != '%')) then do
-        Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
-        pure ()
-      else do
-        pure ()
-      if Bikeshed2Lean.hasFollowingPairViolation '%' Infra.isASCIIHexDigit input.toList then do
-        Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
-        pure ()
-      else do
-        pure ()
-      let output := (utf8PercentEncodeSpec input PercentEncodeSet.c0Control)
-      if branchCondition : ((Bikeshed2Lean.isIdentical (output.val) (""))) then do
-        pure (URL.Host.empty)
-      else do
-        pure ((URL.OpaqueHost.mk output (by simpa using branchCondition)))
+    if (input.toList.any (fun char => !(isURLCodePoint char) && char != '%')) then
+      Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
+    if Bikeshed2Lean.hasFollowingPairViolation '%' Infra.isASCIIHexDigit input.toList then
+      Bikeshed2Lean.MonadParse.recordError .invalidURLUnit
+    let output := (utf8PercentEncodeSpec input PercentEncodeSet.c0Control)
+    if branchCondition : ((Bikeshed2Lean.isIdentical (output.val) (""))) then
+      return (URL.Host.empty)
+    else
+      return ((URL.OpaqueHost.mk output (by simpa using branchCondition)))
   ) input.toList
 
 /-- Compiled from `url.bs`:L1240 (`#concept-host-parser`). -/
 def hostParser (input : String) (isOpaque : Bool := false) : Bikeshed2Lean.ParseOutcome ValidationError Host :=
   Bikeshed2Lean.runParseM (do
-    if (input.startsWith "[") then do
-      if !(input.endsWith "]") then do
+    if (input.startsWith "[") then
+      if !(input.endsWith "]") then
         Bikeshed2Lean.MonadParse.recordError .ipv6Unclosed
         Bikeshed2Lean.MonadParse.fail
-      else do
-        let parseResult := (ipv6Parser (String.ofList ((input.toList.drop 1).dropLast)))
+      let parseResult := (ipv6Parser (String.ofList ((input.toList.drop 1).dropLast)))
+      Bikeshed2Lean.recordErrors parseResult.errors
+      match parseResult.value with
+      | none => Bikeshed2Lean.MonadParse.fail
+      | some value => return value
+    if (Bikeshed2Lean.isIdentical (isOpaque) (true)) then
+      let parseResult := (opaqueHostParser input)
+      Bikeshed2Lean.recordErrors parseResult.errors
+      match parseResult.value with
+      | none => Bikeshed2Lean.MonadParse.fail
+      | some value => return value
+    if hasPercentEncodedByte input then
+      Bikeshed2Lean.MonadParse.recordError .domainPercentEncoded
+    let domain := (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList (percentDecodeString input)))
+    let parseResult := (domainParser (String.ofList domain) false)
+    Bikeshed2Lean.recordErrors parseResult.errors
+    match parseResult.value with
+    | none => Bikeshed2Lean.MonadParse.fail
+    | some asciiDomain =>
+      if endsInNumber asciiDomain.val (by simpa [Bikeshed2Lean.isIdentical] using asciiDomain.nonEmpty) then
+        if !(Infra.isASCIIString input) then
+          Bikeshed2Lean.MonadParse.recordError .ipv4NonASCIIInput
+        let parseResult := (ipv4Parser asciiDomain.val)
         Bikeshed2Lean.recordErrors parseResult.errors
         match parseResult.value with
         | none => Bikeshed2Lean.MonadParse.fail
-        | some value => pure value
-    else do
-      if (Bikeshed2Lean.isIdentical (isOpaque) (true)) then do
-        let parseResult := (opaqueHostParser input)
-        Bikeshed2Lean.recordErrors parseResult.errors
-        match parseResult.value with
-        | none => Bikeshed2Lean.MonadParse.fail
-        | some value => pure value
-      else do
-        if hasPercentEncodedByte input then do
-          Bikeshed2Lean.MonadParse.recordError .domainPercentEncoded
-          pure ()
-        else do
-          pure ()
-        let domain := (Encoding.utf8DecodeWithoutBOM (Bikeshed2Lean.SeqLike.toList (percentDecodeString input)))
-        let parseResult := (domainParser (String.ofList domain) false)
-        Bikeshed2Lean.recordErrors parseResult.errors
-        match parseResult.value with
-        | none => do
-          Bikeshed2Lean.MonadParse.fail
-        | some asciiDomain => do
-          if endsInNumber asciiDomain.val (by simpa [Bikeshed2Lean.isIdentical] using asciiDomain.nonEmpty) then do
-            if !(Infra.isASCIIString input) then do
-              Bikeshed2Lean.MonadParse.recordError .ipv4NonASCIIInput
-              pure ()
-            else do
-              pure ()
-            let parseResult := (ipv4Parser asciiDomain.val)
-            Bikeshed2Lean.recordErrors parseResult.errors
-            match parseResult.value with
-            | none => Bikeshed2Lean.MonadParse.fail
-            | some value => pure value
-          else do
-            pure (asciiDomain)
+        | some value => return value
+      return (asciiDomain)
   ) input.toList
 
 /-- Compiled from `url.bs`:L2530 (`#url-units`). -/

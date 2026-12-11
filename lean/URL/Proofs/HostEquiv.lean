@@ -4177,9 +4177,13 @@ private theorem hostParser_eq_clean (input : String) (isOpaque : Bool) :
                  parseM_run_recordError, parseM_run_recordErrors]
                by_cases hasc : Infra.isASCIIString input = true
                · simp only [hasc, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-                 cases (ipv4Parser asciiDomain.val).value <;> simp [utf8DecodeWithoutBOM]
+                 cases (ipv4Parser asciiDomain.val).value
+                 · simp only [utf8DecodeWithoutBOM]; rfl
+                 · simp [utf8DecodeWithoutBOM]
                · simp only [hasc, Bool.not_false, ↓reduceIte]
-                 cases (ipv4Parser asciiDomain.val).value <;> simp [utf8DecodeWithoutBOM]
+                 cases (ipv4Parser asciiDomain.val).value
+                 · simp only [utf8DecodeWithoutBOM]; rfl
+                 · simp [utf8DecodeWithoutBOM]
              · simp only [hend, Bool.false_eq_true, ↓reduceIte, parseM_run_pure])
 
 theorem hostGrammar_sound (d : ValidHostDerivation) :

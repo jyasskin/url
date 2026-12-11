@@ -517,24 +517,24 @@ private theorem list_getLast?_map_ofList_eq_empty (ps : List (List Char)) (hne :
           simp only [List.map_cons, List.getLast?_cons_cons] at ih ⊢
           exact ih q (List.cons_ne_nil q qs)
 
-private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List (List Char))
+private theorem forIn_ipv4Parts (ps : List Infra.ASCIIString) (qs : List (List Char))
     (hmap : ps.map Infra.ASCIIString.val = qs.map String.ofList) (nums : List Nat)
-    (f : Infra.ASCIIString → List Nat → Bikeshed2Lean.ParseM ValidationError (Bikeshed2Lean.LoopStep (List Nat) UInt32))
+    (f : Infra.ASCIIString → List Nat → Bikeshed2Lean.ParseM ValidationError (ForInStep (List Nat)))
     (hf : ∀ part acc st,
       ((f part acc).run).run st =
         match parseIPv4Number part with
         | none => (Except.error (), { st with errors := st.errors ++ [.ipv4NonNumericPart] })
-        | some (n, true) => (Except.ok (.continue_ (acc ++ [n])), { st with errors := st.errors ++ [.ipv4NonDecimalPart] })
-        | some (n, false) => (Except.ok (.continue_ (acc ++ [n])), st))
+        | some (n, true) => (Except.ok (.yield (acc ++ [n])), { st with errors := st.errors ++ [.ipv4NonDecimalPart] })
+        | some (n, false) => (Except.ok (.yield (acc ++ [n])), st))
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (Ret := UInt32) ps f nums).run).run st =
+    ((forIn (m := Bikeshed2Lean.ParseM ValidationError) ps nums f).run).run st =
       match parseIPv4Parts qs nums st.errors with
       | (none, e) => (Except.error (), { st with errors := e })
-      | (some ns, e) => (Except.ok (Bikeshed2Lean.LoopOutcome.completed ns), { st with errors := e }) := by
+      | (some ns, e) => (Except.ok ns, { st with errors := e }) := by
   induction ps generalizing qs nums st with
   | nil =>
       cases qs with
-      | nil => simp [Bikeshed2Lean.forEachLoopM, parseIPv4Parts]
+      | nil => simp [parseIPv4Parts]
       | cons _ _ => simp at hmap
   | cons p rest ih =>
       cases qs with
@@ -542,7 +542,8 @@ private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List 
       | cons q qrest =>
           simp only [List.map_cons, List.cons.injEq] at hmap
           rcases hmap with ⟨hpq, hrest⟩
-          unfold Bikeshed2Lean.forEachLoopM parseIPv4Parts
+          rw [List.forIn_cons]
+          unfold parseIPv4Parts
           simp only [parseM_run_bind, hf]
           have hnum_eq : parseIPv4NumberStr (String.ofList q) = parseIPv4Number p := by
             rw [← hpq]
@@ -557,24 +558,21 @@ private theorem forEachLoopM_ipv4Parts (ps : List Infra.ASCIIString) (qs : List 
               · exact ih qrest hrest (nums ++ [n]) st
               · exact ih qrest hrest (nums ++ [n]) { st with errors := st.errors ++ [.ipv4NonDecimalPart] }
 
-private theorem forEachLoopM_ipv4Fold (xs : List Nat) (counter acc : Nat)
+private theorem forIn_ipv4Fold (xs : List Nat) (acc counter : Nat)
     (st : Bikeshed2Lean.ParseState ValidationError) :
-    ((Bikeshed2Lean.forEachLoopM (m := Bikeshed2Lean.ParseM ValidationError) (Ret := UInt32) xs
-      (fun n (counter_8, ipv4_9) => do
-        let ipv4_10 := ipv4_9 + n * 256 ^ (3 - counter_8)
-        let counter_11 := counter_8 + 1
-        pure (Bikeshed2Lean.LoopStep.continue_ (counter_11, ipv4_10)))
-      (counter, acc)).run).run st =
-      (Except.ok (Bikeshed2Lean.LoopOutcome.completed (counter + xs.length,
-        (xs.zipIdx counter).foldl (fun a (n, c) => a + n * pow256 (3 - c)) acc)), st) := by
+    ((forIn (m := Bikeshed2Lean.ParseM ValidationError) xs (acc, counter)
+      (fun n (s : Nat × Nat) =>
+        pure (ForInStep.yield (s.1 + n * 256 ^ (3 - s.2), s.2 + 1)))).run).run st =
+      (Except.ok ((xs.zipIdx counter).foldl (fun a (n, c) => a + n * pow256 (3 - c)) acc,
+        counter + xs.length), st) := by
   induction xs generalizing counter acc with
-  | nil => simp [Bikeshed2Lean.forEachLoopM]
+  | nil => simp
   | cons x rest ih =>
-      unfold Bikeshed2Lean.forEachLoopM
+      rw [List.forIn_cons]
       simp only [parseM_run_bind, parseM_run_pure, List.zipIdx_cons, List.foldl_cons, List.length_cons]
       rw [pow256_eq]
       simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
-        ih (counter + 1) (acc + x * 256 ^ (3 - counter))
+        ih (acc + x * 256 ^ (3 - counter)) (counter + 1)
 
 private theorem parseIPv4Parts_nonempty {ps : List (List Char)} {nums res : List Nat} {errs errs' : List ValidationError}
     (h : ps ≠ [] ∨ nums ≠ [])
@@ -603,11 +601,11 @@ local macro "solve_ipv4_tail" aps:ident ps:ident hmap:ident hps_ne:ident errs0:t
   by_cases hgt4 : ($ps).length > 4
   · simp [hgt4, parseM_run_bind, parseM_run_recordError, parseM_run_fail]
   · simp only [hgt4, ↓reduceIte, parseM_run_bind]
-    rw [forEachLoopM_ipv4Parts $aps $ps $hmap [] _ (by
+    rw [forIn_ipv4Parts $aps $ps $hmap [] _ (by
       intro part acc st
       cases parseIPv4Number part with
-      | none => simp [parseM_run_bind, parseM_run_recordError, parseM_run_fail]
-      | some res => rcases res with ⟨n, b⟩; cases b <;> simp [parseM_run_bind, parseM_run_recordError, id_map_eq, Except.map])]
+      | none => simp [parseM_run_bind, parseM_run_recordError, parseM_run_fail, id_map_eq, Except.map]
+      | some res => rcases res with ⟨n, b⟩; cases b <;> simp [parseM_run_bind, parseM_run_recordError, Infra.listAppend, id_map_eq, Except.map])]
     cases hpp : parseIPv4Parts $ps [] $errs0 with
     | mk nums? errs3 =>
         dsimp only
@@ -618,7 +616,7 @@ local macro "solve_ipv4_tail" aps:ident ps:ident hmap:ident hps_ne:ident errs0:t
             by_cases hany : numbers.any (fun _item => decide (_item > 255)) = true
             · simp only [hany, ↓reduceIte, parseM_run_bind, parseM_run_recordError]
               by_cases hdrop : numbers.dropLast.any (fun _item => decide (_item > 255)) = true
-              · simp [hdrop, parseM_run_fail]
+              · simp [hdrop, parseM_run_bind, parseM_run_fail, id_map_eq, Except.map]
               · simp only [hdrop, Bool.false_eq_true, ↓reduceIte]
                 have hnne : numbers ≠ [] := parseIPv4Parts_nonempty (Or.inl $hps_ne) hpp
                 cases hlastn : numbers.getLast? with
@@ -628,11 +626,11 @@ local macro "solve_ipv4_tail" aps:ident ps:ident hmap:ident hps_ne:ident errs0:t
                     have hlast! : numbers.getLast! = ln := by rw [list_getLast!_eq_getLast?_getD, hlastn]; rfl
                     simp only [hlast!, pow256_eq]
                     by_cases hbig : ln ≥ 256 ^ (5 - numbers.length)
-                    · simp [hbig, parseM_run_fail]
-                    · simp only [hbig, ↓reduceIte, parseM_run_bind, forEachLoopM_ipv4Fold, parseM_run_pure, pow256_eq]
+                    · simp [hbig, parseM_run_bind, parseM_run_fail, id_map_eq, Except.map]
+                    · simp only [hbig, ↓reduceIte, parseM_run_bind, forIn_ipv4Fold, parseM_run_pure, pow256_eq]
             · simp only [hany, Bool.false_eq_true, ↓reduceIte]
               by_cases hdrop : numbers.dropLast.any (fun _item => decide (_item > 255)) = true
-              · simp [hdrop, parseM_run_fail]
+              · simp [hdrop, parseM_run_bind, parseM_run_fail, id_map_eq, Except.map]
               · simp only [hdrop, Bool.false_eq_true, ↓reduceIte]
                 have hnne : numbers ≠ [] := parseIPv4Parts_nonempty (Or.inl $hps_ne) hpp
                 cases hlastn : numbers.getLast? with
@@ -642,8 +640,8 @@ local macro "solve_ipv4_tail" aps:ident ps:ident hmap:ident hps_ne:ident errs0:t
                     have hlast! : numbers.getLast! = ln := by rw [list_getLast!_eq_getLast?_getD, hlastn]; rfl
                     simp only [hlast!, pow256_eq]
                     by_cases hbig : ln ≥ 256 ^ (5 - numbers.length)
-                    · simp [hbig, parseM_run_fail]
-                    · simp only [hbig, ↓reduceIte, parseM_run_bind, forEachLoopM_ipv4Fold, parseM_run_pure, pow256_eq]
+                    · simp [hbig, parseM_run_bind, parseM_run_fail, id_map_eq, Except.map]
+                    · simp only [hbig, ↓reduceIte, parseM_run_bind, forIn_ipv4Fold, parseM_run_pure, pow256_eq]
 ))
 
 private theorem ascii_list_getLast!_val {xs : List Infra.ASCIIString} (hne : xs ≠ []) :
@@ -698,7 +696,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
       have hgt1' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) > 1 := by
         simpa only [Infra.listSize, hlen0] using hgt1
       simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, parseM_run_bind, parseM_run_recordError,
-        parseM_run_pure, List.nil_append]
+        List.nil_append]
       by_cases hlt4 : (splitOnChar '.' s.val.toList).dropLast.length < 4
       · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')).dropLast < 4 := by
           simpa only [Infra.listSize, List.length_dropLast, hlen0] using hlt4
@@ -720,7 +718,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
     · have hgt1' : ¬ Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) > 1 := by
         simpa only [Infra.listSize, hlen0] using hgt1
       simp only [hgl, hgl1, hgt1, hgt1', ↓reduceIte, parseM_run_bind, parseM_run_recordError,
-        parseM_run_pure, List.nil_append]
+        List.nil_append]
       by_cases hlt4 : (splitOnChar '.' s.val.toList).length < 4
       · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) < 4 := by
           simpa only [Infra.listSize, hlen0] using hlt4
@@ -742,7 +740,7 @@ theorem ipv4Parser_eq_clean (s : Infra.ASCIIString) :
   · have hglf : ((splitOnChar '.' s.val.toList).getLast? == some []) = false := Bool.eq_false_iff.mpr hgl
     have hgl1f : (((Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')).getLast!).val == "") = false := by
       rw [hlast]; exact hglf
-    simp only [hglf, hgl1f, Bool.false_eq_true, ↓reduceIte, parseM_run_bind, parseM_run_pure]
+    simp only [hglf, hgl1f, Bool.false_eq_true, ↓reduceIte]
     by_cases hlt4 : (splitOnChar '.' s.val.toList).length < 4
     · have hlt4' : Infra.listSize (Infra.strictlySplit s (Bikeshed2Lean.CharLike.ofChar '.')) < 4 := by
         simpa only [Infra.listSize, hlen0] using hlt4
@@ -982,7 +980,7 @@ private theorem scanIPv4InIPv6Octet_rec_eq (s : String) (acc : Option Nat) (ptr 
             | none =>
                 have hle9 := decDigitVal_le_9_sb s.toList[ptr]
                 have hng : ¬(decDigitVal s.toList[ptr] > 255) := by omega
-                simp only [Option.isNone_none, ↓reduceDIte, Option.getD_some, hng]
+                simp only [Option.isNone_none, ↓reduceDIte, hng]
                 have hadd : ((ptr : Int) + (1 : Int)) = ((ptr + 1 : Nat) : Int) := by omega
                 rw [hadd]
                 exact ih (s.toList.length - (ptr + 1)) (by omega)
@@ -996,8 +994,7 @@ private theorem scanIPv4InIPv6Octet_rec_eq (s : String) (acc : Option Nat) (ptr 
                   have hzbf : (a == 0) = false := beq_false_of_ne_sb hz
                   simp only [hzf, hzbf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte, Option.getD_some]
                   by_cases hgt : a * 10 + decDigitVal s.toList[ptr] > 255
-                  · simp only [hgt, ↓reduceDIte, ↓reduceIte, and_self,
-                      parseM_run_bind, parseM_run_recordError, parseM_run_fail]
+                  · simp only [hgt, ↓reduceDIte, ↓reduceIte, and_self]
                   · simp only [hgt, ↓reduceDIte, ↓reduceIte]
                     have hadd : ((ptr : Int) + (1 : Int)) = ((ptr + 1 : Nat) : Int) := by omega
                     rw [hadd]
@@ -1052,7 +1049,7 @@ private theorem scanIPv4InIPv6Octet_some_no_err (cs : List Char) (p : Nat) (acc 
   exact hgen (cs.length - p) p acc rfl h
 
 private theorem ipv4InIPv6Loop_rec_eq (s : String)
-    (sub : { _t : Option Nat × Nat × Int // _t.2.1 ≤ 8 }) (a b : Nat) (c : Int)
+    (sub : { nextState : Nat // nextState ≤ 8 }) (a b : Nat) (c : Int)
     (addr : List UInt16) (numbersSeen pieceIndex ptr : Nat)
     (hptr : ptr ≤ s.toList.length) (hbd : numbersSeen ≤ 4)
     (st : Bikeshed2Lean.ParseState ValidationError) :
@@ -1253,7 +1250,7 @@ private theorem ipv6CompressSwap_rec_eq (cIdx : Nat) (addr : List UInt16) (piece
         exact ih _ (pieceIndex - 1)
 
 private theorem ipv6Loop_rec_eq (s : String)
-    (sub : { _t : Option Nat × Nat × Int // _t.2.1 ≤ 8 }) (a : Nat)
+    (sub : { nextState : Nat // nextState ≤ 8 }) (a : Nat)
     (ptr : Nat) (addr : List UInt16) (pieceIndex : Nat) (compress : Option Nat)
     (hptr : ptr ≤ s.toList.length) (hbd : pieceIndex ≤ 8)
     (st : Bikeshed2Lean.ParseState ValidationError) :
@@ -1363,7 +1360,7 @@ private theorem ipv6Loop_rec_eq (s : String)
                       have hget21 : s.toList[ptr2 + 1]? = some s.toList[ptr2 + 1] := List.getElem?_eq_getElem hlt21
                       have hlt_step : ptr < ptr2 + 1 := by omega
                       simp only [heof2, ↓reduceDIte, hget21, Option.isNone_some, Bool.false_eq_true,
-                        hlt_step, parseM_run_pure]
+                        hlt_step]
                       by_cases hlead : (decide (len > 1) && decide (val < 16 ^ (len - 1))) = true
                       · have hleadp : (decide (len > 1) && decide (val < pow16 (len - 1))) = true := by
                           simpa [pow16_eq_sb] using hlead
@@ -1388,7 +1385,7 @@ private theorem ipv6Loop_rec_eq (s : String)
                 have hnf : ((none : Option Char) == some '.') = false := rfl
                 have hnc : ((none : Option Char) == some ':') = false := rfl
                 simp only [hp2, hnone2, hnf, hnc, Bool.false_eq_true, ↓reduceDIte, hlt_step,
-                  hptr2_le, and_self, parseM_run_bind, Option.isSome_none, parseM_run_pure]
+                  hptr2_le, and_self, parseM_run_bind, Option.isSome_none]
                 by_cases hlead : (decide (len > 1) && decide (val < 16 ^ (len - 1))) = true
                 · have hleadp : (decide (len > 1) && decide (val < pow16 (len - 1))) = true := by
                     simpa [pow16_eq_sb] using hlead
@@ -1408,44 +1405,41 @@ private theorem ipv6Loop_rec_eq (s : String)
             Bool.false_eq_true, parseM_run_pure]
   exact wf (s.toList.length - ptr) ptr addr pieceIndex compress hbd st rfl hptr
 
-private theorem ipv6Parser_sub (s : String)
-    (sub : { _t : Option Nat × Nat × Int // _t.2.1 ≤ 8 }) (a : Nat)
-    (ptr0 pi0 : Nat) (comp0 : Option Nat)
-    (hptr0 : ptr0 ≤ s.toList.length) (hbd : pi0 ≤ 8)
-    (st : Bikeshed2Lean.ParseState ValidationError) (herr : st.errors = []) :
-    (let (res, st') :=
-      (((do
-          let (address_77, compress_78, pieceIndex_79, _) ←
-            ipv6Parser.loop s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd
-          let (address_92, _) ←
-            if compress_78.isSome then do
-              let swaps := pieceIndex_79 - compress_78.getD 0
-              let (address_89, pieceIndex_90, _) ←
-                ipv6Parser.loop2 compress_78 address_77 7 swaps
-              pure (address_89, pieceIndex_90)
-            else do
-              if compress_78.isNone && !(Bikeshed2Lean.isIdentical pieceIndex_79 8) then do
-                Bikeshed2Lean.MonadParse.recordError ValidationError.ipv6TooFewPieces
-                Bikeshed2Lean.MonadParse.fail
-              else
-                pure (address_77, pieceIndex_79)
-          pure address_92) : Bikeshed2Lean.ParseM ValidationError (List UInt16)).run).run st
-     match res with
-     | Except.ok v => ({ value := some v, errors := st'.errors } : ParseOutcome (List UInt16))
-     | Except.error () => { value := none, errors := st'.errors }) =
-      (let (loopRes, errs1) := ipv6Loop s.toList ptr0 (List.replicate 8 0) pi0 comp0 []
-       match loopRes with
-       | none => { value := none, errors := errs1 }
-       | some (addr1, pi1, comp1) =>
-           match comp1 with
-           | some cIdx => { value := some (ipv6CompressSwapLoop addr1 cIdx 7 (pi1 - cIdx)), errors := errs1 }
-           | none =>
-               if pi1 != 8 then { value := none, errors := errs1 ++ [ValidationError.ipv6TooFewPieces] }
-               else { value := some addr1, errors := errs1 }) := by
-  have hloop := ipv6Loop_rec_eq s sub a ptr0 (List.replicate 8 0) pi0 comp0 hptr0 hbd st
-  rw [herr] at hloop
+private theorem parseM_pure_bind {ε α β : Type} (x : α) (f : α → Bikeshed2Lean.ParseM ε β) :
+    (pure x >>= f : Bikeshed2Lean.ParseM ε β) = f x := by
+  rfl
+
+private theorem ipv6Parser_post_eq
+    (m : Bikeshed2Lean.ParseM ValidationError (List UInt16 × Option Nat × Nat × Int))
+    (k : List UInt16 × Option Nat × Nat × Int → Bikeshed2Lean.ParseM ValidationError (List UInt16))
+    (input : List Char)
+    (loopOut : Option (List UInt16 × Nat × Option Nat) × List ValidationError)
+    (hloop : (let (res, st') := (m.run).run { input := input, pointer := 0, errors := [] }
+              match res with
+              | .error () => ((none, st'.errors) : Option (List UInt16 × Nat × Option Nat) × List ValidationError)
+              | .ok (addr1, comp1, pi1, _) => (some (addr1, pi1, comp1), st'.errors)) = loopOut)
+    (hk : ∀ addr1 comp1 pi1 ptr1 st',
+      ((match ((k (addr1, comp1, pi1, ptr1)).run).run st' with
+        | (Except.ok value, finalState) => { value := some value, errors := finalState.errors }
+        | (Except.error (), finalState) => { value := none, errors := finalState.errors }) :
+          Bikeshed2Lean.ParseOutcome ValidationError (List UInt16)) =
+      (match comp1 with
+       | some cIdx => { value := some (ipv6CompressSwapLoop addr1 cIdx 7 (pi1 - cIdx)), errors := st'.errors }
+       | none =>
+           if pi1 != 8 then { value := none, errors := st'.errors ++ [.ipv6TooFewPieces] }
+           else { value := some addr1, errors := st'.errors })) :
+    Bikeshed2Lean.runParseM (m >>= k) input =
+    (match loopOut.fst with
+     | none => { value := none, errors := loopOut.snd }
+     | some (addr1, pi1, comp1) =>
+         match comp1 with
+         | some cIdx => { value := some (ipv6CompressSwapLoop addr1 cIdx 7 (pi1 - cIdx)), errors := loopOut.snd }
+         | none =>
+             if pi1 != 8 then { value := none, errors := loopOut.snd ++ [.ipv6TooFewPieces] }
+             else { value := some addr1, errors := loopOut.snd }) := by
+  unfold Bikeshed2Lean.runParseM
   simp only [parseM_run_bind]
-  cases hres : ((ipv6Parser.loop s sub a (List.replicate 8 0) comp0 pi0 (ptr0 : Int) hbd).run).run st with
+  cases hres : (m.run).run { input := input, pointer := 0, errors := [] } with
   | mk r1 st1 =>
       rw [hres] at hloop
       cases r1 with
@@ -1457,18 +1451,29 @@ private theorem ipv6Parser_sub (s : String)
           rcases tup with ⟨addr1, comp1, pi1, ptr1⟩
           dsimp only at hloop ⊢
           rw [← hloop]
-          cases comp1 with
-          | some cIdx =>
-              simp only [Option.isSome_some, ↓reduceIte, Option.getD_some, parseM_run_bind]
-              rcases ipv6CompressSwap_rec_eq cIdx addr1 7 (pi1 - cIdx) st1 with ⟨p', s', hsw⟩
-              rw [hsw]
-              simp
-          | none =>
-              simp only [Option.isSome_none, Option.isNone_none, Bool.false_eq_true, Bool.true_and,
-                ↓reduceIte, Bikeshed2Lean.isIdentical]
-              by_cases hpi8 : pi1 = 8
-              · simp [hpi8]
-              · simp [hpi8, parseM_run_bind, parseM_run_recordError, parseM_run_fail, id_map_eq, Except.map]
+          have h := hk addr1 comp1 pi1 ptr1 st1
+          cases hkr : ((k (addr1, comp1, pi1, ptr1)).run).run st1 with
+          | mk r2 st2 =>
+              rw [hkr] at h
+              cases r2 with
+              | error e => cases e; exact h
+              | ok v => exact h
+
+local macro "solve_ipv6_post_k" : tactic => `(tactic| (
+  intro addr1 comp1 pi1 ptr1 st1
+  cases comp1 with
+  | some cIdx =>
+      simp only [Option.isSome_some, ↓reduceIte, Option.getD_some, parseM_run_bind]
+      rcases ipv6CompressSwap_rec_eq cIdx addr1 7 (pi1 - cIdx) st1 with ⟨p', s', hsw⟩
+      rw [hsw]
+      simp
+  | none =>
+      simp only [Option.isSome_none, Option.isNone_none, Bool.false_eq_true, Bool.true_and,
+        ↓reduceIte, Bikeshed2Lean.isIdentical]
+      by_cases hpi8 : pi1 = 8
+      · simp [hpi8]
+      · simp [hpi8, parseM_run_bind, parseM_run_recordError, parseM_run_fail, id_map_eq, Except.map]
+))
 
 private theorem ipv6ParserClean_eq_ite (s : String) :
     ipv6ParserClean s =
@@ -1515,7 +1520,7 @@ private theorem ipv6ParserClean_eq_ite (s : String) :
 theorem ipv6Parser_eq_clean (s : String) :
     ipv6Parser s = ipv6ParserClean s := by
   rw [ipv6ParserClean_eq_ite]
-  unfold ipv6Parser Bikeshed2Lean.runParseM
+  unfold ipv6Parser
   dsimp only
   have hz0 : ¬ ((0 : Int) < 0) := by omega
   simp only [hz0, ↓reduceIte, Int.toNat_zero, Nat.zero_add, Bikeshed2Lean.isIdentical]
@@ -1523,7 +1528,7 @@ theorem ipv6Parser_eq_clean (s : String) :
   · simp only [h0, ↓reduceIte]
     by_cases h1 : ((s.toList.drop 1).head? == some ':') = true
     · simp only [h1, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte,
-        parseM_run_bind, parseM_run_pure]
+        parseM_pure_bind]
       have hlen : 2 ≤ s.toList.length := by
         cases hcs : s.toList with
         | nil => simp [hcs] at h0
@@ -1531,45 +1536,24 @@ theorem ipv6Parser_eq_clean (s : String) :
             cases r with
             | nil => simp [hcs] at h1
             | cons _ _ => simp
-      have hsub := ipv6Parser_sub s ⟨(some 1, 1, (2 : Int)), by decide⟩ 1 2 1 (some 1) hlen (by omega)
-        { input := s.toList, pointer := 0, errors := [] } rfl
       have h02 : ((0 : Int) + (2 : Int)) = ((2 : Nat) : Int) := rfl
-      have h2eq : (2 : Int) = ((2 : Nat) : Int) := rfl
-      simp only [h02, ← h2eq]
-      simp only [parseM_run_bind, ← h2eq, Bikeshed2Lean.isIdentical] at hsub
-      rw [← hsub]
-      cases ((ipv6Parser.loop s ⟨(some 1, 1, (2 : Int)), by decide⟩ 1 (List.replicate 8 0) (some 1) 1 (2 : Int) (by omega)).run).run { input := s.toList } with
-      | mk r st1 =>
-          cases r with
-          | error e => cases e; rfl
-          | ok a =>
-              dsimp only
-              by_cases hs : a.2.1.isSome = true
-              · simp [hs, id_map_eq]
-                cases StateT.run (ExceptT.run (ipv6Parser.loop2 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
-                | mk r2 st2 => cases r2 <;> rfl
-              · by_cases hn : (a.2.1.isNone && !(a.2.2.1 == 8)) = true <;> simp [hs, hn, id_map_eq, Except.map]
+      simp only [h02]
+      apply ipv6Parser_post_eq
+      · exact ipv6Loop_rec_eq s _ 1 2 (List.replicate 8 0) 1 (some 1) hlen _
+          { input := s.toList, pointer := 0, errors := [] }
+      · solve_ipv6_post_k
     · have h1f : ((s.toList.drop 1).head? == some ':') = false := Bool.eq_false_iff.mpr h1
+      unfold Bikeshed2Lean.runParseM
       simp only [h1f, Bool.false_eq_true, decide_false, Bool.not_false, ↓reduceDIte, ↓reduceIte,
         parseM_run_bind, parseM_run_recordError, parseM_run_fail, List.nil_append]
   · have h0f : (s.toList[0]? == some ':') = false := Bool.eq_false_iff.mpr h0
-    simp only [h0f, Bool.false_eq_true, ↓reduceIte, parseM_run_bind, parseM_run_pure]
-    have hsub := ipv6Parser_sub s ⟨(none, 0, (0 : Int)), by decide⟩ 0 0 0 none (Nat.zero_le _) (by omega)
-      { input := s.toList, pointer := 0, errors := [] } rfl
+    simp only [h0f, Bool.false_eq_true, ↓reduceIte, parseM_pure_bind]
     have h0eq : (0 : Int) = ((0 : Nat) : Int) := rfl
-    simp only [parseM_run_bind, ← h0eq, Bikeshed2Lean.isIdentical] at hsub
-    rw [← hsub]
-    cases ((ipv6Parser.loop s ⟨(none, 0, (0 : Int)), by decide⟩ 0 (List.replicate 8 0) none 0 (0 : Int) (by omega)).run).run { input := s.toList } with
-    | mk r st1 =>
-        cases r with
-        | error e => cases e; rfl
-        | ok a =>
-            dsimp only
-            by_cases hs : a.2.1.isSome = true
-            · simp [hs, id_map_eq]
-              cases StateT.run (ExceptT.run (ipv6Parser.loop2 a.2.fst a.fst 7 (a.2.2.fst - a.2.fst.getD 0))) st1 with
-              | mk r2 st2 => cases r2 <;> rfl
-            · by_cases hn : (a.2.1.isNone && !(a.2.2.1 == 8)) = true <;> simp [hs, hn, id_map_eq, Except.map]
+    simp only [h0eq]
+    apply ipv6Parser_post_eq
+    · exact ipv6Loop_rec_eq s _ 0 0 (List.replicate 8 0) 0 none (Nat.zero_le _) _
+        { input := s.toList, pointer := 0, errors := [] }
+    · solve_ipv6_post_k
 
 /-! ## Section 5: Compiled Grammar `Prop` ↔ `GrammarModel` Derivation Equivalences -/
 
