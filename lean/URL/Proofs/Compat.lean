@@ -310,7 +310,7 @@ private theorem strictlySplit_whileLoop_eq (input : String) (delimiter : Char)
         input.toList.length
     · have hlt_rest : ((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length <
           (input.toList.drop (pos + 1)).length := by omega
-      simp only [hlt, hlt2, hlt_rest, ↓reduceIte, List.map_cons, List.append_assoc, List.singleton_append]
+      simp only [hlt, hlt2, hlt_rest, ↓reduceIte, List.map_cons, List.append_assoc, List.singleton_append, Id.run_pure]
       have hdrop_eq :
           input.toList.drop (pos + 1 + ((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length + 1) =
           (input.toList.drop (pos + 1)).drop (((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length + 1) := by
@@ -320,11 +320,11 @@ private theorem strictlySplit_whileLoop_eq (input : String) (delimiter : Char)
           (input.toList.drop (pos + 1)).length) := by omega
       have heq_len : pos + 1 + ((input.toList.drop (pos + 1)).takeWhile (fun c => c != delimiter)).length =
           input.toList.length := by omega
-      simp only [hlt, hlt2, hge_rest, ↓reduceIte, List.map_cons, List.map_nil]
+      simp only [hlt, hlt2, hge_rest, ↓reduceIte, List.map_cons, List.map_nil, Id.run_pure]
       rw [heq_len]
   · rename_i hge
     simp only [Bikeshed2Lean.StringLike.toChars_string] at hge
-    simp [hge]
+    simp [hge, Id.run]
 termination_by input.toList.length - pos
 decreasing_by
   simp only [Bikeshed2Lean.StringLike.toChars_string] at *
@@ -351,8 +351,8 @@ theorem strictlySplit_eq_splitOnChar (input : String) (sep : Char) :
   dsimp only at hsplit
   rw [hsplit]
   by_cases hlt : (input.toList.takeWhile (fun c => c != sep)).length < input.toList.length
-  · simp [hlt]
-  · simp [hlt]
+  · simp [hlt, Id.run]
+  · simp [hlt, Id.run]
 
 /-! ## Pure-Lean UTS #46 Bridge Lemmas for `domainParserToASCII` -/
 

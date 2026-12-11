@@ -106,28 +106,29 @@ def percentEncodeByte (byte : UInt8) : Infra.ASCIIString :=
     refine ⟨by decide, ?_, ?_⟩ <;> omega⟩
 
 /-- Compiled from `url.bs`:L509 (`#percent-decode`). -/
-def percentDecodeBytes (input : Infra.ByteSequence) : Infra.ByteSequence :=
+def percentDecodeBytes (input : Infra.ByteSequence) : Infra.ByteSequence := Id.run do
   let output := (Bikeshed2Lean.SeqLike.empty : Infra.ByteSequence)
-  let loopResult := Bikeshed2Lean.forEachSkipLoop (Bikeshed2Lean.SeqLike.toList (input)) (fun idx byte output =>
+  let loopResult := Bikeshed2Lean.forEachSkipLoop (Bikeshed2Lean.SeqLike.toList (input)) (fun idx byte output => Id.run do
+    let mut output := output
     if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
-      let output := (Bikeshed2Lean.SeqLike.push output (byte))
-      Bikeshed2Lean.LoopStep.continue_ (output, 0)
+      output := (Bikeshed2Lean.SeqLike.push output (byte))
+      return Bikeshed2Lean.LoopStep.continue_ (output, 0)
     else if (Bikeshed2Lean.isIdentical (byte) (0x25)) && (!(Bikeshed2Lean.hasTwoFollowing (fun byte => (0x30 ≤ byte && byte ≤ 0x39) || (0x41 ≤ byte && byte ≤ 0x46) || (0x61 ≤ byte && byte ≤ 0x66)) (Bikeshed2Lean.SeqLike.toList input) idx)) then
-      let output := (Bikeshed2Lean.SeqLike.push output (byte))
-      Bikeshed2Lean.LoopStep.continue_ (output, 0)
+      output := (Bikeshed2Lean.SeqLike.push output (byte))
+      return Bikeshed2Lean.LoopStep.continue_ (output, 0)
     else
       let bytePoint := (Bikeshed2Lean.parseRadixNat 16 (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList [(Bikeshed2Lean.SeqLike.toList input)[idx + 1]!, (Bikeshed2Lean.SeqLike.toList input)[idx + 2]!])).toList)
-      let output := (Bikeshed2Lean.SeqLike.push output ((UInt8.ofNat bytePoint)))
-      Bikeshed2Lean.LoopStep.continue_ (output, 2)
+      output := (Bikeshed2Lean.SeqLike.push output ((UInt8.ofNat bytePoint)))
+      return Bikeshed2Lean.LoopStep.continue_ (output, 2)
   ) output
   match loopResult with
-  | .earlyReturn value => value
-  | .completed output => output
+  | .earlyReturn value => return value
+  | .completed output => return output
 
 /-- Compiled from `url.bs`:L552 (`#string-percent-decode`). -/
-def percentDecodeString (input : String) : Infra.ByteSequence :=
+def percentDecodeString (input : String) : Infra.ByteSequence := Id.run do
   let bytes := (Encoding.utf8Encode (input.toList))
-  (percentDecodeBytes (Bikeshed2Lean.SeqLike.ofList bytes))
+  return (percentDecodeBytes (Bikeshed2Lean.SeqLike.ofList bytes))
 
 /-- Compiled from `url.bs`:L569 (`#c0-control-percent-encode-set`). -/
 def inC0EncodeSet (char : Char) : Bool :=
@@ -189,7 +190,7 @@ def PercentEncodeSet.contains : PercentEncodeSet → Char → Bool
   | .formUrlencoded => inFormUrlencodedEncodeSet
 
 /-- Compiled from `url.bs`:L615 (`#string-percent-encode-after-encoding`). -/
-def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (percentEncodeSet : PercentEncodeSet) (_precondition : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true) : Infra.ASCIIString :=
+def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (percentEncodeSet : PercentEncodeSet) (_precondition : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.specialQuery) = true ∨ Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded) = true) : Infra.ASCIIString := Id.run do
   let spaceAsPlus := (if (Bikeshed2Lean.isIdentical (percentEncodeSet) (PercentEncodeSet.formUrlencoded)) then true else false)
   let encoder := (Encoding.getEncoder encoding)
   let inputQueue := (input.toList)
@@ -225,8 +226,8 @@ def percentEncodeAfterEncoding (encoding : Encoding.Encoding) (input : String) (
   termination_by inputQueue.length + (if potentialError.isSome then 1 else 0)
   decreasing_by all_goals (try simp_all +zetaDelta [Option.isSome_iff_ne_none]; try (split <;> simp_all); try omega)
   match loop inputQueue output potentialError with
-  | .earlyReturn value => value
-  | .completed (_, output, _) => output
+  | .earlyReturn value => return value
+  | .completed (_, output, _) => return output
 
 /-- Compiled from `url.bs`:L697 (`#utf-8-percent-encode`). -/
 def utf8PercentEncodeScalar (scalarValue : Char) (percentEncodeSet : PercentEncodeSet) : Infra.ASCIIString :=
@@ -692,14 +693,14 @@ def isURLUnitsList (excluded : Char → Bool) (chars : List Char) : Bool :=
   Bikeshed2Lean.matchesEscapedUnits isURLCodePoint '%' Infra.isASCIIHexDigit excluded chars
 
 /-- Compiled from `url.bs`:L3494 (`#set-the-username`). -/
-def setTheUsername (url : URLRecord) (username : String) : URLRecord :=
+def setTheUsername (url : URLRecord) (username : String) : URLRecord := Id.run do
   let url := { url with username := (utf8PercentEncodeSpec username PercentEncodeSet.userinfo) }
-  url
+  return url
 
 /-- Compiled from `url.bs`:L3501 (`#set-the-password`). -/
-def setThePassword (url : URLRecord) (password : String) : URLRecord :=
+def setThePassword (url : URLRecord) (password : String) : URLRecord := Id.run do
   let url := { url with password := (utf8PercentEncodeSpec password PercentEncodeSet.userinfo) }
-  url
+  return url
 
 /-- Compiled from `url.bs`:L4198 (`#usernameSetter`). -/
 def setUsername (targetURL : URLRecord) (newValue : String) : URLRecord := Id.run do
@@ -1779,10 +1780,10 @@ def setHrefWith (invariants : basicURLParserFullWith_Invariants @hostParser) (_t
   return Except.ok (targetURL, machineResult.errors)
 
 /-- Compiled from `url.bs`:L4186 (`#protocolSetter`). -/
-def setProtocolWith (invariants : basicURLParserFullWith_Invariants @hostParser) (targetURL : URLRecord) (newValue : String) (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError :=
+def setProtocolWith (invariants : basicURLParserFullWith_Invariants @hostParser) (targetURL : URLRecord) (newValue : String) (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError := Id.run do
   let machineResult := (basicURLParserFullWith @hostParser invariants (newValue ++ ":") (url := some targetURL) (stateOverride := some URLParserState.schemeStart) (urlValid := targetURLValid))
   let targetURL := machineResult.env.url
-  (targetURL, machineResult.errors)
+  return (targetURL, machineResult.errors)
 
 /-- Compiled from `url.bs`:L4242 (`#hostSetter`). -/
 def setHostWith (invariants : basicURLParserFullWith_Invariants @hostParser) (targetURL : URLRecord) (newValue : String) (targetURLValid : URLRecord.Invariant targetURL) : URLRecord × List ValidationError := Id.run do

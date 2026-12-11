@@ -281,11 +281,14 @@ theorem percentDecodeBytes_eq_clean (input : Infra.ByteSequence) :
     (percentDecodeBytes input).toList = percentDecodeBytesClean input.toList := by
   unfold percentDecodeBytes Bikeshed2Lean.forEachSkipLoop
   dsimp only
+  have hite : ∀ {α : Type} (c : Prop) [Decidable c] (a b : Id α),
+      (if c then a else b).run = if c then a.run else b.run := fun _ _ _ _ => by split <;> rfl
   have h := percentDecodeBytes_loop_spec input 0 (Bikeshed2Lean.SeqLike.empty : Infra.ByteSequence) (Nat.zero_le _)
   rw [List.drop_zero] at h
   simp only [Infra.SeqLike.toList_byteSequence] at h ⊢
+  simp only [hite, Id.run_pure]
   rw [h]
-  simp
+  simp [Id.run]
 
 theorem percentDecodeBytes_utf8EncodeList_of_no_pct {cs : List Char}
     (hno : hasPercentEncodedByteList cs = false) :
@@ -296,7 +299,7 @@ theorem percentDecodeBytes_utf8EncodeList_of_no_pct {cs : List Char}
 theorem utf8DecodeWithoutBOM_percentDecode_of_no_pct {s : String}
     (hno : hasPercentEncodedByte s = false) :
     utf8DecodeWithoutBOM (percentDecodeString s) = s := by
-  simp only [utf8DecodeWithoutBOM, percentDecodeString]
+  simp only [utf8DecodeWithoutBOM, percentDecodeString, Id.run_pure]
   have hno' : hasPercentEncodedByteList s.toList = false := hno
   simp only [Bikeshed2Lean.SeqLike.toList, Bikeshed2Lean.SeqLike.ofList]
   rw [Encoding.utf8Encode_eq_utf8EncodeList,
