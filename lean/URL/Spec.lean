@@ -16,8 +16,8 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
 3. WHATWG `Encoding` query-encoder adapters (`Encoding.Encoding.toQueryEncoder`,
    `utf8QueryEncoder`, `CheckedQueryEncoder`, `Encoding.Encoding.toCheckedQueryEncoder`,
    `utf8CheckedQueryEncoder`).
-4. Representation invariants (`BaseURLInvariant`, `HostFnValid`), complementing the
-   compiled `Host.Invariant` and `URLRecord.Invariant` in `URL.Generated`.
+4. Host-parser contract (`HostFnValid`), complementing the compiled `Host.Invariant`,
+   `URLRecord.Invariant`, and `BaseURLInvariant` in `URL.Generated`.
 5. Computational host and URL serializers (`natToLowercaseHex`, `natToDecimal`,
    `ipv4Serializer`, `ipv6CompressedPieceIndexLoop`, `ipv6CompressedPieceIndex`,
    `ipv6Serializer`, `hostSerializer`, `urlPathSerializer`, `serializeAuthority`,
@@ -127,16 +127,7 @@ theorem utf8QueryEncoder_isASCII (isSpecial : Bool) (query : String) :
 def utf8CheckedQueryEncoder : CheckedQueryEncoder :=
   Encoding.utf8.toCheckedQueryEncoder
 
-/-! ## Extended Base-URL Invariant & Host-Parser Contract -/
-
-/-- Extended base-URL invariant (`BaseURLInvariant`).
-    Strengthens compiled `URLRecord.Invariant` with the additional requirement that a `"file"`
-    URL's path is a non-empty list of segments — the invariant `file slash state` relies on
-    when inspecting `base.path[0]` (and that `basic URL parser` itself always establishes on
-    every parsed output). -/
-def BaseURLInvariant (url : URLRecord) : Prop :=
-  URLRecord.Invariant url ∧
-    (url.scheme.val = "file" → ∃ segments, url.path = .list segments ∧ segments ≠ [])
+/-! ## Host-Parser Contract -/
 
 /-- Postcondition contract for any `host parser` implementation (`url.bs` `#concept-host-parser`):
     every returned `host` satisfies `Host.Invariant`, non-opaque parsing never returns an opaque

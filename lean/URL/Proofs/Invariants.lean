@@ -8,8 +8,8 @@ public import URL.Proofs.HostEquiv
 
 Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_base_url_invariant`
 for ALL non-failure parses (with or without validation errors) against the Bikeshed-compiled
-`Host.Invariant` and `URLRecord.Invariant` (`URL.Generated`) together with `BaseURLInvariant`
-and `HostFnValid` (`URL.Spec`).
+`Host.Invariant`, `URLRecord.Invariant`, and `BaseURLInvariant` (`URL.Generated`) together with
+`HostFnValid` (`URL.Spec`).
 -/
 
 namespace URL.Proofs

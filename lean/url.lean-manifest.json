@@ -2348,6 +2348,47 @@
         "data-lean-name": "URL.Host.empty"
       }
     },
+    "invariant-host-invariants": {
+      "spec": "url",
+      "id": "invariant-host-invariants",
+      "old_ids": [],
+      "link_texts": [
+        "host invariants"
+      ],
+      "dfn_type": "lean-invariant",
+      "dfn_for": [],
+      "lean_name": "URL.Host.Invariant",
+      "local_name": "Host.Invariant",
+      "module": "URL.Generated",
+      "kind": "invariant",
+      "type": "Host \u2192 Prop",
+      "params": [
+        {
+          "name": "value",
+          "type": "Host"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "invariant",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.Host.Invariant"
+      },
+      "unit_meta": {
+        "inv_subject_type": "Host"
+      }
+    },
     "forbidden-host-code-point": {
       "spec": "url",
       "id": "forbidden-host-code-point",
@@ -3127,6 +3168,126 @@
         "data-lean-name": "URL.opaqueHostParser"
       }
     },
+    "concept-host-serializer": {
+      "spec": "url",
+      "id": "concept-host-serializer",
+      "old_ids": [],
+      "link_texts": [
+        "host serializer"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.hostSerializer",
+      "local_name": "hostSerializer",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "host",
+          "type": "Host",
+          "raw_binder": "(host : Host)"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.hostSerializer",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "URL.hostSerializer",
+        "data-lean-params": "(host : Host)",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
+    "concept-ipv4-serializer": {
+      "spec": "url",
+      "id": "concept-ipv4-serializer",
+      "old_ids": [],
+      "link_texts": [
+        "IPv4 serializer"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ipv4Serializer",
+      "local_name": "ipv4Serializer",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "address",
+          "type": "UInt32",
+          "raw_binder": "(address : UInt32)"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.ipv4Serializer",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "URL.ipv4Serializer",
+        "data-lean-params": "(address : UInt32)",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
+    "concept-ipv6-serializer": {
+      "spec": "url",
+      "id": "concept-ipv6-serializer",
+      "old_ids": [],
+      "link_texts": [
+        "IPv6 serializer"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.ipv6Serializer",
+      "local_name": "ipv6Serializer",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "pieces",
+          "type": "List UInt16",
+          "raw_binder": "(pieces : List UInt16)"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.ipv6Serializer",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "URL.ipv6Serializer",
+        "data-lean-params": "(pieces : List UInt16)",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
     "concept-url": {
       "spec": "url",
       "id": "concept-url",
@@ -3703,6 +3864,47 @@
         "data-lean-name": "URL.isDoubleDotSegment"
       }
     },
+    "invariant-url-representation-invariants": {
+      "spec": "url",
+      "id": "invariant-url-representation-invariants",
+      "old_ids": [],
+      "link_texts": [
+        "URL representation invariants"
+      ],
+      "dfn_type": "lean-invariant",
+      "dfn_for": [],
+      "lean_name": "URL.URLRecord.Invariant",
+      "local_name": "URLRecord.Invariant",
+      "module": "URL.Generated",
+      "kind": "invariant",
+      "type": "URLRecord \u2192 Prop",
+      "params": [
+        {
+          "name": "record",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "invariant",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.URLRecord.Invariant"
+      },
+      "unit_meta": {
+        "inv_subject_type": "URLRecord"
+      }
+    },
     "special-scheme": {
       "spec": "url",
       "id": "special-scheme",
@@ -4008,6 +4210,47 @@
       "data_lean_attrs": {
         "data-lean-kind": "type",
         "data-lean-name": "URL.URLRecord"
+      }
+    },
+    "invariant-base-url-invariants": {
+      "spec": "url",
+      "id": "invariant-base-url-invariants",
+      "old_ids": [],
+      "link_texts": [
+        "base URL invariants"
+      ],
+      "dfn_type": "lean-invariant",
+      "dfn_for": [],
+      "lean_name": "URL.BaseURLInvariant",
+      "local_name": "BaseURLInvariant",
+      "module": "URL.Generated",
+      "kind": "invariant",
+      "type": "URLRecord \u2192 Prop",
+      "params": [
+        {
+          "name": "record",
+          "type": "URLRecord"
+        }
+      ],
+      "return_type": "Prop",
+      "effect": "pure",
+      "error_type": null,
+      "manual": null,
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "invariant",
+        "data-lean-module": "URL.Generated",
+        "data-lean-name": "URL.BaseURLInvariant"
+      },
+      "unit_meta": {
+        "inv_subject_type": "URLRecord"
       }
     },
     "windows-drive-letter": {
@@ -6009,11 +6252,15 @@
         "inv_struct_deps": [
           "URLRecord.Invariant",
           "cannotHaveUsernamePasswordPort",
+          "Host.Invariant",
           "URLRecord.isSpecial",
           "URLRecord.isNotSpecial",
           "URLRecord.opaquePath",
           "defaultPort",
-          "isSpecialScheme"
+          "isForbiddenDomainCodePoint",
+          "isForbiddenHostCodePoint",
+          "isSpecialScheme",
+          "Infra.isC0Control"
         ],
         "inv_struct_preds": [
           "URLRecord.opaquePath"
@@ -6160,6 +6407,97 @@
         "data-lean-kind": "algorithm",
         "data-lean-module": "URL.Generated",
         "data-lean-name": "URL.setThePassword"
+      }
+    },
+    "concept-url-serializer": {
+      "spec": "url",
+      "id": "concept-url-serializer",
+      "old_ids": [],
+      "link_texts": [
+        "URL serializer"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.urlSerializer",
+      "local_name": "urlSerializer",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "url",
+          "type": "URLRecord",
+          "raw_binder": "(url : URLRecord)"
+        },
+        {
+          "name": "excludeScheme",
+          "type": "Bool",
+          "raw_binder": "(excludeScheme : Bool)"
+        },
+        {
+          "name": "excludeFragment",
+          "type": "Bool",
+          "raw_binder": "(excludeFragment : Bool)"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.urlSerializer",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "URL.urlSerializer",
+        "data-lean-params": "(url : URLRecord) (excludeScheme : Bool) (excludeFragment : Bool)",
+        "data-lean-ret": "Infra.ASCIIString"
+      }
+    },
+    "url-path-serializer": {
+      "spec": "url",
+      "id": "url-path-serializer",
+      "old_ids": [],
+      "link_texts": [
+        "URL path serializer",
+        "URL path serializing"
+      ],
+      "dfn_type": "dfn",
+      "dfn_for": [],
+      "lean_name": "URL.urlPathSerializer",
+      "local_name": "urlPathSerializer",
+      "module": null,
+      "kind": "algorithm",
+      "type": "",
+      "params": [
+        {
+          "name": "url",
+          "type": "URLRecord",
+          "raw_binder": "(url : URLRecord)"
+        }
+      ],
+      "return_type": "Infra.ASCIIString",
+      "effect": "pure",
+      "error_type": null,
+      "manual": "URL.urlPathSerializer",
+      "member_of": null,
+      "ctor": null,
+      "field_name": null,
+      "elem_fn": null,
+      "list_helper": null,
+      "fields": null,
+      "ctors": null,
+      "context_params": [],
+      "data_lean_attrs": {
+        "data-lean-kind": "algorithm",
+        "data-lean-name": "URL.urlPathSerializer",
+        "data-lean-params": "(url : URLRecord)",
+        "data-lean-ret": "Infra.ASCIIString"
       }
     },
     "concept-url-url": {
@@ -6702,6 +7040,10 @@
     "URL.inFormUrlencodedEncodeSet": [
       "URL.inComponentEncodeSet"
     ],
+    "URL.Host.Invariant": [
+      "URL.isForbiddenDomainCodePoint",
+      "URL.isForbiddenHostCodePoint"
+    ],
     "URL.isForbiddenDomainCodePoint": [
       "URL.isForbiddenHostCodePoint",
       "Infra.isC0Control"
@@ -6712,11 +7054,22 @@
     "URL.isDoubleDotSegment": [
       "Infra.isASCIICaseInsensitive"
     ],
+    "URL.URLRecord.Invariant": [
+      "URL.cannotHaveUsernamePasswordPort",
+      "URL.Host.Invariant",
+      "URL.URLRecord.isSpecial",
+      "URL.URLRecord.isNotSpecial",
+      "URL.URLRecord.opaquePath",
+      "URL.defaultPort"
+    ],
     "URL.URLRecord.isSpecial": [
       "URL.isSpecialScheme"
     ],
     "URL.URLRecord.isNotSpecial": [
       "URL.URLRecord.isSpecial"
+    ],
+    "URL.BaseURLInvariant": [
+      "URL.URLRecord.Invariant"
     ],
     "URL.isWindowsDriveLetter": [
       "Infra.isASCIIAlpha"
