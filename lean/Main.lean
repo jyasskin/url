@@ -47,7 +47,7 @@ private def outcomeToJson (res : ParseOutcome URLRecord) : Json :=
         ("host", Json.str host),
         ("hostname", Json.str hostname),
         ("port", Json.str port),
-        ("pathname", Json.str (urlPathSerializer u).val),
+        ("pathname", Json.str (urlPathSerializer (.inl u)).val),
         ("search", Json.str search),
         ("hash", Json.str hash),
         ("errors", errsJson)
@@ -61,13 +61,13 @@ private def evalRequest (req : Json) : Except String Json := do
     | .ok .null => pure none
     | .ok bj =>
         let bStr ← bj.getStr?
-        let bRaw := basicURLParserFull bStr none
+        let bRaw := basicURLParser bStr none
         if hsuc : bRaw.succeeded then
-          have h_out : URLStepResult.toParseOutcome (basicURLParserFull bStr none Encoding.utf8 none none
+          have h_out : URLStepResult.toParseOutcome (basicURLParser bStr none Encoding.utf8 none none
               (by simp) (by simp) trivial (by trivial) (by trivial)) = ⟨some bRaw.env.url, bRaw.errors⟩ := by
             simp [URLStepResult.toParseOutcome, bRaw, hsuc]
           let h_b_inv : BaseURLInvariant bRaw.env.url :=
-            basicURLParserFull_preserves_base_url_invariant Encoding.utf8 bStr none (fun _ h => by cases h) trivial h_out
+            basicURLParser_preserves_base_url_invariant Encoding.utf8 bStr none (fun _ h => by cases h) trivial h_out
           pure (some ⟨bRaw.env.url, h_b_inv⟩)
         else
           let errNames := bRaw.errors.map (·.toSpecName)
@@ -91,7 +91,7 @@ private def evalRequest (req : Json) : Except String Json := do
   match setter? with
   | none =>
       let res := URLStepResult.toParseOutcome
-        (basicURLParserFull input base? (baseValid := h_base_inv))
+        (basicURLParser input base? (baseValid := h_base_inv))
       pure (outcomeToJson res)
   | some setter =>
       let newValue ← req.getObjValAs? String "newValue"
@@ -100,13 +100,13 @@ private def evalRequest (req : Json) : Except String Json := do
          "port", "pathname", "search", "hash", "href"]
       if !validSetters.contains setter then
         throw s!"Unknown URL setter '{setter}'"
-      let initRaw := basicURLParserFull input base? (baseValid := h_base_inv)
+      let initRaw := basicURLParser input base? (baseValid := h_base_inv)
       if hsuc : initRaw.succeeded then
-        have h_out : URLStepResult.toParseOutcome (basicURLParserFull input base? Encoding.utf8 none none
+        have h_out : URLStepResult.toParseOutcome (basicURLParser input base? Encoding.utf8 none none
             (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some initRaw.env.url, initRaw.errors⟩ := by
           simp [URLStepResult.toParseOutcome, initRaw, hsuc]
         let h_u0_inv : URLRecord.Invariant initRaw.env.url :=
-          (basicURLParserFull_preserves_base_url_invariant Encoding.utf8 input base? hbase h_base_inv h_out).1
+          (basicURLParser_preserves_base_url_invariant Encoding.utf8 input base? hbase h_base_inv h_out).1
         match applyURLSetter setter newValue initRaw.env.url h_u0_inv with
         | .ok (res, errs) => pure (outcomeToJson ⟨some res, errs⟩)
         | .error errs => pure (outcomeToJson ⟨none, errs⟩)

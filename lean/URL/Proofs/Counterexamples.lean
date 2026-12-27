@@ -14,10 +14,10 @@ Machine-checked counterexamples and BOM-decoding verification against unmodified
    `hostParser_patched` (checking `isASCIIString input`) record `.ipv4NonASCIIInput` while no
    `#host-writing` / `#url-writing` derivation exists.
 2. Unmodified `#url-writing` missing `base ≠ null` guard (`url/url.bs:2107-2133`): `""`, `"#frag"`,
-   and `"/a"` satisfy `ValidURLDerivation_unmodified none`, yet `basicURLParser_unmodified` fails
-   with `.missingSchemeNonRelativeURL` (and patched `ValidURLDerivation none` rejects them).
+   and `"/a"` satisfy `ValidURLParseTree_unmodified none`, yet `basicURLParser_unmodified` fails
+   with `.missingSchemeNonRelativeURL` (and patched `ValidURLParseTree none` rejects them).
 3. Empty opaque host (`""` with `isOpaque = true`): `hostParser` returns `some .empty` with zero
-   validation errors, whereas `ValidOpaqueHostDerivation` requires non-empty (`1*`) opaque hosts.
+   validation errors, whereas `ValidOpaqueHostParseTree` requires non-empty (`1*`) opaque hosts.
 4. `#url-representation` missing `file` non-empty path invariant: `{ scheme := "file",
    host := some .empty, path := .list [] }` satisfies `URLRecord.Invariant`, yet violates
    `BaseURLInvariant` and `file slash state`'s `base.path[0]` assumption (`url/url.bs:2858`).
@@ -61,7 +61,7 @@ def hostParser_unmodified (inp : String) (isOpaque : Bool) : ParseOutcome Host :
       else
         let inner := String.ofList rest.dropLast
         let res := ipv6Parser inner
-        ⟨res.value.map .ipv6, res.errors⟩
+        ⟨res.value.map .ipv6Address, res.errors⟩
   | _ =>
     if isOpaque then
       opaqueHostParser inp
@@ -76,7 +76,7 @@ def hostParser_unmodified (inp : String) (isOpaque : Bool) : ParseOutcome Host :
           if endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical then
             let errs3 := if !isASCIIString domain then errs2 ++ [.ipv4NonASCIIInput] else errs2
             let v4Res := ipv4Parser asciiDomain.val
-            ⟨v4Res.value.map .ipv4, errs3 ++ v4Res.errors⟩
+            ⟨v4Res.value.map .ipv4Address, errs3 ++ v4Res.errors⟩
           else
             ⟨some (.domain asciiDomain), errs2⟩
 
@@ -88,7 +88,7 @@ def phasedParser_unmodified (enc : QueryEncoder) (input : String)
 /-- Historical unmodified URL parser state machine using `hostParser_unmodified`. -/
 def basicURLParser_unmodified (enc : QueryEncoder) (input : String)
     (base : Option URLRecord := none) : ParseOutcome URLRecord :=
-  basicURLParserWith hostParser_unmodified enc input base
+  basicURLParserClean hostParser_unmodified enc input base
 
 theorem basicURLParser_unmodified_eq_phasedParser (enc : QueryEncoder)
     (input : String) (base : Option URLRecord := none) :
@@ -96,24 +96,24 @@ theorem basicURLParser_unmodified_eq_phasedParser (enc : QueryEncoder)
   basicURLParserWith_eq_phasedParserWith hostParser_unmodified enc input base
 
 /-- Historical unmodified `#url-writing` grammar (without `base ≠ null` guard on relative URLs). -/
-inductive ValidURLDerivation_unmodified (base : Option URLRecord) where
+inductive ValidURLParseTree_unmodified (base : Option URLRecord) where
   | absolute (abs : ValidAbsoluteURL) (frag? : Option ValidURLFragment)
   | relative (rel : ValidRelativeURLWithFragment false base)
   deriving Repr
 
-/-- Render function for `ValidURLDerivation_unmodified`. -/
+/-- Render function for `ValidURLParseTree_unmodified`. -/
 def renderURLGrammar_unmodified {base : Option URLRecord} :
-    ValidURLDerivation_unmodified base → String
+    ValidURLParseTree_unmodified base → String
   | .absolute abs f? => abs.render ++ (f?.map (fun f => "#" ++ f.render) |>.getD "")
   | .relative rel => rel.render
 
 /-! ## Check 1: BOM-Prefixed IPv4 (`\uFEFF1.2.3.4`) under Spec-Accurate `Encoding.utf8DecodeWithoutBOM` -/
 
-private theorem validIPv4_chars_valid (v4 : ValidIPv4Derivation) (c : Char)
+private theorem validIPv4_chars_valid (v4 : ValidIPv4AddressParseTree) (c : Char)
     (hc : c ∈ v4.render.toList) :
     (0x30 ≤ c.toNat ∧ c.toNat ≤ 0x39) ∨ c = '.' := by
   have hmem : c ∈ List.intercalate ['.'] [v4.firstPart.chars, v4.secondPart.chars, v4.thirdPart.chars, v4.fourthPart.chars] := by
-    simpa [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList] using hc
+    simpa [ValidIPv4AddressParseTree.render, ValidIPv4AddressParseTree.renderList] using hc
   rcases mem_intercalate_elem '.' [v4.firstPart.chars, v4.secondPart.chars, v4.thirdPart.chars, v4.fourthPart.chars] c hmem with
     ⟨seg, hseg, hcseg⟩ | rfl
   · have hpart : isValidIPv4PartList seg = true := by
@@ -132,24 +132,24 @@ private theorem validIPv4_chars_valid (v4 : ValidIPv4Derivation) (c : Char)
   · right; rfl
 
 private theorem endsInNumber_1234 : endsInNumber ⟨"1.2.3.4", by decide⟩ (by decide) = true := by
-  let d : ValidIPv4Derivation :=
+  let d : ValidIPv4AddressParseTree :=
     ⟨⟨['1'], by decide⟩, ⟨['2'], by decide⟩, ⟨['3'], by decide⟩, ⟨['4'], by decide⟩⟩
   exact d.endsInNumber_true
 
 /-- No patched `#host-writing` derivation exists for `"\uFEFF1.2.3.4"`. -/
 theorem no_valid_host_bom_ipv4 :
-    ¬ ∃ d : ValidHostDerivation, d.render = "\uFEFF1.2.3.4" := by
+    ¬ ∃ d : ValidHostParseTree, d.render = "\uFEFF1.2.3.4" := by
   rintro ⟨d, hd⟩
   cases d with
   | ipv6 ps =>
       have : ("\uFEFF1.2.3.4").toList.head? = some '[' := by
-        rw [← hd]; simp [ValidHostDerivation.render, ValidIPv6Derivation.render]
+        rw [← hd]; simp [ValidHostParseTree.render, ValidIPv6AddressParseTree.render]
       revert this; decide
   | ipv4 v4 =>
-      have hhead : '\uFEFF' ∈ (ValidHostDerivation.render (.ipv4 v4)).toList := by
+      have hhead : '\uFEFF' ∈ (ValidHostParseTree.render (.ipv4 v4)).toList := by
         rw [hd]; decide
       have hasc : isASCII '\uFEFF' = true := by
-        simp only [ValidHostDerivation.render] at hhead
+        simp only [ValidHostParseTree.render] at hhead
         rcases validIPv4_chars_valid v4 '\uFEFF' hhead with ⟨_, hdec⟩ | hdot
         · simp only [isASCII, Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
             Bool.and_eq_true, decide_eq_true_eq]
@@ -157,16 +157,16 @@ theorem no_valid_host_bom_ipv4 :
         · cases hdot
       revert hasc; decide
   | domain dom =>
-      simp only [ValidHostDerivation.render] at hd
+      simp only [ValidHostParseTree.render] at hd
       have hbom : dom.raw = "\uFEFF" ++ "1.2.3.4" := hd
       have hta := dom.strictValid
       rw [hbom, domainParserToASCII_leading_bom_ignored] at hta
       rcases domainParserToASCII_strict_ipv4 "1.2.3.4" (by decide) with ⟨r1234, h1234, hrval⟩
       rw [h1234] at hta
       simp only [Option.some.injEq] at hta
+      have hta_val : r1234.val = dom.asciiDomain.val := congrArg Subtype.val hta
       have hbad : endsInNumber r1234.val r1234.nonEmpty_isIdentical = false := by
-        rw [hta]
-        exact dom.doesNotEndInNumber
+        simpa [hta_val] using dom.doesNotEndInNumber
       rcases r1234 with ⟨⟨rv, hva⟩, hne⟩
       dsimp only at hrval hbad
       subst hrval
@@ -175,11 +175,11 @@ theorem no_valid_host_bom_ipv4 :
 /-- Under spec-accurate compiled `Encoding.utf8DecodeWithoutBOM` (`encoding.bs:1101-1111`, which
 preserves a leading `0xEF 0xBB 0xBF` BOM), BOTH `hostParser_unmodified` (checking `isASCIIString domain`)
 and `hostParser_patched` (checking `isASCIIString input`) record `.ipv4NonASCIIInput` on `"\uFEFF1.2.3.4"`,
-and no `ValidHostDerivation` exists. -/
+and no `ValidHostParseTree` exists. -/
 theorem hostParser_bom_ipv4_records_error :
-    hostParser_unmodified "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
-    hostParser_patched "\uFEFF1.2.3.4" false = ⟨some (.ipv4 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
-    ¬ ∃ d : ValidHostDerivation, d.render = "\uFEFF1.2.3.4" := by
+    hostParser_unmodified "\uFEFF1.2.3.4" false = ⟨some (.ipv4Address 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
+    hostParser_patched "\uFEFF1.2.3.4" false = ⟨some (.ipv4Address 0x01020304), [.ipv4NonASCIIInput]⟩ ∧
+    ¬ ∃ d : ValidHostParseTree, d.render = "\uFEFF1.2.3.4" := by
   have hpct : hasPercentEncodedByte "\uFEFF1.2.3.4" = false := by decide
   have hdec : utf8DecodeWithoutBOM (percentDecodeString "\uFEFF1.2.3.4") = "\uFEFF1.2.3.4" :=
     utf8DecodeWithoutBOM_percentDecode_of_no_pct hpct
@@ -225,19 +225,19 @@ theorem hostParser_bom_ipv4_records_error :
       hv4, Bool.not_false, List.nil_append, List.append_nil]
 
 private theorem nonIPv6Host_no_auth_delims
-    (h : ValidHostDerivation) (hn6 : ∀ ps, h ≠ .ipv6 ps) :
+    (h : ValidHostParseTree) (hn6 : ∀ ps, h ≠ .ipv6 ps) :
     ∀ c ∈ h.render.toList, c ≠ '/' ∧ c ≠ ':' ∧ c ≠ '?' ∧ c ≠ '#' := by
   intro c hc
   cases h with
   | ipv6 ps => exact False.elim (hn6 ps rfl)
   | domain dom =>
-      simp only [ValidHostDerivation.render] at hc
+      simp only [ValidHostParseTree.render] at hc
       have hd := domainParserToASCII_strict_no_delimiters dom.raw _ dom.strictValid c hc
       simp only [isURLHostDelimiter, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hd
       rcases hd with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hsl, _⟩, hq⟩, hha⟩, hcol⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩
       exact ⟨hsl, hcol, hq, hha⟩
   | ipv4 v4 =>
-      simp only [ValidHostDerivation.render] at hc
+      simp only [ValidHostParseTree.render] at hc
       rcases validIPv4_chars_valid v4 c hc with ⟨h1, h2⟩ | rfl
       · have hne_s : c ≠ '/' := fun he => by subst he; revert h1; decide
         have hne_c : c ≠ ':' := fun he => by subst he; revert h2; decide
@@ -271,13 +271,13 @@ private theorem validURLScheme_chars_split (s : ValidURLScheme) (tail : List Cha
 
 /-- Under spec-accurate compiled `Encoding.utf8DecodeWithoutBOM`, for EVERY `QueryEncoder`,
 both `basicURLParser_unmodified` and `basicURLParser_patched` record `.ipv4NonASCIIInput` on
-`"https://\uFEFF1.2.3.4/"`, and no `ValidURLDerivation none` exists for it. -/
+`"https://\uFEFF1.2.3.4/"`, and no `ValidURLParseTree none` exists for it. -/
 theorem urlParser_bom_ipv4_records_error (enc : QueryEncoder) :
     let expected : URLRecord :=
-      { scheme := ⟨"https", by decide⟩, host := some (.ipv4 0x01020304), path := .list [Infra.ASCIIString.empty] }
+      { scheme := ⟨"https", by decide⟩, host := some (.ipv4Address 0x01020304), path := .list [Infra.ASCIIString.empty] }
     basicURLParser_unmodified enc "https://\uFEFF1.2.3.4/" none = ⟨some expected, [.ipv4NonASCIIInput]⟩ ∧
     basicURLParser_patched enc "https://\uFEFF1.2.3.4/" none = ⟨some expected, [.ipv4NonASCIIInput]⟩ ∧
-    ¬ ∃ d : ValidURLDerivation none, d.render = "https://\uFEFF1.2.3.4/" := by
+    ¬ ∃ d : ValidURLParseTree none, d.render = "https://\uFEFF1.2.3.4/" := by
   rcases hostParser_bom_ipv4_records_error with ⟨hunm, hpat, hnohost⟩
   have hpre : preprocessInputList ("https://\uFEFF1.2.3.4/").toList =
       (("https://\uFEFF1.2.3.4/").toList, []) := by decide
@@ -315,14 +315,14 @@ theorem urlParser_bom_ipv4_records_error (enc : QueryEncoder) :
         | opaqueBaseFragment _ hb _ _ => cases hb
         | nonOpaqueBase hbase _ _ _ => cases hbase.1
     | absolute abs f? =>
-        have hlist : (@ValidURLDerivation.render none (.absolute abs f?)).toList = ("https://\uFEFF1.2.3.4/").toList :=
+        have hlist : (@ValidURLParseTree.render none (.absolute abs f?)).toList = ("https://\uFEFF1.2.3.4/").toList :=
           congrArg String.toList hd
         cases abs with
         | file s hf body q? =>
-            have hcs : (@ValidURLDerivation.render none (.absolute (.file s hf body q?) f?)).toList =
+            have hcs : (@ValidURLParseTree.render none (.absolute (.file s hf body q?) f?)).toList =
                 s.raw.toList ++ ':' :: (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
                   (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList := by
-              simp [ValidURLDerivation.render, ValidAbsoluteURL.render, String.toList_append]
+              simp [ValidURLParseTree.render, ValidAbsoluteURL.render, String.toList_append]
             rw [hcs] at hlist
             have hs1 := validURLScheme_chars_split s
                 (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
@@ -334,10 +334,10 @@ theorem urlParser_bom_ipv4_records_error (enc : QueryEncoder) :
             simp only [ValidURLScheme.kind, hs_eq] at hkf
             revert hkf; decide
         | nonSpecial s hnsp body q? =>
-            have hcs : (@ValidURLDerivation.render none (.absolute (.nonSpecial s hnsp body q?) f?)).toList =
+            have hcs : (@ValidURLParseTree.render none (.absolute (.nonSpecial s hnsp body q?) f?)).toList =
                 s.raw.toList ++ ':' :: (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
                   (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList := by
-              simp [ValidURLDerivation.render, ValidAbsoluteURL.render, String.toList_append]
+              simp [ValidURLParseTree.render, ValidAbsoluteURL.render, String.toList_append]
             rw [hcs] at hlist
             have hs1 := validURLScheme_chars_split s
                 (body.render ++ (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
@@ -349,13 +349,13 @@ theorem urlParser_bom_ipv4_records_error (enc : QueryEncoder) :
             simp only [ValidURLScheme.kind, hs_eq] at hkn
             revert hkn; decide
         | special s hsp sr q? =>
-            have hcs : (@ValidURLDerivation.render none (.absolute (.special s hsp sr q?) f?)).toList =
+            have hcs : (@ValidURLParseTree.render none (.absolute (.special s hsp sr q?) f?)).toList =
                 s.raw.toList ++ ':' :: ('/' :: '/' :: sr.host.render.toList ++
                   ((sr.port.map (fun p => ":" ++ p.raw) |>.getD "") ++
                     (sr.path.map (·.render) |>.getD "") ++
                     (q?.map (fun q => "?" ++ q.render) |>.getD "") ++
                     (f?.map (fun f => "#" ++ f.render) |>.getD "")).toList) := by
-              simp [ValidURLDerivation.render, ValidAbsoluteURL.render, ValidSchemeRelativeSpecial.render,
+              simp [ValidURLParseTree.render, ValidAbsoluteURL.render, ValidSchemeRelativeSpecial.render,
                 String.toList_append]
             rw [hcs] at hlist
             have hs1 := validURLScheme_chars_split s
@@ -377,7 +377,7 @@ theorem urlParser_bom_ipv4_records_error (enc : QueryEncoder) :
             have hn6 : ∀ ps, sr.host ≠ .ipv6 ps := by
               rintro ps heq
               rw [heq] at htail
-              simp [ValidHostDerivation.render, String.toList_append] at htail
+              simp [ValidHostParseTree.render, String.toList_append] at htail
             have hno := nonIPv6Host_no_auth_delims sr.host hn6
             have hsplit : splitFirstChar (fun c => c == '/' || c == ':' || c == '?' || c == '#')
                 ['\uFEFF', '1', '.', '2', '.', '3', '.', '4', '/'] =
@@ -479,27 +479,27 @@ private def charPathSegment (c : Char) (hc : isURLCodePoint c = true) (hns : c �
     simp [URLUnit.isValid, hc, hns, hnq]⟩
 
 private def makeUnmodifiedRelative (body : ValidRelativeBody none)
-    (f? : Option ValidURLFragment) : ValidURLDerivation_unmodified none :=
+    (f? : Option ValidURLFragment) : ValidURLParseTree_unmodified none :=
   .relative (.nonOpaqueBase (fun _ h => by cases h) body none f?)
 
-/-- Counterexample 2: `""`, `"#frag"`, and `"/a"` satisfy `ValidURLDerivation_unmodified none`,
+/-- Counterexample 2: `""`, `"#frag"`, and `"/a"` satisfy `ValidURLParseTree_unmodified none`,
 yet `basicURLParser_unmodified` fails with `.missingSchemeNonRelativeURL` and patched
-`ValidURLDerivation none` rejects them. -/
+`ValidURLParseTree none` rejects them. -/
 theorem unmodified_grammar_no_base_counterexample (enc : QueryEncoder) :
-    (∃ d₁ d₂ d₃ : ValidURLDerivation_unmodified none,
+    (∃ d₁ d₂ d₃ : ValidURLParseTree_unmodified none,
       renderURLGrammar_unmodified d₁ = "" ∧
       renderURLGrammar_unmodified d₂ = "#frag" ∧
       renderURLGrammar_unmodified d₃ = "/a") ∧
     basicURLParser_unmodified enc "" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
     basicURLParser_unmodified enc "#frag" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
     basicURLParser_unmodified enc "/a" none = ⟨none, [.missingSchemeNonRelativeURL]⟩ ∧
-    (¬ ∃ d : ValidURLDerivation none, d.render = "") ∧
-    (¬ ∃ d : ValidURLDerivation none, d.render = "#frag") ∧
-    (¬ ∃ d : ValidURLDerivation none, d.render = "/a") := by
+    (¬ ∃ d : ValidURLParseTree none, d.render = "") ∧
+    (¬ ∃ d : ValidURLParseTree none, d.render = "#frag") ∧
+    (¬ ∃ d : ValidURLParseTree none, d.render = "/a") := by
   let prEmpty : ValidPathRelativeSchemeLess :=
     { path := ⟨[emptyPathSegment], by simp, trivial⟩
       noSchemePrefix := by decide }
-  let d₁ : ValidURLDerivation_unmodified none :=
+  let d₁ : ValidURLParseTree_unmodified none :=
     makeUnmodifiedRelative (.pathRelativeSchemeLess prEmpty) none
   let fragUnits : ValidURLFragment :=
     ⟨[.codePoint 'f', .codePoint 'r', .codePoint 'a', .codePoint 'g'], fun u hu => by
@@ -512,12 +512,12 @@ theorem unmodified_grammar_no_base_counterexample (enc : QueryEncoder) :
           · rcases List.mem_cons.mp hu with rfl | hu
             · decide
             · cases hu⟩
-  let d₂ : ValidURLDerivation_unmodified none :=
+  let d₂ : ValidURLParseTree_unmodified none :=
     makeUnmodifiedRelative (.pathRelativeSchemeLess prEmpty) (some fragUnits)
   let segA : ValidURLPathSegment := charPathSegment 'a' (by decide) (by decide) (by decide)
   let paA : ValidPathAbsoluteNonAuthority :=
     { path := ⟨[segA], by simp⟩, notDoubleSlash := trivial }
-  let d₃ : ValidURLDerivation_unmodified none :=
+  let d₃ : ValidURLParseTree_unmodified none :=
     makeUnmodifiedRelative (.pathAbsoluteNonAuthority paA) none
   have hr₁ : renderURLGrammar_unmodified d₁ = "" := rfl
   have hr₂ : renderURLGrammar_unmodified d₂ = "#frag" := rfl
@@ -541,7 +541,7 @@ theorem unmodified_grammar_no_base_counterexample (enc : QueryEncoder) :
     rw [hpre₃]; dsimp only
     simp [scanSchemePrefixList, Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha, phaseNoScheme]
   have hno_abs : ∀ (s : String), (s = "" ∨ s = "#frag" ∨ s = "/a") →
-      ¬ ∃ d : ValidURLDerivation none, d.render = s := by
+      ¬ ∃ d : ValidURLParseTree none, d.render = s := by
     intro s hs ⟨d, hd⟩
     cases d with
     | relative rel =>
@@ -552,7 +552,7 @@ theorem unmodified_grammar_no_base_counterexample (enc : QueryEncoder) :
         have hcolon : ':' ∈ s.toList := by
           rw [← hd]
           cases abs <;>
-            simp [ValidURLDerivation.render, ValidAbsoluteURL.render, String.toList_append]
+            simp [ValidURLParseTree.render, ValidAbsoluteURL.render, String.toList_append]
         rcases hs with rfl | rfl | rfl <;> revert hcolon <;> decide
   exact ⟨⟨d₁, d₂, d₃, hr₁, hr₂, hr₃⟩, hp₁, hp₂, hp₃,
     hno_abs "" (Or.inl rfl), hno_abs "#frag" (Or.inr (Or.inl rfl)), hno_abs "/a" (Or.inr (Or.inr rfl))⟩
@@ -560,11 +560,11 @@ theorem unmodified_grammar_no_base_counterexample (enc : QueryEncoder) :
 /-! ## Counterexample 3: Empty Opaque Host (`""`, `isOpaque = true`) -/
 
 /-- Counterexample 3: `""` parses with `isOpaque = true` to `some .empty` with zero errors,
-whereas `ValidOpaqueHostDerivation` models the non-empty (`1*`) `#host-writing` grammar. -/
+whereas `ValidOpaqueHostParseTree` models the non-empty (`1*`) `#host-writing` grammar. -/
 theorem opaque_empty_host_counterexample :
     hostParser_unmodified "" true = ⟨some .empty, []⟩ ∧
     hostParser_patched "" true = ⟨some .empty, []⟩ ∧
-    ¬ ∃ d : ValidOpaqueHostDerivation, d.render = "" := by
+    ¬ ∃ d : ValidOpaqueHostParseTree, d.render = "" := by
   refine ⟨?_, ?_, ?_⟩
   · unfold hostParser_unmodified
     simp only [opaqueHostParser_eq_clean, opaqueHostParserClean, utf8PercentEncodeString,
@@ -578,10 +578,10 @@ theorem opaque_empty_host_counterexample :
         | nil => exact hne rfl
         | cons u _ =>
             cases u with
-            | codePoint c => simp [ValidOpaqueHostDerivation.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
-            | percentEncodedByte h1 h2 => simp [ValidOpaqueHostDerivation.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
+            | codePoint c => simp [ValidOpaqueHostParseTree.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
+            | percentEncodedByte h1 h2 => simp [ValidOpaqueHostParseTree.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hd
     | ipv6 v6 =>
-        have : "".toList.head? = some '[' := by rw [← hd]; simp [ValidOpaqueHostDerivation.render]
+        have : "".toList.head? = some '[' := by rw [← hd]; simp [ValidOpaqueHostParseTree.render]
         revert this; decide
 
 /-! ## Counterexample 4: `#url-representation` Missing `file` Non-Empty Path Invariant -/
@@ -598,7 +598,7 @@ theorem urlInvariant_file_empty_path_counterexample (enc : QueryEncoder) :
   let badFileBase : URLRecord := { scheme := asciiFile, host := some .empty, path := .list [] }
   have hinv : URLRecord.Invariant badFileBase := by
     refine ⟨(urlSchemeString_iff "file").mpr ⟨⟨"file", by decide⟩, rfl⟩, by decide,
-      fun _ => ⟨rfl, rfl⟩, trivial, fun _ => ⟨rfl, (fun _ h => by cases h), fun _ => rfl⟩,
+      fun _ => ⟨rfl, rfl⟩, trivial, fun _ => ⟨by simp [badFileBase], trivial, fun _ => rfl⟩,
       fun hns => by simp [badFileBase, URLRecord.isNotSpecial, URLRecord.isSpecial, isSpecialScheme, asciiFile] at hns,
       fun hp => by simp [badFileBase] at hp,
       fun _ => rfl,

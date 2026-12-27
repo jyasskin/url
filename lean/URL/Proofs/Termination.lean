@@ -7,12 +7,12 @@ public import URL.Proofs.StateInvariants
 # Termination, Un-overridden Semantics, and Step Equivalence Proofs
 
 Bridges the Bikeshed-compiled state machine in `URL.Generated`
-(`basicURLParserFullWith_step_*`, `basicURLParserFullWith_dispatch`,
-`basicURLParserFullWith`, `basicURLParserFull`) to clean algebraic step
+(`basicURLParserWith_step_*`, `basicURLParserWith_dispatch`,
+`basicURLParserWith`, `basicURLParser`) to clean algebraic step
 functions (`*Clean`) and `basicURLParserLoop`, proves lexicographic termination
-`urlStepClean_next_decreases`, and proves `basicURLParserFull_no_override`
-equating `(basicURLParserFullWith ... none none).toParseOutcome` to
-`basicURLParserWith` for every WHATWG `Encoding`.
+`urlStepClean_next_decreases`, and proves `basicURLParser_no_override`
+equating `(basicURLParserWith ... none none).toParseOutcome` to
+`basicURLParserClean` for every WHATWG `Encoding`.
 -/
 
 namespace URL.Proofs
@@ -907,8 +907,8 @@ private theorem host_beq_localhost (h : Host) :
           have h2 := congrArg (fun x : Domain => x.val.val) h1
           exact hv h2
         simp [beq_false_of_ne hneH, beq_false_of_ne hv]
-  | ipv4 _ => rfl
-  | ipv6 _ => rfl
+  | ipv4Address _ => rfl
+  | ipv6Address _ => rfl
   | «opaque» _ => rfl
   | empty => rfl
 
@@ -1130,11 +1130,11 @@ local macro_rules
 
 private theorem stepSchemeStart_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .schemeStart (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .schemeStart (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_schemeStart base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_schemeStart base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSchemeStartClean cs s) := by
-  unfold basicURLParserFullWith_step_schemeStart stepSchemeStartClean
+  unfold basicURLParserWith_step_schemeStart stepSchemeStartClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1149,12 +1149,12 @@ private theorem stepSchemeStart_matches_clean (enc0 : Encoding.Encoding) (cs : L
 
 private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .scheme (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .scheme (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_scheme base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_scheme base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSchemeClean cs base s) := by
   have hbuf_asc : isASCIIString (String.ofList s.buffer) = true := hinv.2
-  unfold basicURLParserFullWith_step_scheme stepSchemeClean
+  unfold basicURLParserWith_step_scheme stepSchemeClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1204,11 +1204,11 @@ private theorem stepScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List C
 
 private theorem stepNoScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .noScheme (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .noScheme (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_noScheme base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_noScheme base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepNoSchemeClean cs base s) := by
-  unfold basicURLParserFullWith_step_noScheme stepNoSchemeClean
+  unfold basicURLParserWith_step_noScheme stepNoSchemeClean
   simp_stepm
   cases base with
   | none => simp_stepm; simp [stepRunMatchesClean]
@@ -1237,11 +1237,11 @@ private theorem stepNoScheme_matches_clean (enc0 : Encoding.Encoding) (cs : List
 
 private theorem stepSpecialRelativeOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .specialRelativeOrAuthority (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .specialRelativeOrAuthority (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_specialRelativeOrAuthority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_specialRelativeOrAuthority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSpecialRelativeOrAuthorityClean cs s) := by
-  unfold basicURLParserFullWith_step_specialRelativeOrAuthority stepSpecialRelativeOrAuthorityClean
+  unfold basicURLParserWith_step_specialRelativeOrAuthority stepSpecialRelativeOrAuthorityClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1259,11 +1259,11 @@ private theorem stepSpecialRelativeOrAuthority_matches_clean (enc0 : Encoding.En
 
 private theorem stepPathOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .pathOrAuthority (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .pathOrAuthority (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_pathOrAuthority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_pathOrAuthority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPathOrAuthorityClean cs s) := by
-  unfold basicURLParserFullWith_step_pathOrAuthority stepPathOrAuthorityClean
+  unfold basicURLParserWith_step_pathOrAuthority stepPathOrAuthorityClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1279,11 +1279,11 @@ private theorem stepPathOrAuthority_matches_clean (enc0 : Encoding.Encoding) (cs
 
 private theorem stepRelative_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv (some b) .relative (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv (some b) .relative (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_relative (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_relative (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepRelativeClean cs (some b) s) := by
-  unfold basicURLParserFullWith_step_relative stepRelativeClean
+  unfold basicURLParserWith_step_relative stepRelativeClean
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
@@ -1322,11 +1322,11 @@ private theorem stepRelative_matches_clean (enc0 : Encoding.Encoding) (cs : List
 
 private theorem stepRelativeSlash_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv (some b) .relativeSlash (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv (some b) .relativeSlash (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_relativeSlash (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_relativeSlash (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepRelativeSlashClean cs (some b) s) := by
-  unfold basicURLParserFullWith_step_relativeSlash stepRelativeSlashClean
+  unfold basicURLParserWith_step_relativeSlash stepRelativeSlashClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1360,11 +1360,11 @@ private theorem stepRelativeSlash_matches_clean (enc0 : Encoding.Encoding) (cs :
 
 private theorem stepSpecialAuthoritySlashes_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .specialAuthoritySlashes (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .specialAuthoritySlashes (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_specialAuthoritySlashes base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_specialAuthoritySlashes base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSpecialAuthoritySlashesClean cs s) := by
-  unfold basicURLParserFullWith_step_specialAuthoritySlashes stepSpecialAuthoritySlashesClean
+  unfold basicURLParserWith_step_specialAuthoritySlashes stepSpecialAuthoritySlashesClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1382,11 +1382,11 @@ private theorem stepSpecialAuthoritySlashes_matches_clean (enc0 : Encoding.Encod
 
 private theorem stepSpecialAuthorityIgnoreSlashes_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .specialAuthorityIgnoreSlashes (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .specialAuthorityIgnoreSlashes (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_specialAuthorityIgnoreSlashes base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_specialAuthorityIgnoreSlashes base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepSpecialAuthorityIgnoreSlashesClean cs s) := by
-  unfold basicURLParserFullWith_step_specialAuthorityIgnoreSlashes stepSpecialAuthorityIgnoreSlashesClean
+  unfold basicURLParserWith_step_specialAuthorityIgnoreSlashes stepSpecialAuthorityIgnoreSlashesClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1403,11 +1403,11 @@ private theorem stepSpecialAuthorityIgnoreSlashes_matches_clean (enc0 : Encoding
 private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState)
     (hptr : s.ptr ≤ cs.length) (hbuf : s.buffer.length ≤ s.ptr)
-    (hinv : basicURLParserFullWith_inv base .authority (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .authority (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_authority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_authority base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepAuthorityClean cs s) := by
-  unfold basicURLParserFullWith_step_authority stepAuthorityClean
+  unfold basicURLParserWith_step_authority stepAuthorityClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1456,14 +1456,14 @@ private theorem stepAuthority_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
           simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
           close_next_enc enc0
 
-private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcome Host)
+private theorem stepHost_matches_clean
     (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .host (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .host (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_host hostFn base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
-      (stepHostClean hostFn cs s) := by
-  unfold basicURLParserFullWith_step_host stepHostClean
+      ((basicURLParserWith_step_host base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      (stepHostClean (fun s b => hostParser s b) cs s) := by
+  unfold basicURLParserWith_step_host stepHostClean
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
@@ -1474,7 +1474,7 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
       · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
         simp only [hspf, Bool.false_eq_true, ↓reduceIte]
         (try simp_stepm)
-        cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
+        cases hv : (hostParser (String.ofList s.buffer) (!s.url.isSpecial)).value with
         | none =>
             simp only [URLRecord.isNotSpecial, hv]
             (try simp_stepm); simp [stepRunMatchesClean]
@@ -1492,7 +1492,7 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
           cases hbuf : s.buffer.isEmpty
           · simp only [Bool.false_eq_true, ↓reduceIte]
             (try simp_stepm)
-            cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
+            cases hv : (hostParser (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
                 simp only [URLRecord.isNotSpecial, hv]
                 (try simp_stepm); simp [stepRunMatchesClean]
@@ -1515,7 +1515,7 @@ private theorem stepHost_matches_clean (hostFn : String → Bool → ParseOutcom
           · have hspf : (s.url.isSpecial && s.buffer.isEmpty) = false := Bool.eq_false_iff.mpr hsp
             simp only [hspf, Bool.false_eq_true, ↓reduceIte]
             (try simp_stepm)
-            cases hv : (hostFn (String.ofList s.buffer) (!s.url.isSpecial)).value with
+            cases hv : (hostParser (String.ofList s.buffer) (!s.url.isSpecial)).value with
             | none =>
                 simp only [URLRecord.isNotSpecial, hv]
                 (try simp_stepm); simp [stepRunMatchesClean]
@@ -1553,11 +1553,11 @@ local macro "solve_port_flush" enc0:ident "," s:ident : tactic => `(tactic| (
 
 private theorem stepPort_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .port (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .port (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_port base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_port base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPortClean cs s) := by
-  unfold basicURLParserFullWith_step_port stepPortClean
+  unfold basicURLParserWith_step_port stepPortClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
@@ -1623,12 +1623,12 @@ private theorem stepFileClean_other_q {cs : List Char} {b : URLRecord} {s : URLM
 
 private theorem stepFile_matches_clean_none (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (h0 : cs[s.ptr]? = none)
-    (hinv : basicURLParserFullWith_inv base .file (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .file (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_file base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_file base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepFileClean cs base s) := by
   have _ := getElem?_none_ge h0
-  unfold basicURLParserFullWith_step_file stepFileClean
+  unfold basicURLParserWith_step_file stepFileClean
   simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0]
   simp_stepm
   cases base with
@@ -1643,9 +1643,9 @@ private theorem stepFile_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
 private theorem stepFile_matches_clean_some_fileBase (enc0 : Encoding.Encoding) (cs : List Char) (b : URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) {ch : Char} (h0 : cs[s.ptr]? = some ch)
     (h1 : ch ≠ '/') (h2 : ch ≠ '\\') (hbf : (b.scheme.val == "file") = true)
-    (hinv : basicURLParserFullWith_inv (some b) .file (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv (some b) .file (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_file (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_file (some b) (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepFileClean cs (some b) s) := by
   have _ := getElem?_some_lt' h0
   have hf1 : (ch == '/') = false := beq_false_of_ne h1
@@ -1653,7 +1653,7 @@ private theorem stepFile_matches_clean_some_fileBase (enc0 : Encoding.Encoding) 
   by_cases h3 : ch = '?'
   · subst h3
     rw [stepFileClean_other h0 h1 h2]
-    unfold basicURLParserFullWith_step_file
+    unfold basicURLParserWith_step_file
     simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
       run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, hf1, hf2,
       Bool.or_self, Bool.false_eq_true, Option.isSome_some, Option.getD_some, Bool.true_and, hbf,
@@ -1662,7 +1662,7 @@ private theorem stepFile_matches_clean_some_fileBase (enc0 : Encoding.Encoding) 
   · by_cases h4 : ch = '#'
     · subst h4
       rw [stepFileClean_other h0 h1 h2]
-      unfold basicURLParserFullWith_step_file
+      unfold basicURLParserWith_step_file
       simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
         run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, hf1, hf2, char_hash_beq_q,
         Bool.or_self, Bool.false_eq_true, Option.isSome_some, Option.getD_some, Bool.true_and, hbf,
@@ -1672,7 +1672,7 @@ private theorem stepFile_matches_clean_some_fileBase (enc0 : Encoding.Encoding) 
       have hf3 : (ch == '?') = false := beq_false_of_ne h3
       have hf4 : (ch == '#') = false := beq_false_of_ne h4
       have hsub := codePointSubstringToEnd_ofList cs s.ptr hptr
-      unfold basicURLParserFullWith_step_file
+      unfold basicURLParserWith_step_file
       simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
         run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, hf1, hf2, hf3, hf4,
         Bool.or_self, Bool.false_eq_true, Option.isSome_some, Option.getD_some, Bool.true_and, hbf, hsub,
@@ -1690,9 +1690,9 @@ private theorem stepFile_matches_clean_some_fileBase (enc0 : Encoding.Encoding) 
 
 private theorem stepFile_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .file (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .file (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_file base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_file base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepFileClean cs base s) := by
   cases h0 : cs[s.ptr]? with
   | none => exact stepFile_matches_clean_none enc0 cs base s hptr h0 hinv
@@ -1700,14 +1700,14 @@ private theorem stepFile_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
       have _ := getElem?_some_lt' h0
       by_cases h1 : ch = '/'
       · subst h1
-        unfold basicURLParserFullWith_step_file stepFileClean
+        unfold basicURLParserWith_step_file stepFileClean
         simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
           run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, beq_self_eq_true,
           char_slash_beq_bslash, Bool.true_or, Bool.false_eq_true, run_setState, ↓reduceDIte]
         close_next_enc enc0
       · by_cases h2 : ch = '\\'
         · subst h2
-          unfold basicURLParserFullWith_step_file stepFileClean
+          unfold basicURLParserWith_step_file stepFileClean
           simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
             run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, beq_self_eq_true,
             char_bslash_beq_slash, Bool.false_or, run_bind_recordError, run_setState, ↓reduceDIte]
@@ -1717,7 +1717,7 @@ private theorem stepFile_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
               rw [stepFileClean_other h0 h1 h2]
               have hf1 : (ch == '/') = false := beq_false_of_ne h1
               have hf2 : (ch == '\\') = false := beq_false_of_ne h2
-              unfold basicURLParserFullWith_step_file
+              unfold basicURLParserWith_step_file
               simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
                 run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, hf1, hf2,
                 Bool.or_self, Bool.false_eq_true, Option.isSome_none, Bool.false_and,
@@ -1730,7 +1730,7 @@ private theorem stepFile_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
                 have hf1 : (ch == '/') = false := beq_false_of_ne h1
                 have hf2 : (ch == '\\') = false := beq_false_of_ne h2
                 have hbff : (b.scheme.val == "file") = false := Bool.eq_false_iff.mpr hbf
-                unfold basicURLParserFullWith_step_file
+                unfold basicURLParserWith_step_file
                 simp only [run_bind_currentChar, toStepState, int_ofNat_not_neg, int_ofNat_toNat, ↓reduceIte, h0,
                   run_bind_getMachineState, run_bind_setEnv, option_some_beq_some, hf1, hf2,
                   Bool.or_self, Bool.false_eq_true, Option.isSome_some, Option.getD_some, Bool.true_and,
@@ -1765,13 +1765,13 @@ private theorem stepFileSlashClean_other {cs : List Char} {base : Option URLReco
 
 private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .fileSlash (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .fileSlash (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_fileSlash base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_fileSlash base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepFileSlashClean cs base s) := by
   have hno : s.url.opaquePath = false := hinv.2
   have hbase_inv : Option.elim base True URLRecord.Invariant := hinv.1
-  unfold basicURLParserFullWith_step_fileSlash
+  unfold basicURLParserWith_step_fileSlash
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
@@ -1783,7 +1783,10 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
           by_cases hbf : (b.scheme.val == "file") = true
           · have hbsp : b.isSpecial = true := by
               simp [URLRecord.isSpecial, isSpecialScheme, eq_of_beq hbf]
-            have hb_list : b.path.isList = true := hbase_inv.2.2.2.2.2.2.2.1 hbsp
+            have hb_list : b.path.isList = true := by
+              have hno_b := hbase_inv.2.2.2.2.2.2.2.1 hbsp
+              simp only [URLRecord.opaquePath, URLPath.isList_eq_not_isOpaque] at hno_b ⊢
+              simp [hno_b]
             rcases b with ⟨bs, bu, bpwd, bh, bport, bpath, bq, bfrag⟩
             cases bpath with
             | «opaque» _ => simp [URLPath.isList] at hb_list
@@ -1835,7 +1838,10 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
               by_cases hbf : (b.scheme.val == "file") = true
               · have hbsp : b.isSpecial = true := by
                   simp [URLRecord.isSpecial, isSpecialScheme, eq_of_beq hbf]
-                have hb_list : b.path.isList = true := hbase_inv.2.2.2.2.2.2.2.1 hbsp
+                have hb_list : b.path.isList = true := by
+                  have hno_b := hbase_inv.2.2.2.2.2.2.2.1 hbsp
+                  simp only [URLRecord.opaquePath, URLPath.isList_eq_not_isOpaque] at hno_b ⊢
+                  simp [hno_b]
                 rcases b with ⟨bs, bu, bpwd, bh, bport, bpath, bq, bfrag⟩
                 cases bpath with
                 | «opaque» _ => simp [URLPath.isList] at hb_list
@@ -1871,7 +1877,7 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
                 simp only [hf1, hf2, Bool.or_self, hbff, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
                 close_next_enc enc0
 
-local macro "solve_filehost_flush" hostFn:ident "," enc0:ident "," s:ident : tactic => `(tactic| (
+local macro "solve_filehost_flush" enc0:ident "," s:ident : tactic => `(tactic| (
   (try simp_stepm)
   by_cases hwin : isWindowsDriveLetter (String.ofList ($s).buffer) = true
   · simp only [hwin, ↓reduceDIte, ↓reduceIte]; close_next_enc $enc0
@@ -1882,7 +1888,7 @@ local macro "solve_filehost_flush" hostFn:ident "," enc0:ident "," s:ident : tac
       close_next_enc $enc0
     · have hbuff : ($s).buffer.isEmpty = false := Bool.eq_false_iff.mpr hbuf
       simp only [hbuff, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]; (try simp_stepm)
-      cases hv : (($hostFn) (String.ofList ($s).buffer) (!($s).url.isSpecial)).value with
+      cases hv : (hostParser (String.ofList ($s).buffer) (!($s).url.isSpecial)).value with
       | none =>
           simp only [URLRecord.isNotSpecial, hv]
           (try simp_stepm); simp [stepRunMatchesClean]
@@ -1899,31 +1905,31 @@ local macro "solve_filehost_flush" hostFn:ident "," enc0:ident "," s:ident : tac
                 simp only [hlocf] at hbeq
                 simp only [hbeq, hlocf, Bool.false_eq_true, ↓reduceIte]
                 (try simp_stepm); close_next_enc $enc0
-          | ipv4 a => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
-          | ipv6 ps => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
+          | ipv4Address a => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
+          | ipv6Address ps => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
           | «opaque» o => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
           | empty => simp only [hbeq, Bool.false_eq_true, ↓reduceIte]; close_next_enc $enc0
 ))
 
-private theorem stepFileHost_matches_clean (hostFn : String → Bool → ParseOutcome Host)
+private theorem stepFileHost_matches_clean
     (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .fileHost (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .fileHost (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_fileHost hostFn base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
-      (stepFileHostClean hostFn cs s) := by
-  unfold basicURLParserFullWith_step_fileHost stepFileHostClean
+      ((basicURLParserWith_step_fileHost base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      (stepFileHostClean (fun s b => hostParser s b) cs s) := by
+  unfold basicURLParserWith_step_fileHost stepFileHostClean
   simp_stepm
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
-      solve_filehost_flush hostFn, enc0, s
+      solve_filehost_flush enc0, s
   | some ch =>
       have _ := getElem?_some_lt' h0
       simp_stepm
       by_cases hdelim : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = true
       · simp only [hdelim, ↓reduceIte]
-        solve_filehost_flush hostFn, enc0, s
+        solve_filehost_flush enc0, s
       · have hdelimf : (ch == '/' || ch == '\\' || ch == '?' || ch == '#') = false :=
           Bool.eq_false_iff.mpr hdelim
         simp only [hdelimf, Bool.false_eq_true, ↓reduceIte]
@@ -1948,11 +1954,11 @@ private theorem stepPathStartClean_nonspecial_other {cs : List Char} {s : URLMac
 
 private theorem stepPathStart_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .pathStart (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .pathStart (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_pathStart base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_pathStart base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPathStartClean cs s) := by
-  unfold basicURLParserFullWith_step_pathStart
+  unfold basicURLParserWith_step_pathStart
   simp_stepm
   by_cases hsp : s.url.isSpecial = true
   · simp only [hsp, ↓reduceDIte]
@@ -2025,9 +2031,9 @@ private theorem shortenPathModel_list_eq (sch us pw : Infra.ASCIIString) (ho : O
 
 private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (h0 : cs[s.ptr]? = none)
-    (hinv : basicURLParserFullWith_inv base .path (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .path (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPathClean cs s) := by
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr h0
@@ -2037,7 +2043,7 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
   cases spath with
   | «opaque» _ => simp [URLRecord.opaquePath] at hno
   | list ps =>
-      unfold basicURLParserFullWith_step_path stepPathClean
+      unfold basicURLParserWith_step_path stepPathClean
       rw [run_bind_currentChar_none h0 _ _ rfl rfl]
       simp only [h0]
       unfold applyPathSegment
@@ -2085,9 +2091,9 @@ private theorem stepPath_matches_clean_none (enc0 : Encoding.Encoding) (cs : Lis
 private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) {ch : Char} (h0 : cs[s.ptr]? = some ch)
     (hdelim : (ch == '/' || ch == '?' || ch == '#' || (s.url.isSpecial && ch == '\\')) = true)
-    (hinv : basicURLParserFullWith_inv base .path (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .path (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPathClean cs s) := by
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr h0 hdelim
@@ -2111,7 +2117,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
           .list (if ((sch.val == "file") && (ps.length == 1) && isNormalizedWindowsDriveLetter ps[0]!.val) = true then ps else ps.dropLast) :=
         congrArg URLRecord.path (shortenPath_list_eq sch us pw ho po ps sq sf hno)
       rcases hch_cases with rfl | rfl | rfl | ⟨rfl, hsp_ps⟩
-      · unfold basicURLParserFullWith_step_path stepPathClean
+      · unfold basicURLParserWith_step_path stepPathClean
         rw [run_bind_currentChar_some h0 _ _ rfl rfl]
         simp only [h0]
         unfold applyPathSegment
@@ -2142,7 +2148,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
-      · unfold basicURLParserFullWith_step_path stepPathClean
+      · unfold basicURLParserWith_step_path stepPathClean
         rw [run_bind_currentChar_some h0 _ _ rfl rfl]
         simp only [h0]
         unfold applyPathSegment
@@ -2181,7 +2187,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               simp only [pathList, hdrvf, Bool.false_eq_true, ↓reduceIte]; (try simp_stepm)
               simp only [toASCIIStringOrEmpty_of_isASCII hbuf_asc, appendPathSegment]
               close_next_enc enc0
-      · unfold basicURLParserFullWith_step_path stepPathClean
+      · unfold basicURLParserWith_step_path stepPathClean
         rw [run_bind_currentChar_some h0 _ _ rfl rfl]
         simp only [h0]
         unfold applyPathSegment
@@ -2222,7 +2228,7 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
               close_next_enc enc0
       · have hsp_sh : (URLRecord.shortenPath ⟨sch, us, pw, ho, po, .list ps, sq, sf⟩ hno).isSpecial = true := by
           rw [shortenPath_list_eq]; exact hsp_ps
-        unfold basicURLParserFullWith_step_path stepPathClean
+        unfold basicURLParserWith_step_path stepPathClean
         rw [run_bind_currentChar_some h0 _ _ rfl rfl]
         simp only [h0, hsp_ps, hsp_sh]
         unfold applyPathSegment
@@ -2257,9 +2263,9 @@ private theorem stepPath_matches_clean_delim (enc0 : Encoding.Encoding) (cs : Li
 
 private theorem stepPath_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .path (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .path (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_path base none (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepPathClean cs s) := by
   cases h0 : cs[s.ptr]? with
   | none => exact stepPath_matches_clean_none enc0 cs base s hptr h0 hinv
@@ -2272,7 +2278,7 @@ private theorem stepPath_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
         have hdelimf' : ((ch == '/') || (s.url.isSpecial && (ch == '\\')) || ((ch == '?') || (ch == '#'))) = false := by
           cases h1 : ch == '/' <;> cases h2 : ch == '?' <;> cases h3 : ch == '#' <;>
             cases h4 : s.url.isSpecial <;> cases h5 : ch == '\\' <;> simp_all
-        unfold basicURLParserFullWith_step_path stepPathClean
+        unfold basicURLParserWith_step_path stepPathClean
         rw [run_bind_currentChar_some h0 _ _ rfl rfl]
         simp only [h0]
         simp_stepm
@@ -2311,9 +2317,9 @@ private theorem stepPath_matches_clean (enc0 : Encoding.Encoding) (cs : List Cha
 
 private theorem stepOpaquePath_matches_clean (enc0 : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length)
-    (hinv : basicURLParserFullWith_inv base .opaquePath (toStepState enc0 cs s).env) :
+    (hinv : basicURLParserWith_inv base .opaquePath (toStepState enc0 cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_opaquePath base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
+      ((basicURLParserWith_step_opaquePath base (toStepState enc0 cs s).env hinv).run.run (toStepState enc0 cs s))
       (stepOpaquePathClean cs s) := by
   rcases s with ⟨⟨sch, us, pw, ho, po, spath, sq, sf⟩, st, buf, as, ib, pts, ptr, errs⟩
   dsimp only at hptr
@@ -2321,7 +2327,7 @@ private theorem stepOpaquePath_matches_clean (enc0 : Encoding.Encoding) (cs : Li
   cases spath with
   | list _ => simp [URLRecord.opaquePath] at hop
   | «opaque» opq =>
-      unfold basicURLParserFullWith_step_opaquePath stepOpaquePathClean
+      unfold basicURLParserWith_step_opaquePath stepOpaquePathClean
       cases h0 : cs[ptr]? with
       | none =>
           have _ := getElem?_none_ge h0
@@ -2404,9 +2410,9 @@ private theorem stepOpaquePath_matches_clean (enc0 : Encoding.Encoding) (cs : Li
 private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .query)
     (henc : encodingMatches enc0 s actualEnc)
-    (hinv : basicURLParserFullWith_inv base .query (toStepState actualEnc cs s).env) :
+    (hinv : basicURLParserWith_inv base .query (toStepState actualEnc cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_query base none (toStepState actualEnc cs s).env hinv).run.run (toStepState actualEnc cs s))
+      ((basicURLParserWith_step_query base none (toStepState actualEnc cs s).env hinv).run.run (toStepState actualEnc cs s))
       (stepQueryClean enc0.toQueryEncoder cs s) := by
   let forceUTF8 : Bool := (!s.url.isSpecial || s.url.scheme.val == "ws" || s.url.scheme.val == "wss")
   let effEnc : Encoding.Encoding := if actualEnc != .utf8 && forceUTF8 then .utf8 else actualEnc
@@ -2441,7 +2447,7 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
   have heff_query : ∀ (h_assert : Bikeshed2Lean.isIdentical (effEnc) (Encoding.utf8) = true ∨
         Bikeshed2Lean.isIdentical (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) (PercentEncodeSet.specialQuery) = true ∨
         Bikeshed2Lean.isIdentical (if s.url.isSpecial then PercentEncodeSet.specialQuery else .query) (PercentEncodeSet.formUrlencoded) = true),
-      percentEncodeAfterEncoding effEnc (String.ofList s.buffer)
+      stringPercentEncodeAfterEncoding effEnc (String.ofList s.buffer)
         (if s.url.isSpecial then .specialQuery else .query) h_assert =
       encodeQueryForSchemeRaw enc0.toQueryEncoder s.url.scheme (String.ofList s.buffer) := by
     intro h_assert
@@ -2478,7 +2484,7 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
         · simp [hs]
         · simp [Bool.or_eq_false_iff] at hff; exact absurd hff.1 hs
       · simp only [URLRecord.isSpecial, hff'] at hforce; cases hforce
-  unfold basicURLParserFullWith_step_query stepQueryClean
+  unfold basicURLParserWith_step_query stepQueryClean
   have hcond_eq :
       ((actualEnc != .utf8) && (URLRecord.isNotSpecial s.url || (s.url.scheme.val == "ws" || s.url.scheme.val == "wss"))) =
       (actualEnc != .utf8 && forceUTF8) := by
@@ -2593,11 +2599,11 @@ private theorem stepQuery_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs
 private theorem stepFragment_matches_clean (enc0 actualEnc : Encoding.Encoding) (cs : List Char)
     (base : Option URLRecord) (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hst : s.state = .fragment)
     (henc : encodingMatches enc0 s actualEnc)
-    (hinv : basicURLParserFullWith_inv base .fragment (toStepState actualEnc cs s).env) :
+    (hinv : basicURLParserWith_inv base .fragment (toStepState actualEnc cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_step_fragment base (toStepState actualEnc cs s).env hinv).run.run (toStepState actualEnc cs s))
+      ((basicURLParserWith_step_fragment base (toStepState actualEnc cs s).env hinv).run.run (toStepState actualEnc cs s))
       (stepFragmentClean cs s) := by
-  unfold basicURLParserFullWith_step_fragment stepFragmentClean
+  unfold basicURLParserWith_step_fragment stepFragmentClean
   cases h0 : cs[s.ptr]? with
   | none =>
       have _ := getElem?_none_ge h0
@@ -2680,79 +2686,78 @@ private theorem encodingMatches_eq_of_not_qf {enc0 actualEnc : Encoding.Encoding
   · simp [hnq, hnf] at hmem
 
 theorem dispatch_matches_clean
-    (hostFn : String → Bool → ParseOutcome Host)
     (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hinv : machineInv base s)
     (henc : encodingMatches enc0 s actualEnc)
-    (hinv_gen : basicURLParserFullWith_inv base s.state (toStepState actualEnc cs s).env) :
+    (hinv_gen : basicURLParserWith_inv base s.state (toStepState actualEnc cs s).env) :
     stepRunMatchesClean enc0 cs
-      ((basicURLParserFullWith_dispatch hostFn base none s.state (toStepState actualEnc cs s).env hinv_gen).run.run
+      ((basicURLParserWith_dispatch base none s.state (toStepState actualEnc cs s).env hinv_gen).run.run
         (toStepState actualEnc cs s))
-      (urlStepClean hostFn enc0.toQueryEncoder cs base s) := by
+      (urlStepClean (fun s b => hostParser s b) enc0.toQueryEncoder cs base s) := by
   rcases s with ⟨url, st, buf, as, ib, pts, ptr, errs⟩
   cases st
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepSchemeStart_matches_clean actualEnc cs base ⟨url, .schemeStart, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepScheme_matches_clean actualEnc cs base ⟨url, .scheme, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepNoScheme_matches_clean actualEnc cs base ⟨url, .noScheme, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepSpecialRelativeOrAuthority_matches_clean actualEnc cs base ⟨url, .specialRelativeOrAuthority, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepPathOrAuthority_matches_clean actualEnc cs base ⟨url, .pathOrAuthority, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     rcases hinv.2.2.1 (by simp) with ⟨b, rfl, _⟩
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepRelative_matches_clean actualEnc cs b ⟨url, .relative, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
     rcases hinv.2.2.1 (by simp) with ⟨b, rfl, _⟩
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepRelativeSlash_matches_clean actualEnc cs b ⟨url, .relativeSlash, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepSpecialAuthoritySlashes_matches_clean actualEnc cs base ⟨url, .specialAuthoritySlashes, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepSpecialAuthorityIgnoreSlashes_matches_clean actualEnc cs base ⟨url, .specialAuthorityIgnoreSlashes, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepAuthority_matches_clean actualEnc cs base ⟨url, .authority, buf, as, ib, pts, ptr, errs⟩ hptr (hinv.1 rfl) hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
-      stepHost_matches_clean hostFn actualEnc cs base ⟨url, .host, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
+      stepHost_matches_clean actualEnc cs base ⟨url, .host, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, basicURLParserFullWith_step_hostname, urlStepClean] using
-      stepHost_matches_clean hostFn actualEnc cs base ⟨url, .hostname, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+    simpa [basicURLParserWith_dispatch, basicURLParserWith_step_hostname, urlStepClean] using
+      stepHost_matches_clean actualEnc cs base ⟨url, .hostname, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepPort_matches_clean actualEnc cs base ⟨url, .port, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepFile_matches_clean actualEnc cs base ⟨url, .file, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepFileSlash_matches_clean actualEnc cs base ⟨url, .fileSlash, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
-      stepFileHost_matches_clean hostFn actualEnc cs base ⟨url, .fileHost, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
+      stepFileHost_matches_clean actualEnc cs base ⟨url, .fileHost, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepPathStart_matches_clean actualEnc cs base ⟨url, .pathStart, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepPath_matches_clean actualEnc cs base ⟨url, .path, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
   · have ha := encodingMatches_eq_of_not_qf henc (by simp) (by simp); subst ha
-    simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+    simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepOpaquePath_matches_clean actualEnc cs base ⟨url, .opaquePath, buf, as, ib, pts, ptr, errs⟩ hptr hinv_gen
-  · simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+  · simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepQuery_matches_clean enc0 actualEnc cs base ⟨url, .query, buf, as, ib, pts, ptr, errs⟩ hptr rfl henc hinv_gen
-  · simpa [basicURLParserFullWith_dispatch, urlStepClean] using
+  · simpa [basicURLParserWith_dispatch, urlStepClean] using
       stepFragment_matches_clean enc0 actualEnc cs base ⟨url, .fragment, buf, as, ib, pts, ptr, errs⟩ hptr rfl henc hinv_gen
 
 /-! ## Lexicographic Termination of `urlStepClean` -/
@@ -3043,7 +3048,7 @@ decreasing_by
   · exact Prod.Lex.left _ _ hlt
   · rw [heq]; exact Prod.Lex.right _ hrem
 
-def basicURLParserWith (hostFn : String → Bool → ParseOutcome Host)
+def basicURLParserClean (hostFn : String → Bool → ParseOutcome Host)
     (enc : QueryEncoder) (input : String) (base : Option URLRecord) :
     ParseOutcome URLRecord :=
   let (cs, preErrs) := preprocessInputList input.toList
@@ -3054,7 +3059,7 @@ def basicURLParserWith (hostFn : String → Bool → ParseOutcome Host)
 
 def basicURLParser_patched (enc : QueryEncoder)
     (input : String) (base : Option URLRecord) : ParseOutcome URLRecord :=
-  basicURLParserWith hostParser_patched enc input base
+  basicURLParserClean hostParser_patched enc input base
 
 theorem loop_done {hostFn : String → Bool → ParseOutcome Host}
     {enc : QueryEncoder} {cs : List Char} {base : Option URLRecord}
@@ -3385,8 +3390,7 @@ private theorem urlStepClean_machineInv
     split at hstep <;> cases hstep <;> simp [machineInv, hst]
 
 private theorem runStateMachineInv_eq_basicURLParserLoop
-    (hostFn : String → Bool → ParseOutcome Host)
-    (w : basicURLParserFullWith_Invariants hostFn)
+    (w : basicURLParserWith_Invariants)
     (enc0 actualEnc : Encoding.Encoding) (cs : List Char) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false)
     (s : URLMachineState) (hptr : s.ptr ≤ cs.length) (hinv : machineInv base s)
@@ -3394,34 +3398,34 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
     (hs : (w base none none).StrongInv s.state (toStepState actualEnc cs s).env) :
     URLStepResult.toParseOutcome
       (Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
-        (basicURLParserFullWith_dispatch hostFn base none)
-        (basicURLParserFullWith_progress hostFn base none)
+        (basicURLParserWith_dispatch base none)
+        (basicURLParserWith_progress base none)
         (w base none none).StrongInv
         (w base none none).weaken
         (w base none none).preserve_ok
         (toStepState actualEnc cs s) hs) =
-      basicURLParserLoop hostFn enc0.toQueryEncoder cs base s hptr := by
+      basicURLParserLoop (fun s b => hostParser s b) enc0.toQueryEncoder cs base s hptr := by
   have hinv_gen := (w base none none).weaken s.state (toStepState actualEnc cs s).env hs
-  have hmatch := dispatch_matches_clean hostFn enc0 actualEnc cs base s hptr hinv henc hinv_gen
+  have hmatch := dispatch_matches_clean enc0 actualEnc cs base s hptr hinv henc hinv_gen
   rw [Bikeshed2Lean.runStateMachineInvLoop.eq_def]
   split
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
+      cases hclean : urlStepClean (fun s b => hostParser s b) enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
       · exact False.elim hmatch
       · rw [loop_done hclean]; rcases hmatch with ⟨hu, herrs⟩
         simp [URLStepResult.toParseOutcome, hu, herrs]
       · exact False.elim hmatch
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
+      cases hclean : urlStepClean (fun s b => hostParser s b) enc0.toQueryEncoder cs base s <;> rw [hclean] at hmatch
       · exact False.elim hmatch
       · exact False.elim hmatch
       · rw [loop_fail hclean]; simp only [stepRunMatchesClean] at hmatch
         simp [URLStepResult.toParseOutcome, hmatch]
   · next s' hrun =>
       rw [hrun] at hmatch
-      cases hclean : urlStepClean hostFn enc0.toQueryEncoder cs base s with
+      cases hclean : urlStepClean (fun s b => hostParser s b) enc0.toQueryEncoder cs base s with
       | fail errs =>
           rw [hclean] at hmatch; exact False.elim hmatch
       | done u errs =>
@@ -3437,8 +3441,8 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
             have := congrArg Bikeshed2Lean.StateMachineState.input hst_eq
             simpa [toStepState] using this
           have hnotge : ¬(s'.pointer ≥ (s'.input.length : Int)) := by rw [hin]; omega
-          have hdec := urlStepClean_next_decreases hostFn enc0.toQueryEncoder cs base s m' hptr hclean
-          have hinv' := urlStepClean_machineInv hostFn enc0.toQueryEncoder cs base hbase s m' hinv hclean
+          have hdec := urlStepClean_next_decreases (fun s b => hostParser s b) enc0.toQueryEncoder cs base s m' hptr hclean
+          have hinv' := urlStepClean_machineInv (fun s b => hostParser s b) enc0.toQueryEncoder cs base hbase s m' hinv hclean
           have hs'_raw := (w base none none).preserve_ok (toStepState actualEnc cs s) hs s' hrun
           simp only [hnotge, ↓reduceDIte]
           have hstep_eq : ({ s' with pointer := s'.pointer + 1 } : URLStepState) = toStepState actualEnc' cs m' := hst_eq
@@ -3456,19 +3460,19 @@ private theorem runStateMachineInv_eq_basicURLParserLoop
                 (h2 : (w base none none).StrongInv s2.state s2.env),
                 s1 = s2 →
                 Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
-                  (basicURLParserFullWith_dispatch hostFn base none)
-                  (basicURLParserFullWith_progress hostFn base none)
+                  (basicURLParserWith_dispatch base none)
+                  (basicURLParserWith_progress base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok
                   s1 h1 =
                 Bikeshed2Lean.runStateMachineInvLoop URLParserState.rank
-                  (basicURLParserFullWith_dispatch hostFn base none)
-                  (basicURLParserFullWith_progress hostFn base none)
+                  (basicURLParserWith_dispatch base none)
+                  (basicURLParserWith_progress base none)
                   (w base none none).StrongInv (w base none none).weaken (w base none none).preserve_ok
                   s2 h2 := by
             rintro s1 _ h1 h2 rfl; rfl
           rw [haux { s' with pointer := s'.pointer + 1 } (toStepState actualEnc' cs m') hs'_raw hs' hstep_eq,
             loop_next hclean hdec.1]
-          exact runStateMachineInv_eq_basicURLParserLoop hostFn w enc0 actualEnc' cs base hbase m' hdec.1 hinv' henc' hs'
+          exact runStateMachineInv_eq_basicURLParserLoop w enc0 actualEnc' cs base hbase m' hdec.1 hinv' henc' hs'
 termination_by (s.state.rank, cs.length - s.ptr)
 decreasing_by
   rcases hdec.2 with hlt' | ⟨heq, hrem⟩
@@ -3483,25 +3487,21 @@ theorem base_invariant_of_all {base : Option URLRecord}
   | none => trivial
   | some b => exact hbase b rfl
 
-/-- Exact equivalence between the Bikeshed-compiled `basicURLParserFullWith` (with `url = none`,
-    `stateOverride = none`) and `basicURLParserWith` for every WHATWG `Encoding`, assuming
+/-- Exact equivalence between the Bikeshed-compiled `basicURLParserWith` (with `url = none`,
+    `stateOverride = none`) and `basicURLParserClean hostParser` for every WHATWG `Encoding`, assuming
     any non-null base URL satisfies `URLRecord.Invariant`. -/
-theorem basicURLParserFull_no_override
-    (hostFn : String → Bool → ParseOutcome Host)
-    (w : basicURLParserFullWith_Invariants hostFn)
+theorem basicURLParser_no_override
+    (w : basicURLParserWith_Invariants)
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (h_base_inv : Option.elim base True URLRecord.Invariant) :
-    URLStepResult.toParseOutcome (basicURLParserFullWith hostFn w input base encoding none none
+    URLStepResult.toParseOutcome (basicURLParserWith w input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
-      basicURLParserWith hostFn (Encoding.getOutputEncoding encoding).toQueryEncoder input base := by
+      basicURLParserClean (fun s b => hostParser s b) (Encoding.getOutputEncoding encoding).toQueryEncoder input base := by
   have hbase : ∀ b, base = some b → b.isSpecial = true → b.opaquePath = false := by
     intro b hb hsp
     subst hb
-    have hlist := h_base_inv.2.2.2.2.2.2.2.1 hsp
-    simp only [URLRecord.opaquePath]
-    simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
-    exact hlist
-  unfold basicURLParserFullWith Bikeshed2Lean.runStateMachineInv basicURLParserWith preprocessInputList trimC0SpaceList
+    exact h_base_inv.2.2.2.2.2.2.2.1 hsp
+  unfold basicURLParserWith Bikeshed2Lean.runStateMachineInv basicURLParserClean preprocessInputList trimC0SpaceList
   dsimp only
   simp only [Option.isNone_none, Option.getD_none, ↓reduceIte, List.nil_append, String.toList_ofList]
   let cs0 := (trimList isC0OrSpace input.toList).filter (fun c => !isASCIITabOrNewline c)
@@ -3518,14 +3518,14 @@ theorem basicURLParserFull_no_override
       passwordTokenSeen := false,
       ptr := 0,
       errors := errs0 }
-  exact runStateMachineInv_eq_basicURLParserLoop hostFn w
+  exact runStateMachineInv_eq_basicURLParserLoop w
     (Encoding.getOutputEncoding encoding) (Encoding.getOutputEncoding encoding)
     cs0 base hbase m0 (Nat.zero_le _)
     (by simp [m0, machineInv, URLRecord.opaquePath, URLPath.isOpaque])
     (Or.inl rfl)
     ((w base none none).init m0.state (toStepState (Encoding.getOutputEncoding encoding) cs0 m0).env
-      (by simp [m0, basicURLParserFullWith_initPre, basicURLParserFullWith_inv,
-                basicURLParserFullWith_stateAssert, h_base_inv]))
+      (by simp [m0, basicURLParserWith_initPre, basicURLParserWith_inv,
+                basicURLParserWith_stateAssert, h_base_inv]))
 
 end
 

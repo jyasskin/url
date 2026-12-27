@@ -6,7 +6,7 @@ public import URL.Proofs.HostEquiv
 /-!
 # URL Representation Invariants and Parser Preservation
 
-Proves `basicURLParserWith_preserves_invariants` and `basicURLParserFull_preserves_base_url_invariant`
+Proves `basicURLParserWith_preserves_invariants` and `basicURLParser_preserves_base_url_invariant`
 for ALL non-failure parses (with or without validation errors) against the Bikeshed-compiled
 `Host.Invariant`, `URLRecord.Invariant`, and `BaseURLInvariant` (`URL.Generated`) together with
 `HostFnValid` (`URL.Spec`).
@@ -29,8 +29,8 @@ private def ValidSchemeHostPriv (scheme : Infra.ASCIIString) : Option Host → P
   | none => ¬ isSpecialScheme scheme
   | some .empty => scheme.val = "file" ∨ ¬ isSpecialScheme scheme
   | some (.domain d) => isSpecialScheme scheme ∧ Host.Invariant (.domain d)
-  | some (.ipv4 a) => isSpecialScheme scheme ∧ Host.Invariant (.ipv4 a)
-  | some (.ipv6 ps) => Host.Invariant (.ipv6 ps)
+  | some (.ipv4Address a) => isSpecialScheme scheme ∧ Host.Invariant (.ipv4Address a)
+  | some (.ipv6Address ps) => Host.Invariant (.ipv6Address ps)
   | some (.opaque v) => ¬ isSpecialScheme scheme ∧ Host.Invariant (.opaque v)
 
 private def ValidPathForURLPriv (u : URLRecord) : Prop :=
@@ -40,10 +40,10 @@ private def ValidPathForURLPriv (u : URLRecord) : Prop :=
   | .list _ => True
 
 private theorem isEmptyHost_iff (h : Option Host) :
-    (match h with | some .empty => true | _ => false) = true ↔ h = some .empty := by
+    (match h with | some v => v.isEmpty | none => false) = true ↔ h = some .empty := by
   cases h with
   | none => simp
-  | some x => cases x <;> simp
+  | some x => cases x <;> simp [Host.isEmpty]
 
 private theorem urlRecord_invariant_mk (u : URLRecord)
     (hsch : isURLSchemeString u.scheme.val = true ∧ u.scheme.val = asciiLowercase u.scheme.val)
@@ -70,8 +70,8 @@ private theorem urlRecord_invariant_mk (u : URLRecord)
         rw [hh] at hho
         cases h with
         | domain _ => exact hho.2
-        | ipv4 _ => exact hho.2
-        | ipv6 _ => exact hho
+        | ipv4Address _ => exact hho.2
+        | ipv6Address _ => exact hho
         | «opaque» _ => exact hho.2
         | empty => trivial
   · intro hsp
@@ -82,37 +82,37 @@ private theorem urlRecord_invariant_mk (u : URLRecord)
         exact False.elim (hho hsp)
     | some h =>
         rw [hh] at hho
-        refine ⟨rfl, ?_, ?_⟩
-        · intro v heq
-          simp only [Option.some.injEq] at heq
-          subst heq
-          exact hho.1 hsp
-        · intro heq
-          simp only [Option.some.injEq] at heq
-          subst heq
-          rcases hho with hf | hnsp
-          · exact hf
-          · exact False.elim (hnsp hsp)
+        refine ⟨by simp, ?_, ?_⟩
+        · cases h with
+          | «opaque» _ => exact hho.1 hsp
+          | _ => trivial
+        · cases h with
+          | empty =>
+              intro _
+              rcases hho with hf | hnsp
+              · exact hf
+              · exact False.elim (hnsp hsp)
+          | _ => intro hf; exact False.elim hf
   · intro hnsp
     have hsp_f : isSpecialScheme u.scheme = false := by
       simpa [URLRecord.isNotSpecial, URLRecord.isSpecial] using hnsp
     cases hh : u.host with
-    | none => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+    | none => exact ⟨trivial, trivial⟩
     | some h =>
         rw [hh] at hho
         cases h with
         | domain d =>
             have : isSpecialScheme u.scheme = true := hho.1
             rw [hsp_f] at this; cases this
-        | ipv4 a =>
+        | ipv4Address a =>
             have : isSpecialScheme u.scheme = true := hho.1
             rw [hsp_f] at this; cases this
-        | ipv6 _ => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
-        | «opaque» _ => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
-        | empty => exact ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩
+        | ipv6Address _ => exact ⟨trivial, trivial⟩
+        | «opaque» _ => exact ⟨trivial, trivial⟩
+        | empty => exact ⟨trivial, trivial⟩
   · intro hps
     cases hpt : u.port with
-    | none => simp [hpt] at hps
+    | none => exact False.elim (hps hpt)
     | some p =>
         rcases hpo p hpt with ⟨hhs, hne, hnf, hnop, hnd⟩
         refine ⟨Bool.eq_false_iff.mpr hnop, ?_, fun heq => hnd heq.symm⟩
@@ -123,7 +123,7 @@ private theorem urlRecord_invariant_mk (u : URLRecord)
         | some x => cases x <;> simp [cannotHaveUsernamePasswordPort, hh, hneq_f] at hne ⊢
   · intro hsp
     cases hup : u.path with
-    | list _ => rfl
+    | list _ => simp [URLRecord.opaquePath, hup]
     | «opaque» op =>
         unfold ValidPathForURLPriv at hpa
         rw [hup] at hpa
@@ -150,8 +150,7 @@ private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invarian
   · cases hh : u.host with
     | none =>
         intro hsp
-        have h1 := (hsp_host hsp).1
-        simp [hh] at h1
+        exact (hsp_host hsp).1 hh
     | some h =>
         simp only [hh, Option.elim_some] at hhost_inv
         cases h with
@@ -159,23 +158,31 @@ private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invarian
             refine ⟨?_, hhost_inv⟩
             cases hs : isSpecialScheme u.scheme
             · have hns : u.isNotSpecial = true := by simp [URLRecord.isNotSpecial, URLRecord.isSpecial, hs]
-              exact False.elim ((hnsp_host hns).1 d hh)
+              have h1 := (hnsp_host hns).1
+              rw [hh] at h1
+              exact False.elim h1
             · rfl
-        | ipv4 a =>
+        | ipv4Address a =>
             refine ⟨?_, hhost_inv⟩
             cases hs : isSpecialScheme u.scheme
             · have hns : u.isNotSpecial = true := by simp [URLRecord.isNotSpecial, URLRecord.isSpecial, hs]
-              exact False.elim ((hnsp_host hns).2 a hh)
+              have h2 := (hnsp_host hns).2
+              rw [hh] at h2
+              exact False.elim h2
             · rfl
-        | ipv6 ps => exact hhost_inv
+        | ipv6Address ps => exact hhost_inv
         | «opaque» v =>
             refine ⟨?_, hhost_inv⟩
             intro hsp
-            exact (hsp_host hsp).2.1 v hh
+            have h1 := (hsp_host hsp).2.1
+            rw [hh] at h1
+            exact h1
         | empty =>
             cases hs : isSpecialScheme u.scheme
             · exact Or.inr (by simp [hs])
-            · exact Or.inl ((hsp_host hs).2.2 hh)
+            · have h2 := (hsp_host hs).2.2
+              rw [hh] at h2
+              exact Or.inl (h2 trivial)
   · intro hbad
     apply hcr
     simp only [cannotHaveUsernamePasswordPort, Bool.or_eq_true, Option.isNone_iff_eq_none, beq_iff_eq]
@@ -203,7 +210,8 @@ private theorem urlRecord_invariant_elim {u : URLRecord} (h : URLRecord.Invarian
         refine ⟨?_, hop_path hop⟩
         intro hsp
         have hlist := hsp_list hsp
-        simp [hup] at hlist
+        rw [hop] at hlist
+        cases hlist
 
 private theorem urlRecord_invariant_with_query {u : URLRecord} (q : Option Infra.ASCIIString)
     (h : URLRecord.Invariant u) : URLRecord.Invariant { u with query := q } := by
@@ -442,7 +450,7 @@ private theorem utf8EncodeCharList_ne_nil (c : Char) : utf8EncodeCharList c ≠ 
 
 private theorem opaqueHostParser_valid {inp : String} {h : Host} {errs : List ValidationError}
     (ho : opaqueHostParser inp = ⟨some h, errs⟩) :
-    Host.Invariant h ∧ (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4 a) ∧ (inp ≠ "" → h ≠ .empty) := by
+    Host.Invariant h ∧ (∀ d, h ≠ .domain d) ∧ (∀ a, h ≠ .ipv4Address a) ∧ (inp ≠ "" → h ≠ .empty) := by
   rw [opaqueHostParser_eq_clean] at ho
   unfold opaqueHostParserClean at ho
   split at ho
@@ -496,7 +504,7 @@ private def domainParserFalseCleanInv (domain : String) : ParseOutcome Domain :=
   | some result =>
       if h : result.val == "" then ⟨none, errs⟩
       else if result.toList.any isForbiddenDomainCodePoint then ⟨none, errs⟩
-      else ⟨some ⟨result, by simpa using h⟩, errs⟩
+      else ⟨some ⟨result, by simpa [isDomain, bne_iff_ne] using h⟩, errs⟩
 
 private theorem domainParser_false_eq_clean_inv (domain : String) :
     domainParser domain false = domainParserFalseCleanInv domain := by
@@ -542,7 +550,7 @@ private theorem domainParser_valid (domain : String) {res : Domain} {errs : List
   have hcheck : ∀ (r : Infra.ASCIIString) (e : List ValidationError),
       (if h : r.val == "" then ⟨none, e⟩
        else if r.toList.any isForbiddenDomainCodePoint then ⟨none, e⟩
-       else ⟨some ⟨r, by simpa using h⟩, e⟩) = (⟨some res, errs⟩ : ParseOutcome Domain) →
+       else ⟨some ⟨r, by simpa [isDomain, bne_iff_ne] using h⟩, e⟩) = (⟨some res, errs⟩ : ParseOutcome Domain) →
       res.val.val ≠ "" ∧ ∀ c ∈ res.val.val.toList, isForbiddenDomainCodePoint c = false := by
     intro r e h0
     by_cases he : (r.val == "") = true
@@ -575,7 +583,7 @@ private def hostParserCleanInv (input : String) (isOpaque : Bool) : ParseOutcome
       ⟨none, [.ipv6Unclosed]⟩
     else
       let pRes := ipv6Parser (String.ofList ((input.toList.drop 1).dropLast))
-      ⟨pRes.value.map Host.ipv6, pRes.errors⟩
+      ⟨pRes.value.map Host.ipv6Address, pRes.errors⟩
   else if isOpaque then
     opaqueHostParser input
   else
@@ -589,7 +597,7 @@ private def hostParserCleanInv (input : String) (isOpaque : Bool) : ParseOutcome
         if endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical then
           let errs2 := if !isASCIIString input then errs1 ++ [.ipv4NonASCIIInput] else errs1
           let pRes4 := ipv4Parser asciiDomain.val
-          ⟨pRes4.value.map Host.ipv4, errs2 ++ pRes4.errors⟩
+          ⟨pRes4.value.map Host.ipv4Address, errs2 ++ pRes4.errors⟩
         else
           ⟨some (.domain asciiDomain), errs1⟩
 
@@ -602,7 +610,7 @@ private theorem hostParser_eq_clean_inv (input : String) (isOpaque : Bool) :
   by_cases hsw : input.startsWith "[" = true
   · simp only [hsw, ↓reduceIte]
     by_cases hew : input.endsWith "]" = true
-    · simp only [hew, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.nil_append]
+    · simp only [hew, Bool.not_true, Bool.false_eq_true, ↓reduceIte, List.nil_append, String.toList_ofList]
       cases (ipv6Parser (String.ofList ((input.toList.drop 1).dropLast))).value <;> rfl
     · have hewf : input.endsWith "]" = false := Bool.eq_false_iff.mpr hew
       simp [hewf]
@@ -701,14 +709,12 @@ private theorem asciiLowerChar_idem (c : Char) :
   unfold asciiLowerChar Infra.asciiLowerChar
   split
   · next hu =>
-    simp only [Infra.isASCIIUpperAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
+    simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
     have hlt : c.toNat + 32 < 0xD800 := by omega
-    have hlow : Infra.isASCIIUpperAlpha (Char.ofNat (c.toNat + 32)) = false := by
-      simp only [Infra.isASCIIUpperAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_false_iff,
-        decide_eq_false_iff_not, Nat.not_le]
+    have hlow : ¬(65 ≤ (Char.ofNat (c.toNat + 32)).toNat ∧ (Char.ofNat (c.toNat + 32)).toNat ≤ 90) := by
       rw [char_ofNat_toNat_lt (Or.inl hlt)]
-      right; omega
-    simp [hlow]
+      omega
+    simp [Bikeshed2Lean.CharLike.toNat_char, Bikeshed2Lean.CharLike.ofNat_char, hlow]
   · simp
 
 private theorem isASCIIAlpha_asciiLowerChar {c : Char} (h : isASCIIAlpha c = true) :
@@ -716,7 +722,7 @@ private theorem isASCIIAlpha_asciiLowerChar {c : Char} (h : isASCIIAlpha c = tru
   unfold asciiLowerChar Infra.asciiLowerChar
   split
   · next hu =>
-    simp only [Infra.isASCIIUpperAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
+    simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
     have hlt : c.toNat + 32 < 0xD800 := by omega
     simp only [isASCIIAlpha, Infra.isASCIIAlpha, Infra.isASCIIUpperAlpha, Infra.isASCIILowerAlpha,
       Bikeshed2Lean.CharLike.toNat_char, Bikeshed2Lean.CharLike.ofNat_char,
@@ -730,7 +736,7 @@ private theorem isURLSchemeContinuationChar_asciiLowerChar {c : Char} (h : isURL
   unfold asciiLowerChar Infra.asciiLowerChar
   split
   · next hu =>
-    simp only [Infra.isASCIIUpperAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
+    simp only [Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq] at hu
     have hlt : c.toNat + 32 < 0xD800 := by omega
     have hlow : Infra.isASCIILowerAlpha (Char.ofNat (c.toNat + 32)) = true := by
       simp only [Infra.isASCIILowerAlpha, Bikeshed2Lean.CharLike.toNat_char, Bool.and_eq_true, decide_eq_true_eq]
@@ -1202,12 +1208,12 @@ private theorem hostValid_from_fn {hostFn : String → Bool → ParseOutcome Hos
         · exact ⟨hs, hinv⟩
         · have ht : (!isSpecialScheme scheme) = true := by simp [hs]
           exact False.elim ((hnsp ht).1 d rfl)
-    | ipv4 a =>
+    | ipv4Address a =>
         by_cases hs : isSpecialScheme scheme
         · exact ⟨hs, hinv⟩
         · have ht : (!isSpecialScheme scheme) = true := by simp [hs]
           exact False.elim ((hnsp ht).2 a rfl)
-    | ipv6 ps => exact hinv
+    | ipv6Address ps => exact hinv
     | «opaque» v =>
         by_cases hs : isSpecialScheme scheme
         · have hf : (!isSpecialScheme scheme) = false := by simp [hs]
@@ -1369,8 +1375,8 @@ private theorem phaseFileHost_preserves (hostFn : String → Bool → ParseOutco
                 have := hnf rfl
                 cases h with
                 | domain d => exact ⟨by simp [isSpecialScheme, hsch], hinv_h⟩
-                | ipv4 a => exact ⟨by simp [isSpecialScheme, hsch], hinv_h⟩
-                | ipv6 ps => exact hinv_h
+                | ipv4Address a => exact ⟨by simp [isSpecialScheme, hsch], hinv_h⟩
+                | ipv6Address ps => exact hinv_h
                 | «opaque» v => exact False.elim (this.1 v rfl)
                 | empty => exact False.elim (this.2 rfl)
               have hissp : isSpecialScheme url.scheme = true := by simp [isSpecialScheme, hsch]
@@ -1651,10 +1657,8 @@ private theorem phaseRelative_preserves (hostFn : String → Bool → ParseOutco
 
 private theorem base_non_opaque_of_special (b : URLRecord) (hb : URLRecord.Invariant b)
     (hsp : b.isSpecial = true) : ¬ b.opaquePath := by
-  have hlist := hb.2.2.2.2.2.2.2.1 hsp
-  simp only [URLRecord.opaquePath]
-  simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
-  simp [hlist]
+  have hno := hb.2.2.2.2.2.2.2.1 hsp
+  simp [hno]
 
 /-- **Main Invariant Preservation Theorem**: for any `hostFn` satisfying `HostFnValid`
 (covering both `hostParser_patched` and `hostParser_unmodified`), any valid base URL (or `none`),
@@ -1766,13 +1770,13 @@ theorem phasedParserWith_preserves_invariants
           · exact phaseOpaquePath_preserves enc { scheme := schemeASCII, path := .opaque Infra.ASCIIString.empty } _ _ hsch'
               (by simp [URLRecord.isSpecial, hspf]) rfl rfl rfl rfl ⟨Infra.ASCIIString.empty, rfl⟩ u errs h
 
-/-- State-machine invariant preservation for `basicURLParserWith`. -/
+/-- State-machine invariant preservation for `basicURLParserClean`. -/
 theorem basicURLParserWith_preserves_invariants
     (hostFn : String → Bool → ParseOutcome Host) (hfn : HostFnValid hostFn)
     (enc : CheckedQueryEncoder) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
-    (h : basicURLParserWith hostFn enc.toQueryEncoder input base = ⟨some u, errs⟩) :
+    (h : basicURLParserClean hostFn enc.toQueryEncoder input base = ⟨some u, errs⟩) :
     BaseURLInvariant u := by
   rw [basicURLParserWith_eq_phasedParserWith hostFn enc.toQueryEncoder input base] at h
   exact phasedParserWith_preserves_invariants hostFn hfn enc input base hbase h
@@ -1787,24 +1791,21 @@ theorem basicURLParser_patched_preserves_invariants
     enc input base hbase h
 
 theorem urlInvariant_non_opaque_of_special {b : URLRecord} (hb : URLRecord.Invariant b)
-    (hsp : b.isSpecial = true) : b.opaquePath = false := by
-  have hlist := hb.2.2.2.2.2.2.2.1 hsp
-  simp only [URLRecord.opaquePath]
-  simp only [URLPath.isList_eq_not_isOpaque, Bool.not_eq_true'] at hlist
-  exact hlist
+    (hsp : b.isSpecial = true) : b.opaquePath = false :=
+  hb.2.2.2.2.2.2.2.1 hsp
 
-theorem basicURLParserFull_preserves_base_url_invariant
+theorem basicURLParser_preserves_base_url_invariant
     (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord)
     (hbase : ∀ b, base = some b → BaseURLInvariant b)
     {u : URLRecord} {errs : List ValidationError}
     (h_base_inv : Option.elim base True URLRecord.Invariant :=
       base_invariant_of_all (fun b hb => (hbase b hb).1))
-    (h : URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
+    (h : URLStepResult.toParseOutcome (basicURLParser input base encoding none none
         (by simp) (by simp) h_base_inv (by trivial) (by trivial)) = ⟨some u, errs⟩) :
     BaseURLInvariant u := by
-  have hp := basicURLParserFull_no_override hostParser_patched (urlMachineInvWitness hostParser_patched)
+  have hp := basicURLParser_no_override urlMachineInvWitness
     encoding input base h_base_inv
-  change URLStepResult.toParseOutcome (basicURLParserFull input base encoding none none
+  change URLStepResult.toParseOutcome (basicURLParser input base encoding none none
       (by simp) (by simp) h_base_inv (by trivial) (by trivial)) =
       basicURLParser_patched (Encoding.getOutputEncoding encoding).toQueryEncoder input base at hp
   rw [h] at hp

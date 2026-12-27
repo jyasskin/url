@@ -5,8 +5,8 @@ public import URL.Proofs.Compat
 /-!
 # Algebraic Model Types and Clean Recursive Views for `URL.Generated`
 
-Non-normative inductive derivations (`ValidIPv4Derivation`, `ValidIPv6Derivation`,
-`ValidHostDerivation`, `ValidOpaqueHostDerivation`, `ValidURLDerivation`, ...),
+Non-normative inductive derivations (`ValidIPv4AddressParseTree`, `ValidIPv6AddressParseTree`,
+`ValidHostParseTree`, `ValidOpaqueHostParseTree`, `ValidURLParseTree`, ...),
 structural parsers (`percentDecodeBytesClean`, `ipv4ParserClean`, `ipv6ParserClean`,
 `opaqueHostParserClean`), and pure percent-encoding/URL-unit helpers used by
 the equivalence, invariant, and serializer proofs.
@@ -50,7 +50,7 @@ def utf8PercentEncodeList (set : Char → Bool) (cs : List Char) : List Char :=
 def utf8PercentEncodeString (s : String) (set : Char → Bool) : String :=
   String.ofList (utf8PercentEncodeList set s.toList)
 
-def percentEncodeAfterEncodingUTF8 (input : String) (set : Char → Bool)
+def stringPercentEncodeAfterEncodingUTF8 (input : String) (set : Char → Bool)
     (spaceAsPlus : Bool := false) : String :=
   let bs := utf8EncodeString input
   String.ofList <| bs.flatMap fun b =>
@@ -355,7 +355,7 @@ def opaqueHostParserClean (inp : String) : ParseOutcome Host :=
     if h : encoded == "" then
       ⟨some .empty, errs⟩
     else
-      ⟨some (.opaque ⟨⟨encoded, utf8PercentEncodeString_c0_isASCII inp⟩, by simpa using h⟩), errs⟩
+      ⟨some (.opaque ⟨⟨encoded, utf8PercentEncodeString_c0_isASCII inp⟩, by simpa [isOpaqueHost, bne_iff_ne] using h⟩), errs⟩
 
 /-! ## Derivation Evaluation & Path-Segment Classification Helpers -/
 
@@ -365,7 +365,7 @@ def _root_.URL.ValidIPv4Part.val (p : ValidIPv4Part) : Nat :=
 def _root_.URL.ValidIPv6Piece.val (p : ValidIPv6Piece) : UInt16 :=
   UInt16.ofNat (parseHexNatList p.chars)
 
-def _root_.URL.ValidIPv6PiecesDerivation.vals (d : ValidIPv6PiecesDerivation) : List UInt16 :=
+def _root_.URL.ValidIPv6PiecesParseTree.vals (d : ValidIPv6PiecesParseTree) : List UInt16 :=
   d.pieces.map (·.val)
 
 inductive URLPathSegmentClass where

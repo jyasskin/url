@@ -32,9 +32,9 @@ theorem hostSerializer_returns_ascii (h : Host) :
     Infra.isASCIIString (hostSerializer h).val = true :=
   (hostSerializer h).valid
 
-theorem urlPathSerializer_returns_ascii (u : URLRecord) :
-    Infra.isASCIIString (urlPathSerializer u).val = true :=
-  (urlPathSerializer u).valid
+theorem urlPathSerializer_returns_ascii (urlOrPath : Sum URLRecord URLPath) :
+    Infra.isASCIIString (urlPathSerializer urlOrPath).val = true :=
+  (urlPathSerializer urlOrPath).valid
 
 theorem urlSerializer_returns_ascii (u : URLRecord) (excludeScheme excludeFragment : Bool) :
     Infra.isASCIIString (urlSerializer u excludeScheme excludeFragment).val = true :=

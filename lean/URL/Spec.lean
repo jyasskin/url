@@ -22,9 +22,9 @@ Human-checked post-`URL.Generated` specification definitions cleanly separated f
    `ipv4Serializer`, `ipv6CompressedPieceIndexLoop`, `ipv6CompressedPieceIndex`,
    `ipv6Serializer`, `hostSerializer`, `urlPathSerializer`, `serializeAuthority`,
    `urlSerializer`) returning proof-carrying `Infra.ASCIIString`.
-6. Writing-grammar derivation types with uniform `.render` methods (`ValidIPv4Derivation`,
-   `ValidIPv6Derivation`, `ValidHostDerivation`, `ValidOpaqueHostDerivation`,
-   `ValidURLDerivation`) for `#host-writing` and `#url-writing` uniqueness theorems.
+6. Writing-grammar derivation types with uniform `.render` methods (`ValidIPv4AddressParseTree`,
+   `ValidIPv6AddressParseTree`, `ValidHostParseTree`, `ValidOpaqueHostParseTree`,
+   `ValidURLParseTree`) for `#host-writing` and `#url-writing` uniqueness theorems.
 
 Zero dependency on `URL/Proofs/*` or `URL/Solution.lean`.
 -/
@@ -86,15 +86,15 @@ def isURLSchemeString (input : String) : Bool :=
 
 /-! ## Query Encoding Adapters -/
 
-/-- `QueryEncoder` adapter for any WHATWG `Encoding`, backed by compiled `percentEncodeAfterEncoding`. -/
+/-- `QueryEncoder` adapter for any WHATWG `Encoding`, backed by compiled `stringPercentEncodeAfterEncoding`. -/
 def _root_.Encoding.Encoding.toQueryEncoder (encoding : Encoding.Encoding) : QueryEncoder :=
   { encodeQuery := fun isSpecial query =>
       if isSpecial then
-        percentEncodeAfterEncoding encoding query .specialQuery (Or.inr (Or.inl rfl))
+        stringPercentEncodeAfterEncoding encoding query .specialQuery (Or.inr (Or.inl rfl))
       else
-        percentEncodeAfterEncoding Encoding.utf8 query .query (Or.inl rfl) }
+        stringPercentEncodeAfterEncoding Encoding.utf8 query .query (Or.inl rfl) }
 
-/-- UTF-8 `QueryEncoder` adapter backed by compiled `percentEncodeAfterEncoding`. -/
+/-- UTF-8 `QueryEncoder` adapter backed by compiled `stringPercentEncodeAfterEncoding`. -/
 def utf8QueryEncoder : QueryEncoder :=
   Encoding.utf8.toQueryEncoder
 
@@ -114,7 +114,7 @@ theorem encoding_toQueryEncoder_isASCII (encoding : Encoding.Encoding) (isSpecia
   (encoding.toQueryEncoder.encodeQuery isSpecial query).valid
 
 /-- Concrete checked query encoder for any WHATWG `Encoding`, backed by compiled
-    `percentEncodeAfterEncoding`. -/
+    `stringPercentEncodeAfterEncoding`. -/
 def _root_.Encoding.Encoding.toCheckedQueryEncoder (encoding : Encoding.Encoding) : CheckedQueryEncoder where
   toQueryEncoder := encoding.toQueryEncoder
 
@@ -138,138 +138,10 @@ def HostFnValid (hostFn : String → Bool → ParseOutcome Host) : Prop :=
     hostFn input isOpaque = ⟨some host, errors⟩ →
       Host.Invariant host ∧
       (isOpaque = false → (∀ opaqueHost, host ≠ .opaque opaqueHost) ∧ host ≠ .empty) ∧
-      (isOpaque = true → (∀ domain, host ≠ .domain domain) ∧ (∀ ipv4Address, host ≠ .ipv4 ipv4Address)) ∧
+      (isOpaque = true → (∀ domain, host ≠ .domain domain) ∧ (∀ ipv4Address, host ≠ .ipv4Address ipv4Address)) ∧
       (input ≠ "" → host ≠ .empty)
 
-/-! ## Host & URL Serializer Definitions (`#host-serializing`, `#url-serializing`) -/
-
-/-- Shortest lowercase hexadecimal ASCII representation of `value` (`url.bs` `#concept-ipv6-serializer`),
-    backed by `Bikeshed2Lean.natToLowerHexLoop`. -/
-def natToLowercaseHex (value : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (Bikeshed2Lean.natToLowerHexLoop value) (by
-    rw [List.all_eq_true]
-    intro char charMem
-    have charBound := Bikeshed2Lean.natToLowerHexLoop_toNat_le value char charMem
-    simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
-      Bool.and_eq_true, decide_eq_true_eq]
-    omega)
-
-/-- Shortest decimal ASCII representation of `value` (`serialize an integer`),
-    backed by `Bikeshed2Lean.natToDecList`. -/
-def natToDecimal (value : Nat) : Infra.ASCIIString :=
-  Infra.ASCIIString.ofList (Bikeshed2Lean.natToDecList value) (by
-    rw [List.all_eq_true]
-    intro char charMem
-    have charBound := Bikeshed2Lean.natToDecList_toNat_le value char charMem
-    simp only [Infra.isASCIICodePoint, Bikeshed2Lean.CharLike.toNat_char,
-      Bool.and_eq_true, decide_eq_true_eq]
-    omega)
-
-/-- `IPv4 serializer` (`url.bs` `#concept-ipv4-serializer`). -/
-def ipv4Serializer (address : UInt32) : Infra.ASCIIString :=
-  let addressNat := address.toNat
-  let octet3 := addressNat % 256
-  let octet2 := (addressNat / 256) % 256
-  let octet1 := (addressNat / 65536) % 256
-  let octet0 := (addressNat / 16777216) % 256
-  let dot : Infra.ASCIIString := ⟨".", by decide⟩
-  natToDecimal octet0 ++ dot ++ natToDecimal octet1 ++ dot ++ natToDecimal octet2 ++ dot ++ natToDecimal octet3
-
-/-- Loop scanning the 8 IPv6 16-bit pieces to locate the start index of the longest run of `≥ 2`
-    zero pieces (`url.bs` `#find-the-ipv6-address-compressed-piece-index`). -/
-def ipv6CompressedPieceIndexLoop (pieces : List UInt16) (index : Nat)
-    (longestIndex : Option Nat) (longestSize : Nat)
-    (foundIndex : Option Nat) (foundSize : Nat) : Option Nat :=
-  if index ≥ 8 then
-    if foundSize > longestSize then foundIndex else longestIndex
-  else
-    let piece := pieces[index]?.getD 0
-    if piece != 0 then
-      let (nextLongestIndex, nextLongestSize) :=
-        if foundSize > longestSize then (foundIndex, foundSize) else (longestIndex, longestSize)
-      ipv6CompressedPieceIndexLoop pieces (index + 1) nextLongestIndex nextLongestSize none 0
-    else
-      let nextFoundIndex := if foundIndex.isNone then some index else foundIndex
-      ipv6CompressedPieceIndexLoop pieces (index + 1) longestIndex longestSize nextFoundIndex (foundSize + 1)
-termination_by 8 - index
-
-/-- `find the IPv6 address compressed piece index`. -/
-def ipv6CompressedPieceIndex (pieces : List UInt16) : Option Nat :=
-  ipv6CompressedPieceIndexLoop pieces 0 none 1 none 0
-
-/-- Render the 8 IPv6 pieces sequentially, collapsing the compressed zero run at `compress`. -/
-def ipv6SerializerLoop (pieces : List UInt16) (compress : Option Nat) (index : Nat)
-    (ignoreZero : Bool) (output : Infra.ASCIIString) : Infra.ASCIIString :=
-  if index ≥ 8 then
-    output
-  else if ignoreZero && ((pieces[index]?.getD 0) == 0) then
-    ipv6SerializerLoop pieces compress (index + 1) ignoreZero output
-  else if compress == some index then
-    ipv6SerializerLoop pieces compress (index + 1) true
-      (output ++ (if index == 0 then ⟨"::", by decide⟩ else ⟨":", by decide⟩))
-  else
-    ipv6SerializerLoop pieces compress (index + 1) false
-      ((output ++ natToLowercaseHex (pieces[index]?.getD 0).toNat) ++
-        (if index != 7 then ⟨":", by decide⟩ else Infra.ASCIIString.empty))
-termination_by 8 - index
-
-/-- `IPv6 serializer` (`url.bs` `#concept-ipv6-serializer`, RFC 5952). -/
-def ipv6Serializer (pieces : List UInt16) : Infra.ASCIIString :=
-  ipv6SerializerLoop pieces (ipv6CompressedPieceIndex pieces) 0 false Infra.ASCIIString.empty
-
-/-- `host serializer` (`url.bs` `#concept-host-serializer`). -/
-def hostSerializer : Host → Infra.ASCIIString
-  | .ipv4 address => ipv4Serializer address
-  | .ipv6 pieces => ⟨"[", by decide⟩ ++ ipv6Serializer pieces ++ ⟨"]", by decide⟩
-  | .domain domain => domain.val
-  | .opaque opaqueHost => opaqueHost.val
-  | .empty => Infra.ASCIIString.empty
-
-/-- `URL path serializer` (`url.bs` `#url-path-serializer`). -/
-def urlPathSerializer (url : URLRecord) : Infra.ASCIIString :=
-  match url.path with
-  | .opaque opaquePath => opaquePath
-  | .list segments =>
-      segments.foldl (fun result segment => result ++ ⟨"/", by decide⟩ ++ segment) Infra.ASCIIString.empty
-
-/-- Authority and `/.` prefix serialization helper (`url.bs` `#concept-url-serializer`). -/
-def serializeAuthority (schemePrefix : Infra.ASCIIString) (url : URLRecord) : Infra.ASCIIString :=
-  match url.host with
-  | some host =>
-      let withCredentials :=
-        if url.includesCredentials then
-          let passwordPart :=
-            if url.password.val != "" then ⟨":", by decide⟩ ++ url.password else Infra.ASCIIString.empty
-          schemePrefix ++ ⟨"//", by decide⟩ ++ url.username ++ passwordPart ++ ⟨"@", by decide⟩
-        else
-          schemePrefix ++ ⟨"//", by decide⟩
-      let withHost := withCredentials ++ hostSerializer host
-      match url.port with
-      | some port => withHost ++ ⟨":", by decide⟩ ++ natToDecimal port.toNat
-      | none => withHost
-  | none =>
-      match url.path with
-      | .list (firstSegment :: _ :: _) =>
-          if firstSegment.val == "" then schemePrefix ++ ⟨"/.", by decide⟩ else schemePrefix
-      | _ => schemePrefix
-
-/-- `URL serializer` (`url.bs` `#concept-url-serializer`). -/
-def urlSerializer (url : URLRecord) (excludeScheme : Bool := false)
-    (excludeFragment : Bool := false) : Infra.ASCIIString :=
-  let schemePrefix := if !excludeScheme then url.scheme ++ ⟨":", by decide⟩ else Infra.ASCIIString.empty
-  let withAuthorityAndPath := serializeAuthority schemePrefix url ++ urlPathSerializer url
-  let withQuery :=
-    match url.query with
-    | some query => withAuthorityAndPath ++ ⟨"?", by decide⟩ ++ query
-    | none => withAuthorityAndPath
-  if !excludeFragment then
-    match url.fragment with
-    | some fragment => withQuery ++ ⟨"#", by decide⟩ ++ fragment
-    | none => withQuery
-  else
-    withQuery
-
-/-! ## Writing-Grammar Derivation Types (`#host-writing`, `#url-writing`) -/
+/-! ## Writing-Grammar Parse Tree Types (`#host-writing`, `#url-writing`) -/
 
 /-- A single `URL unit` (`url.bs` `#url-units`): either a literal URL code point or a
     percent-encoded byte `%HH` with two ASCII hex digits. -/
@@ -308,7 +180,7 @@ structure ValidIPv4Part where
 
 /-- Derivation witness for a canonical dotted-quad IPv4 address string (`#syntax-host-ipv4`),
     holding its four shortest-decimal octet parts. -/
-structure ValidIPv4Derivation where
+structure ValidIPv4AddressParseTree where
   /-- First dotted-quad octet (`0`..`255`). -/
   firstPart : ValidIPv4Part
   /-- Second dotted-quad octet (`0`..`255`). -/
@@ -319,14 +191,14 @@ structure ValidIPv4Derivation where
   fourthPart : ValidIPv4Part
   deriving DecidableEq, Repr
 
-/-- Render a `ValidIPv4Derivation` as a `List Char`. -/
-def ValidIPv4Derivation.renderList (derivation : ValidIPv4Derivation) : List Char :=
+/-- Render a `ValidIPv4AddressParseTree` as a `List Char`. -/
+def ValidIPv4AddressParseTree.renderList (derivation : ValidIPv4AddressParseTree) : List Char :=
   List.intercalate ['.']
     [derivation.firstPart.chars, derivation.secondPart.chars,
      derivation.thirdPart.chars, derivation.fourthPart.chars]
 
-/-- Render a `ValidIPv4Derivation` as a `String`. -/
-def ValidIPv4Derivation.render (derivation : ValidIPv4Derivation) : String :=
+/-- Render a `ValidIPv4AddressParseTree` as a `String`. -/
+def ValidIPv4AddressParseTree.render (derivation : ValidIPv4AddressParseTree) : String :=
   String.ofList derivation.renderList
 
 /-- Decidable check for one shortest lowercase/uppercase hexadecimal IPv6 piece (`1`–`4` hex digits, no leading zero). -/
@@ -341,36 +213,36 @@ structure ValidIPv6Piece where
   deriving DecidableEq, Repr
 
 /-- Derivation witness for a non-empty `:`-separated sequence of IPv6 pieces. -/
-structure ValidIPv6PiecesDerivation where
+structure ValidIPv6PiecesParseTree where
   pieces : List ValidIPv6Piece
   nonEmpty : pieces ≠ []
   deriving DecidableEq, Repr
 
-/-- Effective piece length (number of 16-bit IPv6 pieces) represented by a `ValidIPv6PiecesDerivation`. -/
-def ValidIPv6PiecesDerivation.effectivePieceLength (derivation : ValidIPv6PiecesDerivation) : Nat :=
+/-- Effective piece length (number of 16-bit IPv6 pieces) represented by a `ValidIPv6PiecesParseTree`. -/
+def ValidIPv6PiecesParseTree.effectivePieceLength (derivation : ValidIPv6PiecesParseTree) : Nat :=
   derivation.pieces.length
 
-/-- Render a `ValidIPv6PiecesDerivation` as `:`-separated characters. -/
-def ValidIPv6PiecesDerivation.renderList (derivation : ValidIPv6PiecesDerivation) : List Char :=
+/-- Render a `ValidIPv6PiecesParseTree` as `:`-separated characters. -/
+def ValidIPv6PiecesParseTree.renderList (derivation : ValidIPv6PiecesParseTree) : List Char :=
   List.intercalate [':'] (derivation.pieces.map (·.chars))
 
 /-- Derivation witness for an IPv6 piece sequence ending in a dotted-quad IPv4 address
     (which counts as 2 16-bit pieces toward the effective piece length). -/
-inductive ValidIPv6PiecesAndIPv4Derivation where
+inductive ValidIPv6PiecesAndIPv4ParseTree where
   /-- One or more IPv6 hex pieces followed by `:` and an embedded IPv4 address. -/
-  | piecesFollowedByIPv4 (prefixPieces : ValidIPv6PiecesDerivation) (ipv4Address : ValidIPv4Derivation)
+  | piecesFollowedByIPv4 (prefixPieces : ValidIPv6PiecesParseTree) (ipv4Address : ValidIPv4AddressParseTree)
   /-- A standalone embedded IPv4 address (effective piece length 2). -/
-  | ipv4Only (ipv4Address : ValidIPv4Derivation)
+  | ipv4Only (ipv4Address : ValidIPv4AddressParseTree)
   deriving DecidableEq, Repr
 
 /-- Effective piece length (number of 16-bit IPv6 pieces represented; an embedded IPv4 address
     counts as 2 pieces). -/
-def ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength : ValidIPv6PiecesAndIPv4Derivation → Nat
+def ValidIPv6PiecesAndIPv4ParseTree.effectivePieceLength : ValidIPv6PiecesAndIPv4ParseTree → Nat
   | .piecesFollowedByIPv4 prefixPieces _ => prefixPieces.effectivePieceLength + 2
   | .ipv4Only _ => 2
 
-/-- Render a `ValidIPv6PiecesAndIPv4Derivation` as a `List Char`. -/
-def ValidIPv6PiecesAndIPv4Derivation.renderList : ValidIPv6PiecesAndIPv4Derivation → List Char
+/-- Render a `ValidIPv6PiecesAndIPv4ParseTree` as a `List Char`. -/
+def ValidIPv6PiecesAndIPv4ParseTree.renderList : ValidIPv6PiecesAndIPv4ParseTree → List Char
   | .piecesFollowedByIPv4 prefixPieces ipv4Address => prefixPieces.renderList ++ ':' :: ipv4Address.renderList
   | .ipv4Only ipv4Address => ipv4Address.renderList
 
@@ -379,9 +251,9 @@ inductive IPv6CompressedSuffix where
   /-- No pieces follow `::`. -/
   | empty
   /-- One or more IPv6 hex pieces follow `::`. -/
-  | pieces (pieces : ValidIPv6PiecesDerivation)
+  | pieces (pieces : ValidIPv6PiecesParseTree)
   /-- IPv6 hex pieces and/or an embedded IPv4 address follow `::`. -/
-  | piecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4Derivation)
+  | piecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4ParseTree)
   deriving DecidableEq, Repr
 
 /-- Effective piece length (number of 16-bit IPv6 pieces) represented by an `IPv6CompressedSuffix`. -/
@@ -397,66 +269,66 @@ def IPv6CompressedSuffix.renderList : IPv6CompressedSuffix → List Char
   | .piecesAndIPv4 piecesAndIPv4Derivation => piecesAndIPv4Derivation.renderList
 
 /-- Derivation witness for a valid IPv6 address string (`#syntax-host-ipv6`, without enclosing `[...]`). -/
-inductive ValidIPv6Derivation where
-  | fullPieces (pieces : ValidIPv6PiecesDerivation) (hasEightPieces : pieces.effectivePieceLength = 8)
-  | fullPiecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4Derivation)
+inductive ValidIPv6AddressParseTree where
+  | fullPieces (pieces : ValidIPv6PiecesParseTree) (hasEightPieces : pieces.effectivePieceLength = 8)
+  | fullPiecesAndIPv4 (piecesAndIPv4 : ValidIPv6PiecesAndIPv4ParseTree)
       (hasEightPieces : piecesAndIPv4.effectivePieceLength = 8)
-  | compressed (prefixPieces : Option ValidIPv6PiecesDerivation) (suffix : IPv6CompressedSuffix)
+  | compressed (prefixPieces : Option ValidIPv6PiecesParseTree) (suffix : IPv6CompressedSuffix)
       (atMostSevenPieces :
         (prefixPieces.map (·.effectivePieceLength) |>.getD 0) + suffix.effectivePieceLength ≤ 7)
   deriving DecidableEq, Repr
 
-/-- Render a `ValidIPv6Derivation` as a `List Char`. -/
-def ValidIPv6Derivation.renderList : ValidIPv6Derivation → List Char
+/-- Render a `ValidIPv6AddressParseTree` as a `List Char`. -/
+def ValidIPv6AddressParseTree.renderList : ValidIPv6AddressParseTree → List Char
   | .fullPieces pieces _ => pieces.renderList
   | .fullPiecesAndIPv4 piecesAndIPv4 _ => piecesAndIPv4.renderList
   | .compressed prefixPieces suffix _ =>
       (prefixPieces.map (·.renderList) |>.getD []) ++ [':', ':'] ++ suffix.renderList
 
-/-- Render a `ValidIPv6Derivation` as a `String`. -/
-def ValidIPv6Derivation.render (derivation : ValidIPv6Derivation) : String :=
+/-- Render a `ValidIPv6AddressParseTree` as a `String`. -/
+def ValidIPv6AddressParseTree.render (derivation : ValidIPv6AddressParseTree) : String :=
   String.ofList derivation.renderList
 
-/-- Bridge from `Domain.nonEmpty` (`≠ ""`) to `Bikeshed2Lean.isIdentical ... "" = false` for `endsInNumber`. -/
+/-- Bridge from `Domain.valid` (`!= ""`) to `Bikeshed2Lean.isIdentical ... "" = false` for `endsInNumber`. -/
 theorem Domain.nonEmpty_isIdentical (domain : Domain) :
     Bikeshed2Lean.isIdentical domain.val.val "" = false := by
-  simpa [Bikeshed2Lean.isIdentical] using domain.nonEmpty
+  simpa [Bikeshed2Lean.isIdentical, isDomain, bne_iff_ne] using domain.valid
 
-/-- Derivation witness for a valid domain string (`#valid-domain-string`): strict UTS #46 succeeds
+/-- Parse tree witness for a valid domain string (`#valid-domain-string`): strict UTS #46 succeeds
     and the resulting ASCII domain does not end in a number. -/
-structure ValidDomainDerivation where
+structure ValidDomainParseTree where
   /-- Original input domain string as written in the URL. -/
   raw : String
   /-- ASCII domain produced by strict UTS #46 `domainParserToASCII`. -/
   asciiDomain : Domain
   /-- Proof that strict UTS #46 `domainParserToASCII` succeeds with `asciiDomain`. -/
-  strictValid : domainParserToASCII raw true = some asciiDomain
+  strictValid : domainParserToASCII raw true = some ⟨asciiDomain.val, asciiDomain.valid⟩
   /-- Proof that `asciiDomain` does not end in a number (`#ends-in-a-number-checker`). -/
   doesNotEndInNumber : endsInNumber asciiDomain.val asciiDomain.nonEmpty_isIdentical = false
   deriving DecidableEq, Repr
 
 /-- Derivation witness for a `#valid-host-string` (domain, IPv4, or bracketed IPv6). -/
-inductive ValidHostDerivation where
-  | domain (domain : ValidDomainDerivation)
-  | ipv4 (ipv4 : ValidIPv4Derivation)
-  | ipv6 (ipv6 : ValidIPv6Derivation)
+inductive ValidHostParseTree where
+  | domain (domain : ValidDomainParseTree)
+  | ipv4 (ipv4 : ValidIPv4AddressParseTree)
+  | ipv6 (ipv6 : ValidIPv6AddressParseTree)
   deriving DecidableEq, Repr
 
-/-- Render a `ValidHostDerivation` back to its source string. -/
-def ValidHostDerivation.render : ValidHostDerivation → String
+/-- Render a `ValidHostParseTree` back to its source string. -/
+def ValidHostParseTree.render : ValidHostParseTree → String
   | .domain domainDerivation => domainDerivation.raw
   | .ipv4 ipv4Derivation => ipv4Derivation.render
   | .ipv6 ipv6Derivation => "[" ++ ipv6Derivation.render ++ "]"
 
 /-- Derivation witness for a `#valid-opaque-host-string` (URL units avoiding forbidden host code points, or bracketed IPv6). -/
-inductive ValidOpaqueHostDerivation where
+inductive ValidOpaqueHostParseTree where
   | units (units : List URLUnit) (nonEmpty : units ≠ [])
       (allValid : ∀ unit ∈ units, unit.isValid isForbiddenHostCodePoint = true)
-  | ipv6 (ipv6 : ValidIPv6Derivation)
+  | ipv6 (ipv6 : ValidIPv6AddressParseTree)
   deriving DecidableEq, Repr
 
-/-- Render a `ValidOpaqueHostDerivation` back to its source string. -/
-def ValidOpaqueHostDerivation.render : ValidOpaqueHostDerivation → String
+/-- Render a `ValidOpaqueHostParseTree` back to its source string. -/
+def ValidOpaqueHostParseTree.render : ValidOpaqueHostParseTree → String
   | .units urlUnits _ _ => renderURLUnits urlUnits
   | .ipv6 ipv6Derivation => "[" ++ ipv6Derivation.render ++ "]"
 
@@ -606,7 +478,7 @@ inductive ValidOpaqueHostAndPort where
   /-- Empty authority (`//` followed directly by path, query, fragment, or EOF). -/
   | empty
   /-- Non-empty opaque host with an optional `:port` suffix. -/
-  | hostAndPort (host : ValidOpaqueHostDerivation) (port : Option ValidURLPort)
+  | hostAndPort (host : ValidOpaqueHostParseTree) (port : Option ValidURLPort)
   deriving DecidableEq, Repr
 
 /-- Render a `ValidOpaqueHostAndPort` back to its source string. -/
@@ -617,7 +489,7 @@ def ValidOpaqueHostAndPort.render : ValidOpaqueHostAndPort → String
 /-- Derivation witness for a `scheme-relative-special-URL string` (`//host[:port][/path]`). -/
 structure ValidSchemeRelativeSpecial where
   /-- Special-scheme host (domain, IPv4, or bracketed IPv6). -/
-  host : ValidHostDerivation
+  host : ValidHostParseTree
   /-- Optional `:port` suffix. -/
   port : Option ValidURLPort
   /-- Optional absolute path beginning with `/`. -/
@@ -646,7 +518,7 @@ inductive ValidFileRelativeBody where
   /-- Empty body (`file://`). -/
   | empty
   /-- Host followed by an optional absolute path (`file://host[/path]`). -/
-  | hostAndPath (host : ValidHostDerivation) (path : Option ValidPathAbsolute)
+  | hostAndPath (host : ValidHostParseTree) (path : Option ValidPathAbsolute)
   /-- Path-only body with empty host (`file:///path`). -/
   | pathOnly (path : ValidPathAbsolute)
   deriving DecidableEq, Repr
@@ -755,16 +627,16 @@ def ValidRelativeURLWithFragment.render {requireBase : Bool} {base : Option URLR
         (fragment.map (fun fragmentVal => "#" ++ fragmentVal.render) |>.getD "")
 
 /-- Top-level derivation witness for a `#valid-url-string` relative to `base`. -/
-inductive ValidURLDerivation (base : Option URLRecord) where
+inductive ValidURLParseTree (base : Option URLRecord) where
   /-- An `absolute-URL string` with an optional `#fragment`. -/
   | absolute (absoluteURL : ValidAbsoluteURL) (fragment : Option ValidURLFragment)
   /-- A `relative-URL-with-fragment string` resolved against a non-null `base`. -/
   | relative (relativeURL : ValidRelativeURLWithFragment true base)
   deriving Repr
 
-/-- Render a `ValidURLDerivation` back to its source URL string. -/
-def ValidURLDerivation.render {base : Option URLRecord} :
-    ValidURLDerivation base → String
+/-- Render a `ValidURLParseTree` back to its source URL string. -/
+def ValidURLParseTree.render {base : Option URLRecord} :
+    ValidURLParseTree base → String
   | .absolute absoluteURL fragment =>
       absoluteURL.render ++ (fragment.map (fun fragmentVal => "#" ++ fragmentVal.render) |>.getD "")
   | .relative relativeURL => relativeURL.render

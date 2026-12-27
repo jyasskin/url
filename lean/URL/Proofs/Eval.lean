@@ -7,7 +7,7 @@ public import URL.Proofs.SpecBridge
 
 Provides:
 1. Evaluation functions for the generated writing grammars in `URL.Generated`
-   (`ValidIPv4Derivation.eval`, `ValidIPv6Derivation.eval`, `evalHostGrammar`,
+   (`ValidIPv4AddressParseTree.eval`, `ValidIPv6AddressParseTree.eval`, `evalHostGrammar`,
    `evalOpaqueHostGrammar`, `ValidURLPort.eval`, `evalURLGrammar`).
 2. Clean algebraic helpers (`shortenPathModel`, `foldUserinfoBuffer`, `parsePortBuffer`,
    `applyPathSegment`, `encodeOpaquePathChars`, `encodeQueryForSchemeRaw`) matching the
@@ -199,16 +199,16 @@ def _root_.URL.ValidURLScheme.lowerASCII (s : ValidURLScheme) : Infra.ASCIIStrin
 
 /-! ## Host Grammar Evaluation (`#host-writing`) -/
 
-def _root_.URL.ValidIPv4Derivation.eval (d : ValidIPv4Derivation) : UInt32 :=
+def _root_.URL.ValidIPv4AddressParseTree.eval (d : ValidIPv4AddressParseTree) : UInt32 :=
   UInt32.ofNat (d.firstPart.val * 16777216 + d.secondPart.val * 65536 + d.thirdPart.val * 256 + d.fourthPart.val)
 
-def _root_.URL.ValidIPv4Derivation.highPiece (d : ValidIPv4Derivation) : UInt16 :=
+def _root_.URL.ValidIPv4AddressParseTree.highPiece (d : ValidIPv4AddressParseTree) : UInt16 :=
   UInt16.ofNat (d.firstPart.val * 256 + d.secondPart.val)
 
-def _root_.URL.ValidIPv4Derivation.lowPiece (d : ValidIPv4Derivation) : UInt16 :=
+def _root_.URL.ValidIPv4AddressParseTree.lowPiece (d : ValidIPv4AddressParseTree) : UInt16 :=
   UInt16.ofNat (d.thirdPart.val * 256 + d.fourthPart.val)
 
-def _root_.URL.ValidIPv6PiecesAndIPv4Derivation.vals : ValidIPv6PiecesAndIPv4Derivation → List UInt16
+def _root_.URL.ValidIPv6PiecesAndIPv4ParseTree.vals : ValidIPv6PiecesAndIPv4ParseTree → List UInt16
   | .piecesFollowedByIPv4 pre v4 => pre.vals ++ [v4.highPiece, v4.lowPiece]
   | .ipv4Only v4 => [v4.highPiece, v4.lowPiece]
 
@@ -217,7 +217,7 @@ def _root_.URL.IPv6CompressedSuffix.vals : IPv6CompressedSuffix → List UInt16
   | .pieces ps => ps.vals
   | .piecesAndIPv4 pv4 => pv4.vals
 
-def _root_.URL.ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
+def _root_.URL.ValidIPv6AddressParseTree.eval : ValidIPv6AddressParseTree → List UInt16
   | .fullPieces ps _ => ps.vals
   | .fullPiecesAndIPv4 pv4 _ => pv4.vals
   | .compressed pre post _ =>
@@ -225,18 +225,20 @@ def _root_.URL.ValidIPv6Derivation.eval : ValidIPv6Derivation → List UInt16
       let preLen := pre.map (·.effectivePieceLength) |>.getD 0
       preVals ++ List.replicate (8 - preLen - post.effectivePieceLength) 0 ++ post.vals
 
-def evalHostGrammar : ValidHostDerivation → Host
+def evalHostGrammar : ValidHostParseTree → Host
   | .domain d => .domain d.asciiDomain
-  | .ipv4 v4 => .ipv4 v4.eval
-  | .ipv6 v6 => .ipv6 v6.eval
+  | .ipv4 v4 => .ipv4Address v4.eval
+  | .ipv6 v6 => .ipv6Address v6.eval
 
-def evalOpaqueHostGrammar : ValidOpaqueHostDerivation → Host
+def evalOpaqueHostGrammar : ValidOpaqueHostParseTree → Host
   | .units us nonEmpty _ =>
       .opaque ⟨⟨utf8PercentEncodeString (renderURLUnits us) inC0EncodeSet,
         utf8PercentEncodeString_c0_isASCII (renderURLUnits us)⟩,
-        utf8PercentEncodeString_ne_empty_of_toList_ne_nil
-          (renderURLUnits_ne_empty_of_ne_nil nonEmpty) inC0EncodeSet⟩
-  | .ipv6 v6 => .ipv6 v6.eval
+        by
+          simpa [isOpaqueHost, bne_iff_ne] using
+            utf8PercentEncodeString_ne_empty_of_toList_ne_nil
+              (renderURLUnits_ne_empty_of_ne_nil nonEmpty) inC0EncodeSet⟩
+  | .ipv6 v6 => .ipv6Address v6.eval
 
 /-! ## Parser Algebraic Helpers Corresponding to Generated Step Bodies -/
 
@@ -474,7 +476,7 @@ def evalPathAbsoluteNonAuth (b : URLRecord) (pa : ValidPathAbsoluteNonAuthority)
     evalSegmentsAux u1 pa.path.segments
 
 def evalURLGrammar {base : Option URLRecord}
-    (d : ValidURLDerivation base) (enc : QueryEncoder) : URLRecord :=
+    (d : ValidURLParseTree base) (enc : QueryEncoder) : URLRecord :=
   match d with
   | .absolute abs f? => attachQueryFragment enc (evalAbsoluteURL enc f?.isSome abs) none f?
   | .relative (.opaqueBaseFragment b _ _ frag) =>

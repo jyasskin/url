@@ -165,8 +165,13 @@ never compared by object identity.
 
 <hr>
 
-<p>To <dfn lt="serialize an integer">serialize</dfn> <var>integer</var> (an integer), represent
-<var>integer</var> as the shortest possible decimal number.
+<p>To <dfn lt="serialize an integer" lean-manual="URL.serializeAnInteger">serialize</dfn>
+<var>integer</var> (a nonnegative integer), represent <var>integer</var> as the shortest possible
+decimal number. They return an <a>ASCII string</a>.
+
+<p>To <dfn lean-manual="URL.natToLowercaseHex">serialize an integer as lowercase hexadecimal</dfn>,
+given <var>integer</var> (a nonnegative integer), represent <var>integer</var> as the shortest
+possible lowercase hexadecimal number. They return an <a>ASCII string</a>.
 
 
 <h3 id=writing>Writing</h3>
@@ -198,7 +203,7 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
   <tr>
    <th colspan=3 scope=rowgroup><a href=#idna>IDNA</a>
   <tr>
-   <td><dfn id=validation-error-domain-to-ascii lean-ctor="domainToASCII">domain-to-ASCII</dfn>
+   <td><dfn id=validation-error-domain-to-ascii>domain-to-ASCII</dfn>
    <td>
     <p><a abstract-op lt=ToASCII>Unicode ToASCII</a> records an error when <i>CheckHyphens</i>,
     <i>UseSTD3ASCIIRules</i>, and <i>VerifyDnsLength</i> are all set to true. [[UTS46]]
@@ -218,7 +223,7 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
    <th colspan=3 scope=rowgroup><a href=#host-parsing>Host parsing</a>
   <!-- domain host -->
   <tr>
-   <td><dfn lean-ctor="domainPercentEncoded">domain-percent-encoded</dfn>
+   <td><dfn>domain-percent-encoded</dfn>
    <td>
     <p>The input's <a for=/>host</a> to be processed as a domain contains a
     <a>percent-encoded byte</a>.
@@ -226,7 +231,7 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
    <td class=no>·
   <!-- opaque-host parser -->
   <tr>
-   <td><dfn lean-ctor="hostInvalidCodePoint">host-invalid-code-point</dfn>
+   <td><dfn>host-invalid-code-point</dfn>
    <td>
     <p>An <a>opaque host</a> (in a URL that <a>is not special</a>) contains a
     <a>forbidden host code point</a>.
@@ -234,43 +239,43 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
    <td class=yes>Yes
   <!-- IPv4 parser -->
   <tr>
-   <td><dfn lean-ctor="ipv4EmptyPart">IPv4-empty-part</dfn>
+   <td><dfn>IPv4-empty-part</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> ends with a U+002E (.).
     <p class=example id=example-ipv4-empty-part>"<code>https://127.0.0.1./</code>"
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="ipv4TooFewParts">IPv4-too-few-parts</dfn>
+   <td><dfn>IPv4-too-few-parts</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> has fewer than 4 parts.
     <p class=example id=example-ipv4-too-few-parts>"<code>https://1.2.3/</code>"
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="ipv4TooManyParts">IPv4-too-many-parts</dfn>
+   <td><dfn>IPv4-too-many-parts</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> has more than 4 parts.
     <p class=example id=example-ipv4-too-many-parts>"<code>https://1.2.3.4.5/</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv4NonNumericPart">IPv4-non-numeric-part</dfn>
+   <td><dfn>IPv4-non-numeric-part</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> part is not numeric.
     <p class=example id=example-ipv4-non-numeric-part>"<code>https://test.42</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv4NonDecimalPart">IPv4-non-decimal-part</dfn>
+   <td><dfn>IPv4-non-decimal-part</dfn>
    <td>
     <p>The <a for=/>IPv4 address</a> contains numbers expressed using hexadecimal or octal digits.
     <p class=example id=example-ipv4-non-decimal-part>"<code>https://127.0.0x0.1</code>"
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="ipv4OutOfRangePart">IPv4-out-of-range-part</dfn>
+   <td><dfn>IPv4-out-of-range-part</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> part exceeds 255.
     <p class=example id=example-ipv4-out-of-range-part>"<code>https://255.255.4000.1</code>"
    <td class=yes>Yes<br>(the last part can exceed 255 if there are fewer than 4 parts)
   <tr>
-   <td><dfn lean-ctor="ipv4NonASCIIInput">IPv4-non-ASCII-input</dfn>
+   <td><dfn>IPv4-non-ASCII-input</dfn>
    <td>
     <p>An <a for=/>IPv4 address</a> is derived from a non-<a>ASCII string</a> through IDNA
     processing.
@@ -278,32 +283,32 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
    <td class=no>·
   <!-- host parser, but grouped with IPv6- -->
   <tr>
-   <td><dfn lean-ctor="ipv6Unclosed">IPv6-unclosed</dfn>
+   <td><dfn>IPv6-unclosed</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> is missing the closing U+005D (]).
     <p class=example id=example-ipv6-unclosed>"<code>https://\[::1</code>"
    <td class=yes>Yes
   <!-- IPv6 parser -->
   <tr>
-   <td><dfn lean-ctor="ipv6InvalidCompression">IPv6-invalid-compression</dfn>
+   <td><dfn>IPv6-invalid-compression</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> begins with improper compression.
     <p class=example id=example-ipv6-invalid-compression>"<code>https://\[:1]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv6TooManyPieces">IPv6-too-many-pieces</dfn>
+   <td><dfn>IPv6-too-many-pieces</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> contains more than 8 pieces.
     <p class=example id=example-ipv6-too-many-pieces>"<code>https://[1:2:3:4:5:6:7:8:9]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv6MultipleCompression">IPv6-multiple-compression</dfn>
+   <td><dfn>IPv6-multiple-compression</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> is compressed in more than one spot.
     <p class=example id=example-ipv6-multiple-compression>"<code>https://[1::1::1]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv6InvalidCodePoint">IPv6-invalid-code-point</dfn>
+   <td><dfn>IPv6-invalid-code-point</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> contains a code point that is neither an <a>ASCII hex digit</a>
     nor a U+003A (:). Or it unexpectedly ends.
@@ -313,26 +318,26 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
     </div>
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv6TooFewPieces">IPv6-too-few-pieces</dfn>
+   <td><dfn>IPv6-too-few-pieces</dfn>
    <td>
     <p>An uncompressed <a for=/>IPv6 address</a> contains fewer than 8 pieces.
     <p class=example id=example-ipv6-too-few-pieces>"<code>https://[1:2:3]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv6PieceLeadingZero">IPv6-piece-leading-zero</dfn>
+   <td><dfn>IPv6-piece-leading-zero</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> <a for="IPv6 address">piece</a> contains a leading U+0030 (0).
     <p class=example id=example-ipv6-piece-leading-zero>"<code>https://\[::01]</code>"
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="ipv4InIPv6TooManyPieces">IPv4-in-IPv6-too-many-pieces</dfn>
+   <td><dfn>IPv4-in-IPv6-too-many-pieces</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> with <a for=/>IPv4 address</a> syntax: the IPv6 address has more
     than 6 pieces.
     <p class=example id=example-ipv4-in-ipv6-too-many-pieces>"<code>https://[1:1:1:1:1:1:1:127.0.0.1]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv4InIPv6InvalidCodePoint">IPv4-in-IPv6-invalid-code-point</dfn>
+   <td><dfn>IPv4-in-IPv6-invalid-code-point</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> with <a for=/>IPv4 address</a> syntax:
     <ul>
@@ -349,13 +354,13 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
     </div>
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv4InIPv6OutOfRangePart">IPv4-in-IPv6-out-of-range-part</dfn>
+   <td><dfn>IPv4-in-IPv6-out-of-range-part</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> with <a for=/>IPv4 address</a> syntax: an IPv4 part exceeds 255.
     <p class=example id=example-ipv4-in-ipv6-out-of-range-part>"<code>https://[ffff::127.0.0.4000]</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="ipv4InIPv6TooFewParts">IPv4-in-IPv6-too-few-parts</dfn>
+   <td><dfn>IPv4-in-IPv6-too-few-parts</dfn>
    <td>
     <p>An <a for=/>IPv6 address</a> with <a for=/>IPv4 address</a> syntax: an IPv4 address contains
     too few parts.
@@ -367,7 +372,7 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
   <!-- invalid-URL-unit is also present in the opaque-host parser, but this is a more logical place.
        -->
   <tr>
-   <td><dfn lean-ctor="invalidURLUnit">invalid-URL-unit</dfn>
+   <td><dfn>invalid-URL-unit</dfn>
    <td>
     <p>A code point is found that is not a <a>URL unit</a>.
     <div class=example id=example-invalid-url-unit>
@@ -378,7 +383,7 @@ valid input. User agents, especially conformance checkers, are encouraged to rep
     </div>
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="specialSchemeMissingFollowingSolidus">special-scheme-missing-following-solidus</dfn>
+   <td><dfn>special-scheme-missing-following-solidus</dfn>
    <td>
     <p>The input's scheme is not followed by "<code>//</code>".
     <div class=example id=example-special-scheme-missing-following-solidus>
@@ -389,7 +394,7 @@ const url = new URL("https:foo.html", "https://example.org/");</code></pre>
     </div>
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="missingSchemeNonRelativeURL">missing-scheme-non-relative-URL</dfn>
+   <td><dfn>missing-scheme-non-relative-URL</dfn>
    <td>
     <p>The input is missing a <a for=url>scheme</a>, because it does not begin with an
     <a>ASCII alpha</a>, and either no <a>base URL</a> was provided or the <a>base URL</a> cannot be
@@ -405,13 +410,13 @@ const url = new URL("💩", "mailto:user@example.org");</code></pre>
     </div>
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="invalidReverseSolidus">invalid-reverse-solidus</dfn>
+   <td><dfn>invalid-reverse-solidus</dfn>
    <td>
     <p>The URL has a <a>special scheme</a> and it uses U+005C (\) instead of U+002F (/).
     <p class=example id=example-invalid-reverse-solidus>"<code>https://example.org\path\to\file</code>"
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="invalidCredentials">invalid-credentials</dfn>
+   <td><dfn>invalid-credentials</dfn>
    <td>
     <p>The input <a>includes credentials</a>.
     <div class=example id=example-invalid-credentials>
@@ -420,7 +425,7 @@ const url = new URL("💩", "mailto:user@example.org");</code></pre>
     </div>
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="hostMissing">host-missing</dfn>
+   <td><dfn>host-missing</dfn>
    <td>
     <p>The input has a <a>special scheme</a>, but does not contain a <a for=/>host</a>.
     <div class=example id=example-host-missing>
@@ -430,19 +435,19 @@ const url = new URL("💩", "mailto:user@example.org");</code></pre>
     </div>
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="portOutOfRange">port-out-of-range</dfn>
+   <td><dfn>port-out-of-range</dfn>
    <td>
     <p>The input's port is too big.
     <p class=example id=example-port-out-of-range>"<code>https://example.org:70000</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="portInvalid">port-invalid</dfn>
+   <td><dfn>port-invalid</dfn>
    <td>
     <p>The input's port is invalid.
     <p class=example id=example-port-invalid>"<code>https://example.org:7z</code>"
    <td class=yes>Yes
   <tr>
-   <td><dfn lean-ctor="fileInvalidWindowsDriveLetter">file-invalid-Windows-drive-letter</dfn>
+   <td><dfn>file-invalid-Windows-drive-letter</dfn>
    <td>
     <p>In the <a>file state</a>, the input from <a>c</a> onward
     <a>starts with a Windows drive letter</a> and the <a>base URL</a>'s <a for=url>scheme</a> is
@@ -451,7 +456,7 @@ const url = new URL("💩", "mailto:user@example.org");</code></pre>
 const url = new URL("c|/path/to/file", "file:///d:/");</code></pre>
    <td class=no>·
   <tr>
-   <td><dfn lean-ctor="fileInvalidWindowsDriveLetterHost">file-invalid-Windows-drive-letter-host</dfn>
+   <td><dfn>file-invalid-Windows-drive-letter-host</dfn>
    <td>
     <p>A <code>file:</code> URL's host is a Windows drive letter.
     <p class=example id=example-file-invalid-windows-drive-letter-host>"<code>file://c:</code>"
@@ -464,7 +469,7 @@ const url = new URL("c|/path/to/file", "file:///d:/");</code></pre>
 <p>The <dfn lean-kind="const" lean-manual="none">EOF code point</dfn> is a conceptual code point that signifies the end of a string or
 code point stream.
 
-<p>A <dfn lean-kind="type" lean-manual="Int">pointer</dfn> for <var>input</var> (a <a for=/>string</a>) is an integer that points to a
+<p>A <dfn lean-manual="Int">pointer</dfn> for <var>input</var> (a <a for=/>string</a>) is an integer that points to a
 <a for=/>code point</a> within <var>input</var>. Initially it points to the start of
 <var>input</var>. If it is &minus;1 it points nowhere. If it is greater than or equal to
 <var>input</var>'s <a for=string>code point length</a>, it points to the <a>EOF code point</a>.
@@ -473,7 +478,7 @@ code point stream.
 <a>pointer</a> points to as long as it does not point nowhere. When the <a>pointer</a> points to
 nowhere <a>c</a> cannot be used.
 
-<p>When a <a>pointer</a> is used, <dfn lean-kind="algorithm" lean-manual="Bikeshed2Lean.remaining">remaining</dfn> references the
+<p>When a <a>pointer</a> is used, <dfn lean-manual="Bikeshed2Lean.remaining">remaining</dfn> references the
 <a lt="code point substring to the end of the string">code point substring</a> from the
 <a>pointer</a> + 1 to the end of the string, as long as <a>c</a> is not the <a>EOF code point</a>.
 When <a>c</a> is the <a>EOF code point</a> <a>remaining</a> cannot be used.
@@ -489,7 +494,7 @@ error.
 
 <h3 id=percent-encoded-bytes lean>Percent-encoded bytes</h3>
 
-<p>A <dfn lean-name="hasPercentEncodedByte" lean-list-helper="hasPercentEncodedByteList">percent-encoded byte</dfn> is a string consisting of U+0025 (%) followed by two
+<p>A <dfn lean-name="hasPercentEncodedByte">percent-encoded byte</dfn> is a string consisting of U+0025 (%) followed by two
 <a>ASCII hex digits</a>.
 
 <p class=note>It is generally a good idea for sequences of <a>percent-encoded bytes</a> to be such
@@ -499,15 +504,38 @@ depends on where the <a>percent-encoded bytes</a> are used. E.g., for the <a>hos
 following this advice is fatal, whereas for <a href="#url-rendering-i18n">URL rendering</a> the
 <a>percent-encoded bytes</a> would not be rendered <a for=string>percent-decoded</a>.
 
-<div algorithm lean-name="percentEncodeByte" lean-list-helper="percentEncodeByteList">
-<p>To <dfn for=byte id=percent-encode>percent-encode</dfn> <var>byte</var> (a <a for=/>byte</a>),
+<div algorithm>
+<p>To <dfn for=byte id=percent-encode lean-manual="URL.percentEncodeByte">percent-encode</dfn> <var>byte</var> (a <a for=/>byte</a>),
 return an <a for=/>ASCII string</a> consisting of U+0025 (%), followed by two <a>ASCII upper hex digits</a>
-representing <var>byte</var>.
+representing <var>byte</var>. They return an <a>ASCII string</a>.
+</div>
+
+<div algorithm>
+<p>To <dfn>parse two hex bytes</dfn>, given <var>first</var> (a <a for=/>byte</a>) and
+<var>second</var> (a <a for=/>byte</a>), run these steps. They return null or a <a for=/>byte</a>.
+
+<ol>
+ <li><p>Let <var>firstCP</var> be a <a for=/>code point</a> whose <a for="code point">value</a>
+ is <var>first</var>'s <a for=byte>value</a>.
+
+ <li><p>Let <var>secondCP</var> be a <a for=/>code point</a> whose <a for="code point">value</a>
+ is <var>second</var>'s <a for=byte>value</a>.
+
+ <li><p>If <var>firstCP</var> is not an <a>ASCII hex digit</a> or <var>secondCP</var> is not an
+ <a>ASCII hex digit</a>, then return null.
+
+ <li><p>Let <var>high</var> be <var>firstCP</var> interpreted as a hexadecimal number.
+
+ <li><p>Let <var>low</var> be <var>secondCP</var> interpreted as a hexadecimal number.
+
+ <li><p>Return a <a for=/>byte</a> whose <a for=byte>value</a> is <var>high</var> &times; 16 +
+ <var>low</var>.
+</ol>
 </div>
 
 <div algorithm lean-name="percentDecodeBytes">
 <p>To <dfn export for="byte sequence" id=percent-decode>percent-decode</dfn> <var>input</var> (a
-<a for=/>byte sequence</a>):
+<a for=/>byte sequence</a>), run these steps. They return a <a>byte sequence</a>.
 
 <p class=warning>Using anything but <a>UTF-8 decode without BOM</a> when <var>input</var> contains
 bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
@@ -515,33 +543,40 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 <ol>
  <li><p>Let <var>output</var> be an empty <a>byte sequence</a>.
 
- <li>
-  <p>For each byte <var>byte</var> in <var>input</var>:
+ <li><p>Let <var>i</var> be 0.
 
-  <p class=note>Termination: each iteration strictly decreases the number of remaining bytes in
-  <var>input</var>.
+ <li>
+  <p>While <var>i</var> is less than <var>input</var>'s <a for="byte sequence">length</a>:
+
+  <p class=note>Termination: each iteration strictly decreases <var>input</var>'s
+  <a for="byte sequence">length</a> &minus; <var>i</var>.
 
   <ol>
-   <li><p>If <var>byte</var> is not 0x25 (%), then append <var>byte</var> to <var>output</var>.
-
-   <li><p>Otherwise, if <var>byte</var> is 0x25 (%) and the next two bytes after
-   <var>byte</var> in <var>input</var> are not in the ranges 0x30 (0) to 0x39 (9),
-   0x41 (A) to 0x46 (F), and 0x61 (a) to 0x66 (f), all inclusive, append <var>byte</var> to
-   <var>output</var>.
+   <li><p>Let <var>byte</var> be <var>input</var>[<var>i</var>].
 
    <li>
-    <p>Otherwise:
+    <p>If <var>byte</var> is 0x25 (%) and <var>i</var> + 2 is less than <var>input</var>'s
+    <a for="byte sequence">length</a>, then:
 
     <ol>
-     <li><p>Let <var>bytePoint</var> be the two bytes after <var>byte</var> in <var>input</var>,
-     <a lt="isomorphic decode">decoded</a>, and then interpreted as a hexadecimal number.
-     <!-- We should have a better definition for this. -->
+     <li><p>Let <var>decoded</var> be the result of <a>parse two hex bytes</a> given
+     <var>input</var>[<var>i</var> + 1] and <var>input</var>[<var>i</var> + 2].
 
-     <li><p>Append a byte whose value is <var>bytePoint</var> to
-     <var>output</var>.
+     <li>
+      <p>If <var>decoded</var> is non-null, then:
 
-     <li><p>Skip the next two bytes in <var>input</var>.
+      <ol>
+       <li><p>Append <var>decoded</var> to <var>output</var>.
+
+       <li><p>Increment <var>i</var> by 3.
+
+       <li><p><a for=iteration>Continue</a>.
+      </ol>
     </ol>
+
+   <li><p>Append <var>byte</var> to <var>output</var>.
+
+   <li><p>Increment <var>i</var> by 1.
   </ol>
 
  <li><p>Return <var>output</var>.
@@ -550,7 +585,7 @@ bytes that are not <a>ASCII bytes</a> might be insecure and is not recommended.
 
 <div algorithm lean-name="percentDecodeString">
 <p>To <dfn export for=string>percent-decode</dfn> <var>input</var> (a
-<a for=/>scalar value string</a>):
+<a for=/>scalar value string</a>), run these steps. They return a <a>byte sequence</a>.
 
 <ol>
  <li><p>Let <var>bytes</var> be the <a>UTF-8 encoding</a> of <var>input</var>.
@@ -566,33 +601,33 @@ the input, and percent-decoding results in a byte sequence with less 0x25 (%) by
 
 <p>A <dfn>percent-encode set</dfn> is a <a for=/>set</a> of <a for=/>code points</a>.
 
-<p>The <dfn oldids=simple-encode-set lean-name="inC0EncodeSet" lean-ctor="c0Control">C0 control percent-encode set</dfn> is a
+<p>The <dfn oldids=simple-encode-set lean-name="inC0EncodeSet">C0 control percent-encode set</dfn> is a
 <a>percent-encode set</a> consisting of <a>C0 controls</a> and all <a>code points</a> greater than
 U+007E (~).
 
-<p>The <dfn lean-name="inFragmentEncodeSet" lean-ctor="fragment">fragment percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
+<p>The <dfn lean-name="inFragmentEncodeSet">fragment percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
 <a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+003C (&lt;), U+003E (>), and
 U+0060 (`).
 
-<p>The <dfn lean-name="inQueryEncodeSet" lean-ctor="query">query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
+<p>The <dfn lean-name="inQueryEncodeSet">query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of the
 <a>C0 control percent-encode set</a> and U+0020 SPACE, U+0022 ("), U+0023 (#), U+003C (&lt;), and
 U+003E (>).
 
 <p class=note>The <a>query percent-encode set</a> cannot be defined in terms of the
 <a>fragment percent-encode set</a> due to the omission of U+0060 (`).
 
-<p>The <dfn lean-name="inSpecialQueryEncodeSet" lean-ctor="specialQuery">special-query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
+<p>The <dfn lean-name="inSpecialQueryEncodeSet">special-query percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
 the <a>query percent-encode set</a> and U+0027 (').
 
-<p>The <dfn oldids=default-encode-set lean-name="inPathEncodeSet" lean-ctor="path">path percent-encode set</dfn> is a <a>percent-encode set</a>
+<p>The <dfn oldids=default-encode-set lean-name="inPathEncodeSet">path percent-encode set</dfn> is a <a>percent-encode set</a>
 consisting of the <a>query percent-encode set</a> and U+003F (?), U+005E (^), U+0060 (`),
 U+007B ({), and U+007D (}).
 
-<p>The <dfn oldids=userinfo-encode-set lean-name="inUserinfoEncodeSet" lean-ctor="userinfo">userinfo percent-encode set</dfn> is a
+<p>The <dfn oldids=userinfo-encode-set lean-name="inUserinfoEncodeSet">userinfo percent-encode set</dfn> is a
 <a>percent-encode set</a> consisting of the <a>path percent-encode set</a> and U+002F (/),
 U+003A (:), U+003B (;), U+003D (=), U+0040 (@), U+005B ([) to U+005D (]), inclusive, and U+007C (|).
 
-<p>The <dfn export lean-name="inComponentEncodeSet" lean-ctor="component">component percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
+<p>The <dfn export lean-name="inComponentEncodeSet">component percent-encode set</dfn> is a <a>percent-encode set</a> consisting of
 the <a>userinfo percent-encode set</a> and U+0024 ($) to U+0026 (&amp;), inclusive, U+002B (+), and
 U+002C (,).
 
@@ -668,9 +703,9 @@ U+005F (_).
     </ol>
 
    <li>
-    <p>If <var>potentialError</var> is non-null, then append "<code>%26%23</code>", followed by the
-    shortest sequence of <a for=/>ASCII digits</a> representing <var>potentialError</var> in base
-    ten, followed by "<code>%3B</code>", to <var>output</var>.
+    <p>If <var>potentialError</var> is non-null, then append "<code>%26%23</code>", followed by
+    <var>potentialError</var>, <a lt="serialize an integer">serialized</a>, followed by
+    "<code>%3B</code>", to <var>output</var>.
 
     <p class=note>This can happen when <var>encoding</var> is not <a>UTF-8</a>.
   </ol>
@@ -687,11 +722,9 @@ U+0025 (%) untouched and as such it needs to be
 represented.
 </div>
 
-<p class=theorem id="theorem-percent-encode-after-encoding-ascii" lean lean-name="percentEncodeAfterEncoding_returns_ascii">Whenever the precondition of <a for=string>percent-encode after encoding</a>
-holds (the <a for=/>encoding</a> is <a for=/>UTF-8</a>, or the <a>percent-encode set</a> is the
-<a>special-query percent-encode set</a> or
-<a><code>application/x-www-form-urlencoded</code> percent-encode set</a>), the result is always
-an <a>ASCII string</a>.
+<p class=theorem id="theorem-percent-encode-after-encoding-ascii" lean lean-name="stringPercentEncodeAfterEncoding_returns_ascii">Whenever the precondition of <a for=string>percent-encode after encoding</a>
+holds, let <var>result</var> be the result of running <a for=string>percent-encode after encoding</a>;
+<var>result</var> is an <a>ASCII string</a>.
 
 <div algorithm lean-name="utf8PercentEncodeScalar">
 <p>To <dfn for="code point" id=utf-8-percent-encode>UTF-8 percent-encode</dfn>
@@ -867,8 +900,17 @@ point <a for=/>URLs</a> from <var>A</var> can come from untrusted sources.
 
 <h3 id=host-representation>Host representation</h3>
 
-<p>A <dfn export id=concept-host lean-kind="type" lean-manual="URL.Host">host</dfn> is a <a>domain</a>, an <a>IP address</a>, an
-<a>opaque host</a>, or an <a>empty host</a>. Typically a <a for=/>host</a> serves as a network
+<p>A <dfn export id=concept-host lean-kind="sum">host</dfn> is one of the following:
+
+<ul class=brief>
+ <li><p>a <a>domain</a>
+ <li><p>an <a>IPv4 address</a>
+ <li><p>an <a>IPv6 address</a>
+ <li><p>an <a>opaque host</a>
+ <li><p>an <a>empty host</a>.
+</ul>
+
+<p>Typically a <a for=/>host</a> serves as a network
 address, but it is sometimes used as opaque identifier in <a for=/>URLs</a> where a network address
 is not necessary.
 
@@ -879,11 +921,12 @@ an <a>opaque host</a> is <code>git://github.com/whatwg/url.git</code>.
 have no influence on <a for=/>host</a> writing, parsing, and serialization. Unless stated otherwise
 in the sections that follow.
 
-<p>A <dfn export id=concept-domain lean-kind="type" lean-manual="URL.Domain">domain</dfn> is a non-empty <a>ASCII string</a> that identifies a
+<p>A <dfn export id=concept-domain lean-kind="predicate" lean-refined-type="Domain">domain</dfn> is a non-empty <a>ASCII string</a> that identifies a
 realm within a network.
 [[RFC1034]]
 
-<p class=invariant id="invariant-domain">A <a>domain</a> does not contain any <a>forbidden domain code point</a>.
+<p class=invariant id="invariant-domain">Given <var>domain</var> (a <a>domain</a>),
+<var>domain</var> does not contain any <a>forbidden domain code point</a>.
 
 <p>The <dfn export lt="domain label">domain labels</dfn> of <var>domain</var> (a <a>domain</a>) are
 the result of <a>strictly splitting</a> <var>domain</var> on U+002E (.).
@@ -893,29 +936,31 @@ not equivalent and typically treated as distinct.
 
 <p>An <dfn export>IP address</dfn> is an <a>IPv4 address</a> or an <a>IPv6 address</a>.
 
-<p>An <dfn export id=concept-ipv4 lean-kind="type" lean-manual="UInt32" lean-ctor="ipv4">IPv4 address</dfn> is a <a for=/>32-bit unsigned integer</a> that
+<p>An <dfn export id=concept-ipv4 lean-manual="UInt32">IPv4 address</dfn> is a <a for=/>32-bit unsigned integer</a> that
 identifies a network address.
 [[RFC791]]
 
-<p>An <dfn export id=concept-ipv6 lean-kind="type" lean-manual="List UInt16" lean-ctor="ipv6">IPv6 address</dfn> is a <a for=/>128-bit unsigned integer</a> that
+<p>An <dfn export id=concept-ipv6 lean-manual="List UInt16">IPv6 address</dfn> is a <a for=/>128-bit unsigned integer</a> that
 identifies a network address. This integer is composed of a <a for=/>list</a> of 8
 <a for=/>16-bit unsigned integers</a>, also known as an <a for=/>IPv6 address</a>'s
-<dfn export for="IPv6 address" id=concept-ipv6-piece>pieces</dfn>.
+<dfn export for="IPv6 address" id=concept-ipv6-piece lean-manual="id" lean-ret="List UInt16">pieces</dfn>.
 [[RFC4291]]
 
-<p class=invariant id="invariant-ipv6-address">An <a>IPv6 address</a> has 8 <a for="IPv6 address">pieces</a>.
+<p class=invariant id="invariant-ipv6-address">Given <var>address</var> (an <a>IPv6 address</a>),
+<var>address</var>'s <a for=list>size</a> is 8.
 
 <p class="note">Support for <code>&lt;zone_id></code> is
 <a href="https://www.w3.org/Bugs/Public/show_bug.cgi?id=27234#c2">intentionally omitted</a>.
 
-<p>An <dfn export lean-kind="type" lean-manual="URL.OpaqueHost">opaque host</dfn> is a non-empty <a>ASCII string</a> that can be used for further
+<p>An <dfn export lean-kind="predicate" lean-refined-type="OpaqueHost">opaque host</dfn> is a non-empty <a>ASCII string</a> that can be used for further
 processing.
 
-<p class=invariant id="invariant-opaque-host">An <a>opaque host</a> does not contain any <a>forbidden host code point</a>.
+<p class=invariant id="invariant-opaque-host">Given <var>host</var> (an <a>opaque host</a>),
+<var>host</var> does not contain any <a>forbidden host code point</a>.
 
-<p>An <dfn export lean-kind="const" lean-manual="URL.Host.empty">empty host</dfn> is the empty string.
+<p>An <dfn export lean-kind="const">empty host</dfn> is the empty string.
 
-<p>The <dfn lean-invariant lean-name="Host.Invariant">host invariants</dfn> are:
+<p>A <a for=/>host</a>'s <dfn lean-invariant for=host lean-name="Host.Invariant">invariants</dfn> are:
 
 <ul>
  <li><p><a href="#invariant-domain">The domain forbidden code point invariant</a>.
@@ -928,11 +973,11 @@ processing.
 
 <h3 id=host-miscellaneous lean>Host miscellaneous</h3>
 
-<p>A <dfn export lean-name="isForbiddenHostCodePoint">forbidden host code point</dfn> is U+0000 NULL, U+0009 TAB, U+000A LF, U+000D CR,
+<p>A <dfn export>forbidden host code point</dfn> is U+0000 NULL, U+0009 TAB, U+000A LF, U+000D CR,
 U+0020 SPACE, U+0023 (#), U+002F (/), U+003A (:), U+003C (&lt;), U+003E (>), U+003F (?), U+0040 (@),
 U+005B ([), U+005C (\), U+005D (]), U+005E (^), or U+007C (|).
 
-<p>A <dfn export lean-name="isForbiddenDomainCodePoint">forbidden domain code point</dfn> is a <a>forbidden host code point</a>,
+<p>A <dfn export>forbidden domain code point</dfn> is a <a>forbidden host code point</a>,
 a <a>C0 control</a>, U+0025 (%), or U+007F DELETE.
 
 <div algorithm lean-ignore>
@@ -1058,7 +1103,7 @@ return failure or a <a for=/>domain</a>.
  <li><p>Let <var>strictResult</var> be the result of running <a>domain parser ToASCII</a> with
  <var>domain</var> and true.
 
- <li><p>If <var>strictResult</var> is a failure value, <a>domain-to-ASCII</a>
+ <li><p>If <var>strictResult</var> is a failure value, then <a>domain-to-ASCII</a>
  <a>validation error</a>. <span class=note>This step does not return.</span>
 
  <li>
@@ -1111,7 +1156,7 @@ return failure or a <a for=/>domain</a>.
 </div>
 
 <div algorithm>
-<p>The <dfn lean-manual="URL.domainParserToASCII" lean-effect="option" lean-ret="if beStrict then Domain else Infra.ASCIIString">domain parser ToASCII</dfn> algorithm, given <var>domain</var> (a
+<p>The <dfn lean-manual="URL.domainParserToASCII" lean-effect="option" lean-ret="if beStrict then { s : Infra.ASCIIString // (s.val != &quot;&quot;) = true } else Infra.ASCIIString">domain parser ToASCII</dfn> algorithm, given <var>domain</var> (a
 <a for=/>scalar value string</a>) and <var>beStrict</var> (a boolean), returns the result of running
 <a abstract-op lt=ToASCII>Unicode ToASCII</a> with <i>domain_name</i> set to <var>domain</var>,
 <i>CheckHyphens</i> set to <var>beStrict</var>, <i>CheckBidi</i> set to true, <i>CheckJoiners</i>
@@ -1154,7 +1199,7 @@ set to false. [[!UTS46]]
  <li><p>U+005B ([), followed by a <a>valid IPv6-address string</a>, followed by U+005D (]).
 </ul>
 
-<p>A <a for=/>string</a> <var>input</var> is a <dfn lean-kind="algorithm" lean-name="isValidDomain">valid domain</dfn> if these steps return true:
+<p><var>input</var> (a <a for=/>string</a>) is a <dfn lean-kind="predicate">valid domain</dfn> if these steps return true:
 
 <ol>
  <li>
@@ -1180,14 +1225,14 @@ set to false. [[!UTS46]]
 <p>A <dfn export oldids=syntax-host-domain>valid domain string</dfn> must be a string that is a
 <a>valid domain</a>.
 
-<p>A <dfn export oldids=syntax-host-ipv4>valid IPv4-address string</dfn> must be four shortest
+<p>A <dfn export oldids=syntax-host-ipv4 lean-kind="grammar" lean-manual="URL.ValidIPv4AddressString">valid IPv4-address string</dfn> must be four shortest
 possible strings of <a>ASCII digits</a>, representing a decimal number in the range 0 to 255,
 inclusive, separated from each other by U+002E (.).
 
-<p>A <dfn export oldids=syntax-host-ipv6>valid IPv6-address string</dfn> must be one of the
+<p>A <dfn export oldids=syntax-host-ipv6 lean-kind="grammar" lean-manual="URL.ValidIPv6AddressString">valid IPv6-address string</dfn> must be one of the
 following:
 
-<ul class=brief>
+<ul class=brief lean-ignore>
  <li><p>a <a>valid IPv6-pieces string</a> with <a>effective piece length</a> 8.
  <li><p>a <a>valid IPv6-pieces-and-IPv4 string</a> with <a>effective piece length</a> 8.
  <li><p>U+003A U+003A (::), optionally preceded by a <a>valid IPv6-pieces string</a>, and
@@ -1196,21 +1241,21 @@ following:
  of the preceding and following strings is at most 7.
 </ul>
 
-<p>A <dfn>valid IPv6-pieces-and-IPv4 string</dfn> must be one of the following:
+<p>A <dfn lean-kind="grammar" lean-manual="URL.ValidIPv6PiecesAndIPv4String">valid IPv6-pieces-and-IPv4 string</dfn> must be one of the following:
 
-<ul class=brief>
+<ul class=brief lean-ignore>
  <li><p>a <a>valid IPv6-pieces string</a>, followed by U+003A (:), followed by a
  <a>valid IPv4-address string</a>
  <li><p>a <a>valid IPv4-address string</a>.
 </ul>
 
-<p>A <dfn>valid IPv6-pieces string</dfn> is one or more <a>valid IPv6-piece strings</a>, separated
+<p>A <dfn lean-kind="grammar" lean-manual="URL.ValidIPv6PiecesString">valid IPv6-pieces string</dfn> is one or more <a>valid IPv6-piece strings</a>, separated
 from each other by U+003A (:).
 
-<p>A <dfn>valid IPv6-piece string</dfn> is a shortest possible string of <a>ASCII hex digits</a>,
+<p>A <dfn lean-kind="grammar" lean-manual="URL.ValidIPv6PieceString">valid IPv6-piece string</dfn> is a shortest possible string of <a>ASCII hex digits</a>,
 representing a hexadecimal number in the range 0 to 0xFFFF, inclusive.
 
-<p>The <dfn lean-kind="predicate">effective piece length</dfn> of a <a>valid IPv6-pieces string</a> is the number of
+<p lean-ignore>The <dfn>effective piece length</dfn> of a <a>valid IPv6-pieces string</a> is the number of
 <a>valid IPv6-piece strings</a> it contains. The <a>effective piece length</a> of a
 <a>valid IPv6-pieces-and-IPv4 string</a> is the number of <a>valid IPv6-piece strings</a> it
 contains, plus 2.
@@ -1246,11 +1291,14 @@ false, runs these steps. They return failure or a <a for=/>host</a>.
   <p>If <var>input</var> starts with U+005B ([), then:
 
   <ol>
-   <li><p>If <var>input</var> does not end with U+005D (]), <a>IPv6-unclosed</a>
-   <a>validation error</a>, return failure.
+   <li><p>If <var>input</var> does not end with U+005D (]), then <a>IPv6-unclosed</a>
+   <a>validation error</a> and return failure.
 
-   <li><p>Return the result of <a lt="IPv6 parser">IPv6 parsing</a> <var>input</var> with its
-   leading U+005B ([) and trailing U+005D (]) removed.
+   <li><p>Remove the first code point from <var>input</var>.
+
+   <li><p>Remove the last code point from <var>input</var>.
+
+   <li><p>Return the result of <a lt="IPv6 parser">IPv6 parsing</a> <var>input</var>.
   </ol>
 
  <li><p>If <var>isOpaque</var> is true, then return the result of
@@ -1258,7 +1306,7 @@ false, runs these steps. They return failure or a <a for=/>host</a>.
 
  <li lean-ignore><p>Assert: <var>input</var> is not the empty string.
 
- <li><p>If <var>input</var> contains a <a>percent-encoded byte</a>,
+ <li><p>If <var>input</var> contains a <a>percent-encoded byte</a>, then
  <a>domain-percent-encoded</a> <a>validation error</a>.
 
  <li>
@@ -1277,7 +1325,7 @@ false, runs these steps. They return failure or a <a for=/>host</a>.
   <p>If <var>asciiDomain</var> <a lt="ends in a number checker">ends in a number</a>:
 
   <ol>
-   <li><p>If <var>input</var> is not an <a>ASCII string</a>, <a>IPv4-non-ASCII-input</a>
+   <li><p>If <var>input</var> is not an <a>ASCII string</a>, then <a>IPv4-non-ASCII-input</a>
    <a>validation error</a>.
 
    <li><p>Return the result of <a lt="IPv4 parser">IPv4 parsing</a> <var>asciiDomain</var>.
@@ -1305,7 +1353,7 @@ these steps. They return a boolean.
  <li><p>Let <var>last</var> be the last <a for=list>item</a> in <var>parts</var>.
 
  <li>
-  <p>If <var>last</var> is not the empty string and contains only <a>ASCII digits</a>, then return
+  <p>If <var>last</var> is not the empty string and <var>last</var> contains only <a>ASCII digits</a>, then return
   true.
 
   <p class=note>The erroneous input "<code>09</code>" will be caught by the <a>IPv4 parser</a> at a
@@ -1322,7 +1370,7 @@ these steps. They return a boolean.
 </ol>
 </div>
 
-<div algorithm lean-name="ipv4Parser">
+<div algorithm>
 <p>The <dfn id=concept-ipv4-parser>IPv4 parser</dfn>, given <var>input</var> (an
 <a>ASCII string</a>), runs these steps. They return failure or an <a for=/>IPv4 address</a>.
 
@@ -1345,11 +1393,11 @@ return value of the <a for=/>host parser</a> is an <a for=/>IPv4 address</a>.
         but if it somehow is this conditional makes sure we can keep going. -->
   </ol>
 
- <li><p>If <var>parts</var>'s <a for=list>size</a> is less than 4, <a>IPv4-too-few-parts</a>
+ <li><p>If <var>parts</var>'s <a for=list>size</a> is less than 4, then <a>IPv4-too-few-parts</a>
  <a>validation error</a>.
 
- <li><p>If <var>parts</var>'s <a for=list>size</a> is greater than 4, <a>IPv4-too-many-parts</a>
- <a>validation error</a>, return failure.
+ <li><p>If <var>parts</var>'s <a for=list>size</a> is greater than 4, then <a>IPv4-too-many-parts</a>
+ <a>validation error</a> and return failure.
 
  <li><p>Let <var>numbers</var> be an empty <a for=/>list</a>.
 
@@ -1360,15 +1408,15 @@ return value of the <a for=/>host parser</a> is an <a for=/>IPv4 address</a>.
    <li><p>Let <var>result</var> be the result of <a lt="IPv4 number parser">parsing</a>
    <var>part</var>.
 
-   <li><p>If <var>result</var> is failure, <a>IPv4-non-numeric-part</a> <a>validation error</a>,
-   return failure.
+   <li><p>If <var>result</var> is failure, then <a>IPv4-non-numeric-part</a> <a>validation error</a>
+   and return failure.
 
-   <li><p>If <var>result</var>[1] is true, <a>IPv4-non-decimal-part</a> <a>validation error</a>.
+   <li><p>If <var>result</var>[1] is true, then <a>IPv4-non-decimal-part</a> <a>validation error</a>.
 
    <li><p><a for=list>Append</a> <var>result</var>[0] to <var>numbers</var>.
   </ol>
 
- <li><p>If any item in <var>numbers</var> is greater than 255, <a>IPv4-out-of-range-part</a>
+ <li><p>If any item in <var>numbers</var> is greater than 255, then <a>IPv4-out-of-range-part</a>
  <a>validation error</a>.
 
  <li><p>If any but the last <a for=list>item</a> in <var>numbers</var> is greater than 255, then
@@ -1399,7 +1447,7 @@ return value of the <a for=/>host parser</a> is an <a for=/>IPv4 address</a>.
 
 <div algorithm lean-name="parseIPv4Number">
 <p>The <dfn>IPv4 number parser</dfn>, given <var>input</var> (an <a>ASCII string</a>), runs these
-steps. They return failure or a <a for=/>tuple</a> of a number and a boolean.
+steps. They return failure or a <a for=/>tuple</a> of a nonnegative integer and a boolean.
 
 <ol>
  <li><p>If <var>input</var> is the empty string, then return failure.
@@ -1452,7 +1500,7 @@ steps. They return failure or a <a for=/>tuple</a> of a number and a boolean.
 
 <hr>
 
-<div algorithm lean-name="ipv6Parser">
+<div algorithm>
 <p>The <dfn id=concept-ipv6-parser>IPv6 parser</dfn>, given <var>input</var> (a
 <a>scalar value string</a>), runs these steps. They return failure or an <a for=/>IPv6 address</a>.
 
@@ -1473,8 +1521,8 @@ actually doing that with the editors of this document first.
   <p>If <a>c</a> is U+003A (:), then:
 
   <ol>
-   <li><p>If <a>remaining</a> does not start with U+003A (:), <a>IPv6-invalid-compression</a>
-   <a>validation error</a>, return failure.
+   <li><p>If <a>remaining</a> does not start with U+003A (:), then <a>IPv6-invalid-compression</a>
+   <a>validation error</a> and return failure.
 
    <li><p>Increase <var>pointer</var> by 2.
 
@@ -1489,18 +1537,21 @@ actually doing that with the editors of this document first.
   <var>pieceIndex</var>.
 
   <ol>
-   <li><p>If <var>pieceIndex</var> is 8, <a>IPv6-too-many-pieces</a> <a>validation error</a>, return
-   failure.
+   <li><p>If <var>pieceIndex</var> is 8, then <a>IPv6-too-many-pieces</a> <a>validation error</a>
+   and return failure.
 
    <li>
     <p>If <a>c</a> is U+003A (:), then:
 
     <ol>
-     <li><p>If <var>compress</var> is non-null, <a>IPv6-multiple-compression</a>
-     <a>validation error</a>, return failure.
+     <li><p>If <var>compress</var> is non-null, then <a>IPv6-multiple-compression</a>
+     <a>validation error</a> and return failure.
 
-     <li><p>Increase <var>pointer</var> by 1, increase <var>pieceIndex</var> by 1, set
-     <var>compress</var> to <var>pieceIndex</var>, and then <a for=iteration>continue</a>.
+     <li><p>Increase <var>pointer</var> by 1.
+
+     <li><p>Increase <var>pieceIndex</var> by 1.
+
+     <li><p>Set <var>compress</var> to <var>pieceIndex</var> and <a for=iteration>continue</a>.
     </ol>
 
    <li><p>Let <var>value</var> and <var>length</var> be 0.
@@ -1523,13 +1574,13 @@ actually doing that with the editors of this document first.
     <p>If <a>c</a> is U+002E (.), then:
 
     <ol>
-     <li><p>If <var>length</var> is 0, <a>IPv4-in-IPv6-invalid-code-point</a>
-     <a>validation error</a>, return failure.
+     <li><p>If <var>length</var> is 0, then <a>IPv4-in-IPv6-invalid-code-point</a>
+     <a>validation error</a> and return failure.
 
      <li><p>Decrease <var>pointer</var> by <var>length</var>.
 
-     <li><p>If <var>pieceIndex</var> is greater than 6, <a>IPv4-in-IPv6-too-many-pieces</a>
-     <a>validation error</a>, return failure.
+     <li><p>If <var>pieceIndex</var> is greater than 6, then <a>IPv4-in-IPv6-too-many-pieces</a>
+     <a>validation error</a> and return failure.
 
      <li><p>Let <var>numbersSeen</var> be 0.
 
@@ -1549,12 +1600,12 @@ actually doing that with the editors of this document first.
          <li><p>If <a>c</a> is a U+002E (.) and <var>numbersSeen</var> is less than 4, then increase
          <var>pointer</var> by 1.
 
-         <li>Otherwise, <a>IPv4-in-IPv6-invalid-code-point</a> <a>validation error</a>, return
+         <li>Otherwise, <a>IPv4-in-IPv6-invalid-code-point</a> <a>validation error</a> and return
          failure.
         </ol>
 
-       <li><p>If <a>c</a> is not an <a>ASCII digit</a>, <a>IPv4-in-IPv6-invalid-code-point</a>
-       <a>validation error</a>, return failure.
+       <li><p>If <a>c</a> is not an <a>ASCII digit</a>, then <a>IPv4-in-IPv6-invalid-code-point</a>
+       <a>validation error</a> and return failure.
        <!-- prevent the empty string -->
 
        <li>
@@ -1568,14 +1619,14 @@ actually doing that with the editors of this document first.
 
          <li><p>If <var>ipv4Piece</var> is null, then set <var>ipv4Piece</var> to <var>number</var>.
 
-         <li><p>Otherwise, if <var>ipv4Piece</var> is 0, <a>IPv4-in-IPv6-invalid-code-point</a>
-         <a>validation error</a>, return failure.
+         <li><p>Otherwise, if <var>ipv4Piece</var> is 0, then <a>IPv4-in-IPv6-invalid-code-point</a>
+         <a>validation error</a> and return failure.
 
          <li><p>Otherwise, set <var>ipv4Piece</var> to <var>ipv4Piece</var> &times; 10 +
          <var>number</var>.
 
-         <li><p>If <var>ipv4Piece</var> is greater than 255, <a>IPv4-in-IPv6-out-of-range-part</a>
-         <a>validation error</a>, return failure.
+         <li><p>If <var>ipv4Piece</var> is greater than 255, then <a>IPv4-in-IPv6-out-of-range-part</a>
+         <a>validation error</a> and return failure.
 
          <li><p>Increase <var>pointer</var> by 1.
         </ol>
@@ -1588,8 +1639,8 @@ actually doing that with the editors of this document first.
        <li><p>If <var>numbersSeen</var> is 2 or 4, then increase <var>pieceIndex</var> by 1.
       </ol>
 
-     <li><p>If <var>numbersSeen</var> is not 4, <a>IPv4-in-IPv6-too-few-parts</a>
-     <a>validation error</a>, return failure.
+     <li><p>If <var>numbersSeen</var> is not 4, then <a>IPv4-in-IPv6-too-few-parts</a>
+     <a>validation error</a> and return failure.
 
      <li><p><a for=iteration>Break</a>.
     </ol>
@@ -1600,15 +1651,15 @@ actually doing that with the editors of this document first.
     <ol>
      <li><p>Increase <var>pointer</var> by 1.
 
-     <li><p>If <a>c</a> is the <a>EOF code point</a>, <a>IPv6-invalid-code-point</a>
-     <a>validation error</a>, return failure.
+     <li><p>If <a>c</a> is the <a>EOF code point</a>, then <a>IPv6-invalid-code-point</a>
+     <a>validation error</a> and return failure.
     </ol>
 
-   <li><p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, <a>IPv6-invalid-code-point</a>
-   <a>validation error</a>, return failure.
+   <li><p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>, then <a>IPv6-invalid-code-point</a>
+   <a>validation error</a> and return failure.
 
    <li><p>If <var>length</var> is greater than 1 and <var>value</var> is less than
-   0x10<sup><var>length</var> &minus; 1</sup>, <a>IPv6-piece-leading-zero</a> <a>validation
+   0x10<sup><var>length</var> &minus; 1</sup>, then <a>IPv6-piece-leading-zero</a> <a>validation
    error</a>.
 
    <li><p>Set <var>address</var>[<var>pieceIndex</var>] to <var>value</var>.
@@ -1639,8 +1690,8 @@ actually doing that with the editors of this document first.
     </ol>
   </ol>
 
- <li><p>Otherwise, if <var>compress</var> is null and <var>pieceIndex</var> is not 8,
- <a>IPv6-too-few-pieces</a> <a>validation error</a>, return failure.
+ <li><p>Otherwise, if <var>compress</var> is null and <var>pieceIndex</var> is not 8, then
+ <a>IPv6-too-few-pieces</a> <a>validation error</a> and return failure.
 
  <li><p>Return <var>address</var>.
 </ol>
@@ -1654,14 +1705,14 @@ actually doing that with the editors of this document first.
 an <a>empty host</a>.
 
 <ol>
- <li><p>If <var>input</var> contains a <a>forbidden host code point</a>,
- <a>host-invalid-code-point</a> <a>validation error</a>, return failure.
+ <li><p>If <var>input</var> contains a <a>forbidden host code point</a>, then
+ <a>host-invalid-code-point</a> <a>validation error</a> and return failure.
 
- <li><p>If <var>input</var> contains a <a>code point</a> that is not a <a>URL code point</a> and not
- U+0025 (%), <a>invalid-URL-unit</a> <a>validation error</a>.
+ <li><p>If <var>input</var> contains a <a>code point</a> that is neither a <a>URL code point</a> nor
+ U+0025 (%), then <a>invalid-URL-unit</a> <a>validation error</a>.
 
  <li><p>If <var>input</var> contains a U+0025 (%) and the two <a>code points</a> following it are
- not <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+ not <a>ASCII hex digits</a>, then <a>invalid-URL-unit</a> <a>validation error</a>.
 
  <li><p>Let <var>output</var> be the result of running <a for=string>UTF-8 percent-encode</a> on
  <var>input</var> using the <a>C0 control percent-encode set</a>.
@@ -1675,65 +1726,95 @@ an <a>empty host</a>.
 
 <h4 id=host-parsing-theorems>Host parsing theorems</h4>
 
-<p class=theorem id="theorem-host-parser-grammar-equivalence" lean>For any
-<a for=/>scalar value string</a>, running the <a>host parser</a> with <i>isOpaque</i> set to
-false succeeds with no <a>validation errors</a> if and only if the input is a
+<p class=theorem id="theorem-host-parser-grammar-equivalence" lean lean-name="hostParser_zero_errors_iff_validHostString">For any <var>input</var> (a
+<a for=/>scalar value string</a>), running the <a>host parser</a> with <var>input</var> and false
+succeeds with no <a>validation errors</a> if and only if <var>input</var> is a
 <a>valid host string</a>.
 
-<p class=theorem id="theorem-valid-host-string-unique-derivation" lean-name="validHostString_has_unique_derivation" lean-signature="(input : String) (isValid : ValidHostString input) : ∃ derivation : ValidHostDerivation, derivation.render = input ∧ ∀ otherDerivation : ValidHostDerivation, otherDerivation.render = input → otherDerivation = derivation">Every
-<a>valid host string</a> has a unique grammar derivation.
+<p class=theorem id="theorem-valid-host-string-unique-parse-tree" lean lean-name="validHostString_has_unique_parse_tree">For any
+<var>input</var> (a <a>valid host string</a>), there exists a unique <var>tree</var> (a parse tree
+of a <a>valid host string</a>) such that <var>tree</var> renders to <var>input</var>.
 
 <p class=theorem id="theorem-opaque-host-parser-grammar-equivalence" lean lean-name="opaqueHostParser_zero_errors_iff_validOpaqueHostString">For any
-<a for=/>scalar value string</a>, running the <a>host parser</a> with <i>isOpaque</i> set to
-true succeeds with no <a>validation errors</a> if and only if the input is the empty string or a
-<a>valid opaque-host string</a>.
+<var>input</var> (a <a for=/>scalar value string</a>), running the <a>host parser</a> with
+<var>input</var> and true succeeds with no <a>validation errors</a> if and only if <var>input</var>
+is the empty string or <var>input</var> is a <a>valid opaque-host string</a>.
 
-<p class=theorem id="theorem-valid-opaque-host-string-unique-derivation" lean-name="validOpaqueHostString_has_unique_derivation" lean-signature="(input : String) (isValid : ValidOpaqueHostString input) : ∃ derivation : ValidOpaqueHostDerivation, derivation.render = input ∧ ∀ otherDerivation : ValidOpaqueHostDerivation, otherDerivation.render = input → otherDerivation = derivation">Every
-<a>valid opaque-host string</a> has a unique grammar derivation.
+<p class=theorem id="theorem-valid-opaque-host-string-unique-parse-tree" lean lean-name="validOpaqueHostString_has_unique_parse_tree">For any
+<var>input</var> (a <a>valid opaque-host string</a>), there exists a unique <var>tree</var> (a
+parse tree of a <a>valid opaque-host string</a>) such that <var>tree</var> renders to
+<var>input</var>.
 
-<p class=theorem id="theorem-host-parser-valid" lean-name="hostParser_produces_valid_hosts" lean-signature=": HostFnValid @hostParser">Whenever the <a>host parser</a> returns a <a for=/>host</a> (with or without
-<a>validation errors</a>), it satisfies the <a>host invariants</a>,
-<i>isOpaque</i> set to false never produces an <a>opaque host</a> or <a>empty host</a>,
-<i>isOpaque</i> set to true never produces a <a>domain</a> or <a>IPv4 address</a>, and a
-non-empty input never produces an <a>empty host</a>.
+<div class=theorem id="theorem-host-parser-valid" lean lean-name="hostParser_produces_valid_hosts">
+<p>For any <var>input</var> (a <a for=/>scalar value string</a>), <var>isOpaque</var> (a
+boolean), and <var>host</var> (a <a for=/>host</a>), if running the <a>host parser</a> with
+<var>input</var> and <var>isOpaque</var> returns <var>host</var> (with or without
+<a>validation errors</a>), then:
 
-<p class=theorem id="theorem-ipv4-parser-grammar-equivalence" lean>For any <a>ASCII string</a>,
-the <a>IPv4 parser</a> succeeds with no <a>validation errors</a> if and only if the input is a
-<a>valid IPv4-address string</a>.
+<ul class=brief>
+ <li><var>host</var> satisfies the <a for=host>invariants</a>
+ <li>if <var>isOpaque</var> is false, then <var>host</var> is not an <a>opaque host</a> and
+ <var>host</var> is not an <a>empty host</a>
+ <li>if <var>isOpaque</var> is true, then <var>host</var> is not a <a>domain</a> and
+ <var>host</var> is not an <a>IPv4 address</a>
+ <li>if <var>input</var> is not the empty string, then <var>host</var> is not an <a>empty host</a>.
+</ul>
+</div>
 
-<p class=theorem id="theorem-valid-ipv4-address-string-unique-derivation" lean-name="validIPv4AddressString_has_unique_derivation" lean-signature="(input : String) (isValid : ValidIPv4AddressString input) : ∃ derivation : ValidIPv4Derivation, derivation.render = input ∧ ∀ otherDerivation : ValidIPv4Derivation, otherDerivation.render = input → otherDerivation = derivation">Every
-<a>valid IPv4-address string</a> has a unique grammar derivation.
+<p class=theorem id="theorem-ipv4-parser-grammar-equivalence" lean lean-name="ipv4Parser_zero_errors_iff_validIPv4AddressString">For any <var>input</var> (an
+<a>ASCII string</a>), running the <a>IPv4 parser</a> with <var>input</var> succeeds with no
+<a>validation errors</a> if and only if <var>input</var> is a <a>valid IPv4-address string</a>.
 
-<p class=theorem id="theorem-ipv6-parser-grammar-equivalence" lean>For any
-<a for=/>scalar value string</a>, the <a>IPv6 parser</a> succeeds with no
-<a>validation errors</a> if and only if the input is a <a>valid IPv6-address string</a>.
+<p class=theorem id="theorem-valid-ipv4-address-string-unique-parse-tree" lean lean-name="validIPv4AddressString_has_unique_parse_tree">For any
+<var>input</var> (a <a>valid IPv4-address string</a>), there exists a unique <var>tree</var> (a
+parse tree of a <a>valid IPv4-address string</a>) such that <var>tree</var> renders to
+<var>input</var>.
 
-<p class=theorem id="theorem-valid-ipv6-address-string-unique-derivation" lean-name="validIPv6AddressString_has_unique_derivation" lean-signature="(input : String) (isValid : ValidIPv6AddressString input) : ∃ derivation : ValidIPv6Derivation, derivation.render = input ∧ ∀ otherDerivation : ValidIPv6Derivation, otherDerivation.render = input → otherDerivation = derivation">Every
-<a>valid IPv6-address string</a> has a unique grammar derivation.
+<p class=theorem id="theorem-ipv6-parser-grammar-equivalence" lean lean-name="ipv6Parser_zero_errors_iff_validIPv6AddressString">For any <var>input</var> (a
+<a for=/>scalar value string</a>), running the <a>IPv6 parser</a> with <var>input</var> succeeds
+with no <a>validation errors</a> if and only if <var>input</var> is a
+<a>valid IPv6-address string</a>.
+
+<p class=theorem id="theorem-valid-ipv6-address-string-unique-parse-tree" lean lean-name="validIPv6AddressString_has_unique_parse_tree">For any
+<var>input</var> (a <a>valid IPv6-address string</a>), there exists a unique <var>tree</var> (a
+parse tree of a <a>valid IPv6-address string</a>) such that <var>tree</var> renders to
+<var>input</var>.
 
 
-<h3 id=host-serializing>Host serializing</h3>
+<h3 id=host-serializing lean>Host serializing</h3>
 
 <div algorithm>
-<p>The <dfn id=concept-host-serializer lt="host serializer" lean-kind="algorithm" lean-manual="URL.hostSerializer" lean-params="(host : Host)" lean-ret="Infra.ASCIIString">host serializer</dfn>, given
+<p>The <dfn id=concept-host-serializer lt="host serializer">host serializer</dfn>, given
 <var>host</var> (a <a for=/>host</a>), runs these steps. They return an <a>ASCII string</a>.
 
 <ol>
- <li><p>If <var>host</var> is an <a>IPv4 address</a>, return the result of
- running the <a>IPv4 serializer</a> on <var>host</var>.
+ <li>
+  <p>Switch on <var>host</var>:
 
- <li><p>Otherwise, if <var>host</var> is an <a>IPv6 address</a>, return U+005B ([), followed by the
- result of running the <a>IPv6 serializer</a> on <var>host</var>, followed by U+005D (]).
+  <dl class=switch>
+   <dt>an <a>IPv4 address</a>
+   <dd><p>Return the result of running the <a>IPv4 serializer</a> on <var>host</var>.
 
- <li><p>Otherwise, <var>host</var> is a <a>domain</a>, <a>opaque host</a>, or <a>empty host</a>,
- return <var>host</var>.
+   <dt>an <a>IPv6 address</a>
+   <dd><p>Return U+005B ([), followed by the result of running the <a>IPv6 serializer</a> on
+   <var>host</var>, followed by U+005D (]).
+
+   <dt>a <a>domain</a>
+   <dd><p>Return <var>host</var>.
+
+   <dt>an <a>opaque host</a>
+   <dd><p>Return <var>host</var>.
+
+   <dt>an <a>empty host</a>
+   <dd><p>Return the empty string.
+  </dl>
 </ol>
 </div>
 
-<p class=theorem id="theorem-host-serializer-ascii" lean lean-name="hostSerializer_returns_ascii">The <a>host serializer</a> always returns an <a>ASCII string</a>.
+<p class=theorem id="theorem-host-serializer-ascii" lean lean-name="hostSerializer_returns_ascii">For any <var>host</var> (a <a for=/>host</a>), the result of running the <a>host serializer</a> on <var>host</var> is an <a>ASCII string</a>.
 
 <div algorithm>
-<p>The <dfn id=concept-ipv4-serializer lean-kind="algorithm" lean-manual="URL.ipv4Serializer" lean-params="(address : UInt32)" lean-ret="Infra.ASCIIString">IPv4 serializer</dfn>, given <var>address</var> (an
+<p>The <dfn id=concept-ipv4-serializer>IPv4 serializer</dfn>, given <var>address</var> (an
 <a>IPv4 address</a>), runs these steps. They return an <a>ASCII string</a>.
 
 <ol>
@@ -1742,7 +1823,7 @@ the <a>IPv4 parser</a> succeeds with no <a>validation errors</a> if and only if 
  <li><p>Let <var>n</var> be the value of <var>address</var>.
 
  <li>
-  <p><a for=set>For each</a> <var>i</var> in the range 1 to 4, inclusive:
+  <p><a for=set>For each</a> <var>i</var> in <a>the inclusive range</a> 1 to 4:
 
   <ol>
    <li><p>Prepend <var>n</var> % 256, <a lt="serialize an integer">serialized</a>, to
@@ -1757,10 +1838,10 @@ the <a>IPv4 parser</a> succeeds with no <a>validation errors</a> if and only if 
 </ol>
 </div>
 
-<p class=theorem id="theorem-ipv4-serializer-ascii" lean lean-name="ipv4Serializer_returns_ascii">The <a>IPv4 serializer</a> always returns an <a>ASCII string</a>.
+<p class=theorem id="theorem-ipv4-serializer-ascii" lean lean-name="ipv4Serializer_returns_ascii">For any <var>address</var> (an <a>IPv4 address</a>), the result of running the <a>IPv4 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
 
 <div algorithm>
-<p>The <dfn id=concept-ipv6-serializer lean-kind="algorithm" lean-manual="URL.ipv6Serializer" lean-params="(pieces : List UInt16)" lean-ret="Infra.ASCIIString">IPv6 serializer</dfn>, given <var>address</var> (an
+<p>The <dfn id=concept-ipv6-serializer>IPv6 serializer</dfn>, given <var>address</var> (an
 <a>IPv6 address</a>), runs these steps. They return an <a>ASCII string</a>.
 
 <ol>
@@ -1779,24 +1860,24 @@ the <a>IPv4 parser</a> succeeds with no <a>validation errors</a> if and only if 
    <li><p>If <var>ignore0</var> is true and <var>address</var>[<var>pieceIndex</var>] is 0, then
    <a for=iteration>continue</a>.
 
-   <li><p>Otherwise, if <var>ignore0</var> is true, set <var>ignore0</var> to false.
+   <li><p>Otherwise, if <var>ignore0</var> is true, then set <var>ignore0</var> to false.
 
    <li>
     <p>If <var>compress</var> is <var>pieceIndex</var>, then:
 
     <ol>
      <li><p>Let <var>separator</var> be "<code>::</code>" if <var>pieceIndex</var> is 0; otherwise
-     U+003A (:).
+     "<code>:</code>".
 
      <li><p>Append <var>separator</var> to <var>output</var>.
 
      <li><p>Set <var>ignore0</var> to true and <a for=iteration>continue</a>.
     </ol>
 
-   <li><p>Append <var>address</var>[<var>pieceIndex</var>], represented as the shortest possible
-   lowercase hexadecimal number, to <var>output</var>.
+   <li><p>Append the result of <a>serialize an integer as lowercase hexadecimal</a> given
+   <var>address</var>[<var>pieceIndex</var>] to <var>output</var>.
 
-   <li><p>If <var>pieceIndex</var> is not 7, then append U+003A (:) to <var>output</var>.
+   <li><p>If <var>pieceIndex</var> is not 7, then append "<code>:</code>" to <var>output</var>.
   </ol>
 
  <li><p>Return <var>output</var>.
@@ -1807,11 +1888,11 @@ A Recommendation for IPv6 Address Text Representation.
 [[RFC5952]]
 </div>
 
-<p class=theorem id="theorem-ipv6-serializer-ascii" lean lean-name="ipv6Serializer_returns_ascii">The <a>IPv6 serializer</a> always returns an <a>ASCII string</a>.
+<p class=theorem id="theorem-ipv6-serializer-ascii" lean lean-name="ipv6Serializer_returns_ascii">For any <var>address</var> (an <a>IPv6 address</a>), the result of running the <a>IPv6 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
 
 <div algorithm>
 <p>To <dfn>find the IPv6 address compressed piece index</dfn> given <var>address</var> (an
-<a for=/>IPv6 address</a>):
+<a for=/>IPv6 address</a>), run these steps. They return null or a nonnegative integer.
 
 <ol>
  <li><p>Let <var>longestIndex</var> be null.
@@ -1828,11 +1909,11 @@ A Recommendation for IPv6 Address Text Representation.
 
   <ol>
    <li>
-    <p>If <var>address</var>'s <a for="IPv6 address">pieces</a>[<var>pieceIndex</var>] is not 0:
+    <p>If <var>address</var>'s <a for="IPv6 address">pieces</a>[<var>pieceIndex</var>] is not 0, then:
 
     <ol>
      <li><p>If <var>foundSize</var> is greater than <var>longestSize</var>, then set
-     <var>longestIndex</var> to <var>foundIndex</var> and <var>longestSize</var> to
+     <var>longestIndex</var> to <var>foundIndex</var> and set <var>longestSize</var> to
      <var>foundSize</var>.
 
      <li>Set <var>foundIndex</var> to null.
@@ -2030,108 +2111,146 @@ unified model would be, please file an issue.
 
 <p>A <dfn export id=concept-url lt="URL|URL record" lean-name="URLRecord">URL</dfn> is a <a for=/>struct</a> that
 represents a universal identifier. To disambiguate from a <a>valid URL string</a> it can also be
-referred to as a <a for=/>URL record</a>.
+referred to as a <a for=/>URL record</a>. A <a for=/>URL</a> has the following items:
+
+<dl>
+ <dt><dfn export for=url id=concept-url-scheme>scheme</dfn>
+ <dd>
+  <p>An <a>ASCII string</a> that identifies the type of <a for=/>URL</a> and can be used to
+  dispatch a <a for=/>URL</a> for further processing after <a lt="URL parser">parsing</a>.
+  It is initially the empty string.
+
+  <p class=invariant id="invariant-url-scheme">Given <var>url</var> (a <a for=/>URL</a>),
+  <var>url</var>'s <a for=url>scheme</a> is an <a>ASCII lowercase</a> <a>URL-scheme string</a>.
+
+ <dt><dfn export for=url id=concept-url-username>username</dfn>
+ <dd>
+  <p>An <a>ASCII string</a> identifying a username. It is initially the empty string.
+
+ <dt><dfn export for=url id=concept-url-password>password</dfn>
+ <dd>
+  <p>An <a>ASCII string</a> identifying a password. It is initially the empty string.
+
+  <p class=invariant id="invariant-url-credentials">Given <var>url</var> (a <a for=/>URL</a>), if
+  <var>url</var> <a>cannot have a username/password/port</a>, then <var>url</var>'s
+  <a for=url>username</a> is the empty string and <var>url</var>'s <a for=url>password</a> is the
+  empty string.
+
+ <dt><dfn export for=url id=concept-url-host>host</dfn>
+ <dd>
+  <p>Null or a <a for=/>host</a>. It is initially null.
+
+  <p class=invariant id="invariant-url-host">Given <var>url</var> (a <a for=/>URL</a>), if
+  <var>url</var>'s <a for=url>host</a> is non-null, then <var>url</var>'s <a for=url>host</a>
+  satisfies a <a for=/>host</a>'s <a for=host>invariants</a>.
+
+  <div class=invariant id="invariant-url-special-host">
+   <p>Given <var>url</var> (a <a for=/>URL</a>), if <var>url</var> <a>is special</a>, then:
+
+   <ul class=brief>
+    <li><var>url</var>'s <a for=url>host</a> is non-null
+    <li><var>url</var>'s <a for=url>host</a> is not an <a>opaque host</a>
+    <li><var>url</var>'s <a for=url>host</a> is an <a>empty host</a> only when <var>url</var>'s
+    <a for=url>scheme</a> is "<code>file</code>".
+   </ul>
+  </div>
+
+  <p class=invariant id="invariant-url-non-special-host">Given <var>url</var> (a <a for=/>URL</a>),
+  if <var>url</var> <a>is not special</a>, then <var>url</var>'s <a for=url>host</a> is not a
+  <a>domain</a> and <var>url</var>'s <a for=url>host</a> is not an <a>IPv4 address</a>.
+
+  <div class="note">
+   <p>The following table lists allowed <a for=/>URL</a>'s <a for=url>scheme</a> /
+   <a for=url>host</a> combinations.
+
+   <table>
+    <tr>
+     <th rowspan=2><a for=url>scheme</a>
+     <th colspan=6><a for=url>host</a>
+    <tr>
+     <th><a>domain</a>
+     <th><a>IPv4 address</a>
+     <th><a>IPv6 address</a>
+     <th><a>opaque host</a>
+     <th><a>empty host</a>
+     <th>null
+    <tr>
+     <td><a>Special schemes</a> excluding "<code>file</code>"
+     <td>✅
+     <td>✅
+     <td>✅
+     <td>❌
+     <td>❌
+     <td>❌
+    <tr>
+     <td>"<code>file</code>"
+     <td>✅
+     <td>✅
+     <td>✅
+     <td>❌
+     <td>✅
+     <td>❌
+    <tr>
+     <td>Others
+     <td>❌
+     <td>❌
+     <td>✅
+     <td>✅
+     <td>✅
+     <td>✅
+   </table>
+  </div>
+
+ <dt><dfn export for=url id=concept-url-port>port</dfn>
+ <dd>
+  <p>Either null or a <a for=/>16-bit unsigned integer</a> that identifies a networking port. It
+  is initially null.
+
+  <div class=invariant id="invariant-url-port">
+   <p>Given <var>url</var> (a <a for=/>URL</a>), if <var>url</var>'s <a for=url>port</a> is
+   non-null, then:
+
+   <ul class=brief>
+    <li><var>url</var> does not have an <a for=url>opaque path</a>
+    <li><var>url</var> does not satisfy <a>cannot have a username/password/port</a>
+    <li><var>url</var>'s <a for=url>port</a> is not the <a>default port</a> for <var>url</var>'s
+    <a for=url>scheme</a>.
+   </ul>
+  </div>
+
+ <dt><dfn export for=url id=concept-url-path oldids=non-relative-flag,url-cannot-be-a-base-url-flag>path</dfn>
+ <dd>
+  <p>A <a for=/>URL path</a>, usually identifying a location. It is initially « ».
+
+  <p class=invariant id="invariant-url-special-path">Given <var>url</var> (a <a for=/>URL</a>), if
+  <var>url</var> <a>is special</a>, then <var>url</var> does not have an
+  <a for=url>opaque path</a>.
+
+  <div class=invariant id="invariant-url-opaque-path">
+   <p>Given <var>url</var> (a <a for=/>URL</a>), if <var>url</var> has an
+   <a for=url>opaque path</a>, then:
+
+   <ul class=brief>
+    <li><var>url</var>'s <a for=url>host</a> is null
+    <li><var>url</var>'s <a for=url>username</a> is the empty string
+    <li><var>url</var>'s <a for=url>password</a> is the empty string
+    <li><var>url</var>'s <a for=url>port</a> is null.
+   </ul>
+  </div>
+
+ <dt><dfn export for=url id=concept-url-query>query</dfn>
+ <dd>
+  <p>Either null or an <a>ASCII string</a>. It is initially null.
+
+ <dt><dfn export for=url id=concept-url-fragment>fragment</dfn>
+ <dd>
+  <p>Either null or an <a>ASCII string</a> that can be used for further processing on the resource
+  the <a for=/>URL</a>'s other components identify. It is initially null.
+</dl>
 
 <p>A <a for=/>URL</a>'s <a>equality</a>, given <var>A</var> (a <a for=/>URL</a>) and <var>B</var>
 (a <a for=/>URL</a>), returns true if <var>A</var> <a for=url>equals</a> <var>B</var>; otherwise
 false.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-scheme>scheme</dfn> is an
-<a>ASCII string</a> that identifies the type of <a for=/>URL</a> and can be used to
-dispatch a <a for=/>URL</a> for further processing after <a lt="URL parser">parsing</a>.
-It is initially the empty string.
-
-<p class=invariant id="invariant-url-scheme">A <a for=/>URL</a>'s <a for=url>scheme</a> is an <a>ASCII lowercase</a>
-<a>URL-scheme string</a>.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-username>username</dfn> is an
-<a>ASCII string</a> identifying a username. It is initially the empty string.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-password>password</dfn> is an
-<a>ASCII string</a> identifying a password. It is initially the empty string.
-
-<p class=invariant id="invariant-url-credentials">If a <a for=/>URL</a> <a>cannot have a username/password/port</a>, its
-<a for=url>username</a> and <a for=url>password</a> are the empty string.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-host>host</dfn> is null or a
-<a for=/>host</a>. It is initially null.
-
-<p class=invariant id="invariant-url-host">If a <a for=/>URL</a>'s <a for=url>host</a> is non-null, it satisfies the
-<a>host invariants</a>.
-
-<p class=invariant id="invariant-url-special-host">A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>host</a> is
-non-null, is not an <a>opaque host</a>, and is an <a>empty host</a> only when the <a for=/>URL</a>'s
-<a for=url>scheme</a> is "<code>file</code>".
-
-<p class=invariant id="invariant-url-non-special-host">A <a lt="is not special">non-special</a> <a for=/>URL</a>'s
-<a for=url>host</a> is not a <a>domain</a> or an <a>IPv4 address</a>.
-
-<div class="note">
- <p>The following table lists allowed <a for=/>URL</a>'s <a for=url>scheme</a> /
- <a for=url>host</a> combinations.
-
- <table>
-  <tr>
-   <th rowspan=2><a for=url>scheme</a>
-   <th colspan=6><a for=url>host</a>
-  <tr>
-   <th><a>domain</a>
-   <th><a>IPv4 address</a>
-   <th><a>IPv6 address</a>
-   <th><a>opaque host</a>
-   <th><a>empty host</a>
-   <th>null
-  <tr>
-   <td><a>Special schemes</a> excluding "<code>file</code>"
-   <td>✅
-   <td>✅
-   <td>✅
-   <td>❌
-   <td>❌
-   <td>❌
-  <tr>
-   <td>"<code>file</code>"
-   <td>✅
-   <td>✅
-   <td>✅
-   <td>❌
-   <td>✅
-   <td>❌
-  <tr>
-   <td>Others
-   <td>❌
-   <td>❌
-   <td>✅
-   <td>✅
-   <td>✅
-   <td>✅
- </table>
-</div>
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-port>port</dfn> is either null or a
-<a for=/>16-bit unsigned integer</a> that identifies a networking port. It is initially null.
-
-<p class=invariant id="invariant-url-port">If a <a for=/>URL</a>'s <a for=url>port</a> is non-null, it does not have
-an <a for=url>opaque path</a>, does not satisfy <a>cannot have a username/password/port</a>, and its
-<a for=url>port</a> is not the <a>default port</a> for its <a for=url>scheme</a>.
-
-<p>A <a for=/>URL</a>'s
-<dfn export for=url id=concept-url-path oldids=non-relative-flag,url-cannot-be-a-base-url-flag>path</dfn>
-is a <a for=/>URL path</a>, usually identifying a location. It is initially « ».
-
-<p class=invariant id="invariant-url-special-path">A <a lt="is special">special</a> <a for=/>URL</a>'s <a for=url>path</a> is always a
-<a for=/>list</a>, i.e., it is never <a for=url lt="opaque path">opaque</a>.
-
-<p class=invariant id="invariant-url-opaque-path">If a <a for=/>URL</a> has an <a for=url>opaque path</a>, its
-<a for=url>host</a> is null, its <a for=url>username</a> and <a for=url>password</a> are the empty
-string, and its <a for=url>port</a> is null.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-query>query</dfn> is either
-null or an <a>ASCII string</a>. It is initially null.
-
-<p>A <a for=/>URL</a>'s <dfn export for=url id=concept-url-fragment>fragment</dfn> is either null or
-an <a>ASCII string</a> that can be used for further processing on the resource the
-<a for=/>URL</a>'s other components identify. It is initially null.
 
 <p lean-ignore>A <a for=/>URL</a> also has an associated
 <dfn export for=url id=concept-url-blob-entry>blob URL entry</dfn> that is either null or a
@@ -2193,11 +2312,15 @@ the <a>blob URL store</a> between parsing and fetching, while fetching will stil
 
 <hr>
 
-<p>A <dfn export lean>URL path</dfn> is either an <dfn export for="URL path">opaque path</dfn> (a <a>URL path segment</a>) or a <a for=/>list</a> of zero
-or more <a>URL path segments</a>. In the latter case the <a>URL path segments</a> never contain
-U+002F (/).
+<p>A <dfn export lean>URL path</dfn> is one of the following:
 
-<p>A <dfn export lean-kind="type" lean-manual="Infra.ASCIIString">URL path segment</dfn> is an <a for=/>ASCII string</a>. It commonly refers to a
+<ul class=brief>
+ <li><p>an <dfn export for="URL path">opaque path</dfn> (a <a>URL path segment</a>)
+ <li><p>a <a for=/>list</a> of zero or more <a>URL path segments</a> (none of which contain
+ U+002F (/)).
+</ul>
+
+<p>A <dfn export lean-manual="Infra.ASCIIString">URL path segment</dfn> is an <a for=/>ASCII string</a>. It commonly refers to a
 directory or a file, but has no predefined meaning.
 
 <p class=note>A <a for=/>URL path</a> that is a <a>URL path segment</a> is
@@ -2206,21 +2329,21 @@ directory or a file, but has no predefined meaning.
 <cite>URL Pattern</cite> does while canonicalizing patterns, so that is not an invariant.
 [[URLPATTERN]]
 
-<p lean-name="isSingleDotSegment">A
-<dfn export id=single-dot-path-segment oldids=syntax-url-path-segment-dot>single-dot URL path segment</dfn>
+<p>A
+<dfn export id=single-dot-path-segment oldids=syntax-url-path-segment-dot lean-kind="predicate" lean-manual="URL.isSingleDotSegment" lean-params="(input : Infra.ASCIIString)">single-dot URL path segment</dfn>
 is a <a for=/>URL path segment</a> that is "<code>.</code>" or an <a>ASCII case-insensitive</a>
 match for "<code>%2e</code>".
 <!-- "." is not a code point here -->
 
-<p lean-name="isDoubleDotSegment">A
-<dfn export id=double-dot-path-segment oldids=syntax-url-path-segment-dotdot>double-dot URL path segment</dfn>
+<p>A
+<dfn export id=double-dot-path-segment oldids=syntax-url-path-segment-dotdot lean-kind="predicate" lean-manual="URL.isDoubleDotSegment" lean-params="(input : Infra.ASCIIString)">double-dot URL path segment</dfn>
 is a <a for=/>URL path segment</a> that is "<code>..</code>" or an <a>ASCII case-insensitive</a>
 match for "<code>.%2e</code>", "<code>%2e.</code>", or "<code>%2e%2e</code>".
 <!-- Referenced by EPUB. -->
 
 <hr>
 
-<p>The <dfn lean-invariant lean-name="URLRecord.Invariant">URL representation invariants</dfn> are:
+<p>A <a for=/>URL</a>'s <dfn lean-invariant for=url lean-name="URLRecord.Invariant">representation invariants</dfn> are:
 
 <ul>
  <li><p><a href="#invariant-url-scheme">The URL scheme invariant</a>.
@@ -2265,7 +2388,7 @@ not a <a>special scheme</a>.
 
 <p>A <a for=/>URL</a>
 <dfn export lt="include credentials|includes credentials" lean-name="URLRecord.includesCredentials">includes credentials</dfn> if its
-<a for=url>username</a> or <a for=url>password</a> is not the empty string.
+<a for=url>username</a> is not the empty string or its <a for=url>password</a> is not the empty string.
 <!-- also used by Fetch -->
 
 <p>A <a for=/>URL</a> has an <dfn export for=url lean-name="URLRecord.opaquePath">opaque path</dfn> if its <a for=url>path</a> is an
@@ -2275,37 +2398,37 @@ not a <a>special scheme</a>.
 <a for=url>host</a> is null or an <a>empty host</a>, or its <a for=url>scheme</a> is
 "<code>file</code>".
 
-<p>A <a for=/>URL</a> can be designated as <dfn id=concept-base-url lean-kind="type" lean-manual="URL.URLRecord">base URL</dfn>.
+<p>A <a for=/>URL</a> can be designated as <dfn id=concept-base-url lean-manual="URL.URLRecord">base URL</dfn>.
 
 <p class=note>A <a>base URL</a> is useful for the <a>URL parser</a> when the input might be a
 <a>relative-URL string</a>.
 
-<p>The <dfn lean-invariant lean-name="BaseURLInvariant">base URL invariants</dfn> are:
+<p>A <a>base URL</a>'s <dfn lean-invariant for="base URL" lean-name="BaseURLInvariant">invariants</dfn> are:
 
 <ul>
- <li><p><a>URL representation invariants</a>.
+ <li><p><a for=url>representation invariants</a>.
 
- <li><p class=invariant id="invariant-base-url-file-path">If a <a for=/>URL</a>'s
- <a for=url>scheme</a> is "<code>file</code>", its <a for=url>path</a> is a non-empty
- <a for=/>list</a>.
+ <li><p class=invariant id="invariant-base-url-file-path">Given <var>url</var> (a <a for=/>URL</a>),
+ if <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", then <var>url</var>'s
+ <a for=url>path</a> is a non-empty <a for=/>list</a>.
 </ul>
 
 <hr>
 
-<p>A <dfn lean-name="isWindowsDriveLetter">Windows drive letter</dfn> is two code points, of which the first is an <a>ASCII alpha</a>
+<p>A <dfn lean-kind="predicate" lean-manual="URL.isWindowsDriveLetter" lean-params="(input : String)">Windows drive letter</dfn> is two code points, of which the first is an <a>ASCII alpha</a>
 and the second is either U+003A (:) or U+007C (|).
 
-<p>A <dfn lean-name="isNormalizedWindowsDriveLetter">normalized Windows drive letter</dfn> is a <a>Windows drive letter</a> of which the second
+<p>A <dfn lean-kind="predicate" lean-manual="URL.isNormalizedWindowsDriveLetter" lean-params="(input : String)">normalized Windows drive letter</dfn> is a <a>Windows drive letter</a> of which the second
 code point is U+003A (:).
 
 <p class="note">As per the <a href=#url-writing>URL writing</a> section, only a
 <a>normalized Windows drive letter</a> is conforming.
 
 <p>A string
-<dfn lt="start with a Windows drive letter|starts with a Windows drive letter" lean-name="startsWithWindowsDriveLetter" lean-list-helper="startsWithWindowsDriveLetterList">starts with a Windows drive letter</dfn>
+<dfn lt="start with a Windows drive letter|starts with a Windows drive letter" lean-kind="predicate" lean-manual="URL.startsWithWindowsDriveLetter" lean-params="(input : String)">starts with a Windows drive letter</dfn>
 if all of the following are true:
 
-<ul class=brief>
+<ul class=brief lean-ignore>
  <li>its <a for=string>length</a> is greater than or equal to 2
  <li>its first two code points are a <a>Windows drive letter</a>
  <li>its <a for=string>length</a> is 2 or its third code point is U+002F (/), U+005C (\),
@@ -2329,8 +2452,9 @@ if all of the following are true:
  </table>
 </div>
 
-<div algorithm lean-name="URLRecord.shortenPath">
-<p id=pop-a-urls-path>To <dfn local-lt=shorten>shorten a <var>url</var>'s path</dfn>:
+<div algorithm lean-name="URLRecord.shortenPath" lean-effect="mut-self">
+<p id=pop-a-urls-path>To <dfn lt="shorten a url's path" local-lt=shorten>shorten the path</dfn> of
+<var>url</var> (a <a for=/>URL</a>):
 
 <ol>
  <li><p><a for=/>Assert</a>: <var>url</var> does not have an <a for=url>opaque path</a>.
@@ -2361,7 +2485,8 @@ if all of the following are true:
 <dfn export oldids=syntax-url-absolute-with-fragment>absolute-URL-with-fragment string</dfn> must be
 an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
 
-<p>An <dfn export oldids=syntax-url-absolute>absolute-URL string</dfn> must be one of the following:
+<p>An <dfn export oldids=syntax-url-absolute>absolute-URL string</dfn> must be one of the following,
+optionally followed by U+003F (?) and a <a>URL-query string</a>:
 
 <ul class=brief>
  <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for a
@@ -2371,10 +2496,8 @@ an <a>absolute-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fr
  <a>special scheme</a>, followed by U+003A (:) and one of: a <a>scheme-relative-URL string</a>, a
  <a>path-absolute-non-authority-URL string</a>, or an <a>opaque-path-URL string</a>
  <li><p>a <a>URL-scheme string</a> that is an <a>ASCII case-insensitive</a> match for
- "<code>file</code>", followed by U+003A (:) and a <a>scheme-relative-file-URL string</a>
+ "<code>file</code>", followed by U+003A (:) and a <a>scheme-relative-file-URL string</a>.
 </ul>
-
-<p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
 
 <p>A <dfn export oldids=syntax-url-scheme>URL-scheme string</dfn> must be one <a>ASCII alpha</a>,
 followed by zero or more of <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), and U+002E (.).
@@ -2393,7 +2516,8 @@ requires a non-null <a>base URL</a>, and must be one of the following:
  <a>relative-URL string</a>, optionally followed by U+0023 (#) and a <a>URL-fragment string</a>.
 </ul>
 
-<p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be:
+<p>A <dfn export oldids=syntax-url-relative>relative-URL string</dfn> must be one of the following,
+optionally followed by U+003F (?) and a <a>URL-query string</a>:
 
 <ul>
  <li><p>a <a>path-absolute-non-authority-URL string</a>,
@@ -2410,8 +2534,6 @@ requires a non-null <a>base URL</a>, and must be one of the following:
    <dd><p>a <a>scheme-relative-URL string</a>
   </dl>
 </ul>
-
-<p>any optionally followed by U+003F (?) and a <a>URL-query string</a>.
 
 <p class=note>A non-null <a>base URL</a> is necessary when <a lt="URL parser">parsing</a> a
 <a>relative-URL-with-fragment string</a>.
@@ -2452,7 +2574,7 @@ be "<code>//</code>", optionally followed by one of the following:
 followed by one or more <a>URL-path-segment strings</a>, separated from each other by U+002F (/).
 
 <p>A <dfn>path-absolute-non-authority-URL string</dfn> must be a <a>path-absolute-URL string</a>
-that does not start with two U+002F (/) code points.
+that does not start with "<code>//</code>".
 
 <p>A <dfn export oldids=syntax-url-path-relative>path-relative-URL string</dfn> must be one or more
 <a>URL-path-segment strings</a>, separated from each other by U+002F (/), and not start with
@@ -2460,11 +2582,11 @@ U+002F (/).
 
 <p>A
 <dfn export oldids=syntax-url-path-relative-scheme-less>path-relative-scheme-less-URL string</dfn>
-must be a <a>path-relative-URL string</a> that does not start with: a <a>URL-scheme string</a>,
+must be a <a>path-relative-URL string</a> that does not start with a <a>URL-scheme string</a>
 followed by U+003A (:).
 
 <p>An <dfn export>opaque-path-URL string</dfn> must be zero or more <a>URL units</a> excluding
-U+003F (?), the first of which (if any) is not U+002F (/).
+U+003F (?), and must not start with U+002F (/).
 
 <p>A <dfn export oldids=syntax-url-path-segment>URL-path-segment string</dfn> must be one of the
 following:
@@ -2572,7 +2694,7 @@ different document encoding. Using the <a>UTF-8</a> encoding everywhere solves t
 
 <hr>
 
-<div algorithm="basic URL parser" lean-name="basicURLParserFull" lean-state-type="URLParserState" lean-injectable="#concept-host-parser:hostFn:String → Bool → ParseOutcome ValidationError Host:basicURLParserFullWith">
+<div algorithm="basic URL parser" lean-state-type="URLParserState">
 <p>The <dfn export id=concept-basic-url-parser lt="basic URL parser">basic URL parser</dfn>, given
 <var>input</var> (a <a>scalar value string</a>), <var>base</var> (null or a <a>base URL</a>) with
 default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF-8</a>, an optional
@@ -2603,19 +2725,19 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
   <ol>
    <li><p>Set <var>url</var> to a new <a for=/>URL</a>.
 
-   <li><p>If <var>input</var> contains any leading or trailing <a>C0 control or space</a>,
+   <li><p>If <var>input</var> contains any leading or trailing <a>C0 control or space</a>, then
    <a>invalid-URL-unit</a> <a>validation error</a>.
 
    <li><p>Remove any leading and trailing <a>C0 control or space</a> from <var>input</var>.
   </ol>
 
- <li><p>If <var>input</var> contains any <a>ASCII tab or newline</a>, <a>invalid-URL-unit</a>
+ <li><p>If <var>input</var> contains any <a>ASCII tab or newline</a>, then <a>invalid-URL-unit</a>
  <a>validation error</a>.
 
  <li><p>Remove all <a>ASCII tab or newline</a> from <var>input</var>.
 
- <li><p>Let <var>state</var> be <var>state override</var>
- if given, or <a>scheme start state</a> otherwise.
+ <li><p>Let <var>state</var> be <var>state override</var> if <var>state override</var> is given;
+ otherwise <a>scheme start state</a>.
 
  <li><p>Set <var>encoding</var> to the result of <a>getting an output encoding</a> from
  <var>encoding</var>.
@@ -2660,11 +2782,11 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
    <dt><dfn export for="basic URL parser" id=scheme-start-state>scheme start state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is an <a>ASCII alpha</a>,
+     <li><p>If <a>c</a> is an <a>ASCII alpha</a>, then
      append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>, and
      set <var>state</var> to <a>scheme state</a>.
 
-     <li><p>Otherwise, if <var>state override</var> is not given, set <var>state</var> to
+     <li><p>Otherwise, if <var>state override</var> is not given, then set <var>state</var> to
      <a>no scheme state</a> and decrease <var>pointer</var> by 1.
 
      <li>
@@ -2680,7 +2802,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
     <ol>
      <li><p><a for=/>Assert</a>: <var>buffer</var> is an <a>ASCII string</a>.
 
-     <li><p>If <a>c</a> is an <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), or U+002E (.),
+     <li><p>If <a>c</a> is an <a>ASCII alphanumeric</a>, U+002B (+), U+002D (-), or U+002E (.), then
      append <a>c</a>, <a lt="ASCII lowercase">lowercased</a>, to <var>buffer</var>.
 
      <li>
@@ -2697,10 +2819,10 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
          <li><p>If <var>url</var>'s <a for=url>scheme</a> is not a <a>special scheme</a> and
          <var>buffer</var> is a <a>special scheme</a>, then return.
 
-         <li><p>If <var>url</var> <a>includes credentials</a> or has a non-null <a for=url>port</a>,
+         <li><p>If <var>url</var> <a>includes credentials</a> or <var>url</var> has a non-null <a for=url>port</a>,
          and <var>buffer</var> is "<code>file</code>", then return.
 
-         <li><p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>" and its
+         <li><p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>" and <var>url</var>'s
          <a for=url>host</a> is an <a>empty host</a>, then return.
         </ol>
 
@@ -2722,7 +2844,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
         <p>If <var>url</var>'s <a for=url>scheme</a> is "<code>file</code>", then:
 
         <ol>
-         <li><p>If <a>remaining</a> does not start with "<code>//</code>",
+         <li><p>If <a>remaining</a> does not start with "<code>//</code>", then
          <a>special-scheme-missing-following-solidus</a> <a>validation error</a>.
 
          <li><p>Set <var>state</var> to <a>file state</a>.
@@ -2740,10 +2862,10 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
          <li><p>Set <var>state</var> to <a>special relative or authority state</a>.
         </ol>
 
-       <li><p>Otherwise, if <var>url</var> <a>is special</a>, set <var>state</var> to
+       <li><p>Otherwise, if <var>url</var> <a>is special</a>, then set <var>state</var> to
        <a>special authority slashes state</a>.
 
-       <li><p>Otherwise, if <a>remaining</a> starts with an U+002F (/), set <var>state</var> to
+       <li><p>Otherwise, if <a>remaining</a> starts with an U+002F (/), then set <var>state</var> to
        <a>path or authority state</a> and increase <var>pointer</var> by 1.
 
        <li><p>Otherwise, set <var>url</var>'s <a for=url>path</a> to an
@@ -2751,10 +2873,16 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        <var>state</var> to <a>opaque path state</a>.
       </ol>
 
-     <li><p>Otherwise, if <var>state override</var> is not given, set
-     <var>buffer</var> to the empty string, <var>state</var> to
-     <a>no scheme state</a>, and start over (from the first code point
-     in <var>input</var>).
+     <li>
+      <p>Otherwise, if <var>state override</var> is not given, then:
+
+      <ol>
+       <li><p>Set <var>buffer</var> to the empty string.
+
+       <li><p>Set <var>state</var> to <a>no scheme state</a>.
+
+       <li><p>Start over (from the first code point in <var>input</var>).
+      </ol>
 
      <li>
       <p>Otherwise, return failure.
@@ -2769,21 +2897,27 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
    <dd>
     <ol>
      <li><p>If <var>base</var> is null, or <var>base</var> has an <a for=url>opaque path</a> and
-     <a>c</a> is not U+0023 (#), <a>missing-scheme-non-relative-URL</a> <a>validation error</a>,
-     return failure.
+     <a>c</a> is not U+0023 (#), then <a>missing-scheme-non-relative-URL</a> <a>validation error</a>
+     and return failure.
 
-     <li><p>Otherwise, if <var>base</var> has an <a for=url>opaque path</a> and <a>c</a> is
-     U+0023 (#), set <var>url</var>'s <a for=url>scheme</a> to
-     <var>base</var>'s <a for=url>scheme</a>,
-     <var>url</var>'s <a for=url>path</a> to
-     <var>base</var>'s <a for=url>path</a>,
-     <var>url</var>'s <a for=url>query</a> to
-     <var>base</var>'s <a for=url>query</a>,
-     <var>url</var>'s <a for=url>fragment</a> to the empty string, and set <var>state</var> to
-     <a>fragment state</a>.
+     <li>
+      <p>Otherwise, if <var>base</var> has an <a for=url>opaque path</a> and <a>c</a> is
+      U+0023 (#), then:
 
-     <li><p>Otherwise, if <var>base</var>'s <a for=url>scheme</a> is not "<code>file</code>", set
-     <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
+      <ol>
+       <li><p>Set <var>url</var>'s <a for=url>scheme</a> to <var>base</var>'s <a for=url>scheme</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>path</a> to <var>base</var>'s <a for=url>path</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>fragment</a> to the empty string.
+
+       <li><p>Set <var>state</var> to <a>fragment state</a>.
+      </ol>
+
+     <li><p>Otherwise, if <var>base</var>'s <a for=url>scheme</a> is not "<code>file</code>", then
+     set <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
 
      <li><p>Otherwise, set <var>state</var> to <a>file state</a> and decrease <var>pointer</var>
      by 1.
@@ -2796,8 +2930,14 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
      <var>state</var> to <a>special authority ignore slashes state</a> and increase
      <var>pointer</var> by 1.
 
-     <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>, set
-     <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
+     <li>
+      <p>Otherwise:
+
+      <ol>
+       <li><p><a>Special-scheme-missing-following-solidus</a> <a>validation error</a>.
+
+       <li><p>Set <var>state</var> to <a>relative state</a> and decrease <var>pointer</var> by 1.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=path-or-authority-state>path or authority state</dfn>
@@ -2822,32 +2962,32 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
      <li><p>If <a>c</a> is U+002F (/), then set <var>state</var> to <a>relative slash state</a>.
 
-     <li><p>Otherwise, if <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
-     <a>invalid-reverse-solidus</a> <a>validation error</a>, set <var>state</var> to
+     <li><p>Otherwise, if <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then
+     <a>invalid-reverse-solidus</a> <a>validation error</a> and set <var>state</var> to
      <a>relative slash state</a>.
 
      <li>
       <p>Otherwise:
 
       <ol>
-       <li><p>Set <var>url</var>'s <a for=url>username</a> to
-       <var>base</var>'s <a for=url>username</a>,
-       <var>url</var>'s <a for=url>password</a> to
-       <var>base</var>'s <a for=url>password</a>,
-       <var>url</var>'s <a for=url>host</a> to
-       <var>base</var>'s <a for=url>host</a>,
-       <var>url</var>'s <a for=url>port</a> to
-       <var>base</var>'s <a for=url>port</a>,
-       <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of
-       <var>base</var>'s <a for=url>path</a>, and
-       <var>url</var>'s <a for=url>query</a> to
-       <var>base</var>'s <a for=url>query</a>.
+       <li><p>Set <var>url</var>'s <a for=url>username</a> to <var>base</var>'s <a for=url>username</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>password</a> to <var>base</var>'s <a for=url>password</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>port</a> to <var>base</var>'s <a for=url>port</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of
+       <var>base</var>'s <a for=url>path</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
 
        <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string, and <var>state</var> to <a>query state</a>.
+       string and set <var>state</var> to <a>query state</a>.
 
-       <li><p>Otherwise, if <a>c</a> is U+0023 (#), set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+       <li><p>Otherwise, if <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a>
+       to the empty string and set <var>state</var> to <a>fragment state</a>.
 
        <li>
         <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
@@ -2869,7 +3009,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>If <var>url</var> <a>is special</a> and <a>c</a> is U+002F (/) or U+005C (\), then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a>
+       <li><p>If <a>c</a> is U+005C (\), then <a>invalid-reverse-solidus</a>
        <a>validation error</a>.
 
        <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a>.
@@ -2878,16 +3018,20 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
      <li><p>Otherwise, if <a>c</a> is U+002F (/), then set <var>state</var> to
      <a>authority state</a>.
 
-     <li><p>Otherwise, set
-     <var>url</var>'s <a for=url>username</a> to
-     <var>base</var>'s <a for=url>username</a>,
-     <var>url</var>'s <a for=url>password</a> to
-     <var>base</var>'s <a for=url>password</a>,
-     <var>url</var>'s <a for=url>host</a> to
-     <var>base</var>'s <a for=url>host</a>,
-     <var>url</var>'s <a for=url>port</a> to
-     <var>base</var>'s <a for=url>port</a>,
-     <var>state</var> to <a>path state</a>, and then, decrease <var>pointer</var> by 1.
+     <li>
+      <p>Otherwise:
+
+      <ol>
+       <li><p>Set <var>url</var>'s <a for=url>username</a> to <var>base</var>'s <a for=url>username</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>password</a> to <var>base</var>'s <a for=url>password</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>port</a> to <var>base</var>'s <a for=url>port</a>.
+
+       <li><p>Set <var>state</var> to <a>path state</a> and decrease <var>pointer</var> by 1.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=special-authority-slashes-state>special authority slashes state</dfn>
@@ -2897,9 +3041,15 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
      <var>state</var> to <a>special authority ignore slashes state</a> and increase
      <var>pointer</var> by 1.
 
-     <li><p>Otherwise, <a>special-scheme-missing-following-solidus</a> <a>validation error</a>, set
-     <var>state</var> to <a>special authority ignore slashes state</a> and decrease
-     <var>pointer</var> by 1.
+     <li>
+      <p>Otherwise:
+
+      <ol>
+       <li><p><a>Special-scheme-missing-following-solidus</a> <a>validation error</a>.
+
+       <li><p>Set <var>state</var> to <a>special authority ignore slashes state</a> and decrease
+       <var>pointer</var> by 1.
+      </ol>
     </ol>
 
    <dt><dfn export for="basic URL parser" id=special-authority-ignore-slashes-state>special authority ignore slashes state</dfn>
@@ -2957,15 +3107,17 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>then:
 
       <ol>
-       <li><p>If <var>atSignSeen</var> is true and <var>buffer</var> is the empty string,
-       <a>host-missing</a> <a>validation error</a>, return failure.
+       <li><p>If <var>atSignSeen</var> is true and <var>buffer</var> is the empty string, then
+       <a>host-missing</a> <a>validation error</a> and return failure.
        <!-- No URLs with userinfo, but without host. For special URLs it would also not be
             idempotent:
             https://@/example.org/ -> https:///example.org/ -> https://example.org/ -->
 
        <li><p>Decrease <var>pointer</var> by <var>buffer</var>'s
-       <a for=string>code point length</a> + 1, set <var>buffer</var> to the empty string, and set
-       <var>state</var> to <a>host state</a>.
+       <a for=string>code point length</a> + 1.
+
+       <li><p>Set <var>buffer</var> to the empty string and set <var>state</var> to
+       <a>host state</a>.
       </ol>
 
      <li><p>Otherwise, append <a>c</a> to <var>buffer</var>.
@@ -2985,8 +3137,8 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>Otherwise, if <a>c</a> is U+003A (:) and <var>insideBrackets</var> is false:
 
       <ol>
-       <li><p>If <var>buffer</var> is the empty string, <a>host-missing</a> <a>validation error</a>,
-       return failure.
+       <li><p>If <var>buffer</var> is the empty string, then <a>host-missing</a> <a>validation error</a>
+       and return failure.
        <!-- No URLs with port, but without host. -->
 
        <li><p>If <var>state override</var> is given and <var>state override</var> is
@@ -2998,9 +3150,10 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
        <li><p>If <var>host</var> is failure, then return failure.
 
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to
-       <var>host</var>, <var>buffer</var> to the empty string,
-       and <var>state</var> to <a>port state</a>.
+       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>host</var>.
+
+       <li><p>Set <var>buffer</var> to the empty string and set <var>state</var> to
+       <a>port state</a>.
       </ol>
 
      <li>
@@ -3011,11 +3164,13 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        <li><p><var>url</var> <a>is special</a> and <a>c</a> is U+005C (\)
       </ul>
 
-      <p>then decrease <var>pointer</var> by 1, and:
+      <p>then:
 
       <ol>
-       <li><p>If <var>url</var> <a>is special</a> and <var>buffer</var> is the empty string,
-       <a>host-missing</a> <a>validation error</a>, return failure.
+       <li><p>Decrease <var>pointer</var> by 1.
+
+       <li><p>If <var>url</var> <a>is special</a> and <var>buffer</var> is the empty string, then
+       <a>host-missing</a> <a>validation error</a> and return failure.
        <!-- http://? -> failure
             test://? -> test://? -->
 
@@ -3029,9 +3184,10 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
        <li><p>If <var>host</var> is failure, then return failure.
 
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to
-       <var>host</var>, <var>buffer</var> to the empty string,
-       and <var>state</var> to <a>path start state</a>.
+       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>host</var>.
+
+       <li><p>Set <var>buffer</var> to the empty string and set <var>state</var> to
+       <a>path start state</a>.
 
        <li><p>If <var>state override</var> is given, then return.
       </ol>
@@ -3051,7 +3207,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
    <dt><dfn export for="basic URL parser" id=port-state>port state</dfn>
    <dd>
     <ol>
-     <li><p>If <a>c</a> is an <a>ASCII digit</a>, append <a>c</a> to <var>buffer</var>.
+     <li><p>If <a>c</a> is an <a>ASCII digit</a>, then append <a>c</a> to <var>buffer</var>.
 
      <li>
       <p>Otherwise, if one of the following is true:
@@ -3073,8 +3229,8 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
          by <var>buffer</var> in radix-10 using <a>ASCII digits</a> for digits with values
          0 through 9.
 
-         <li><p>If <var>port</var> is not a <a for=/>16-bit unsigned integer</a>,
-         <a>port-out-of-range</a> <a>validation error</a>, return failure.
+         <li><p>If <var>port</var> is not a <a for=/>16-bit unsigned integer</a>, then
+         <a>port-out-of-range</a> <a>validation error</a> and return failure.
 
          <li><p>Set <var>url</var>'s <a for=url>port</a> to null, if <var>port</var> is
          <var>url</var>'s <a for=url>scheme</a>'s <a>default port</a>; otherwise to <var>port</var>.
@@ -3092,7 +3248,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        <li><p>Set <var>state</var> to <a>path start state</a> and decrease <var>pointer</var> by 1.
       </ol>
 
-     <li><p>Otherwise, <a>port-invalid</a> <a>validation error</a>, return failure.
+     <li><p>Otherwise, <a>port-invalid</a> <a>validation error</a> and return failure.
     </ol>
 
    <dt><dfn export for="basic URL parser" id=file-state>file state</dfn>
@@ -3106,7 +3262,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>If <a>c</a> is U+002F (/) or U+005C (\), then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
+       <li><p>If <a>c</a> is U+005C (\), then <a>invalid-reverse-solidus</a> <a>validation error</a>.
 
        <li><p>Set <var>state</var> to <a>file slash state</a>.
       </ol>
@@ -3116,16 +3272,18 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       "<code>file</code>":
 
       <ol>
-       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>,
-       <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s
-       <a for=url>path</a>, and <var>url</var>'s <a for=url>query</a> to <var>base</var>'s
-       <a for=url>query</a>.
+       <li><p>Set <var>url</var>'s <a for=url>host</a> to <var>base</var>'s <a for=url>host</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>path</a> to a <a for=list>clone</a> of <var>base</var>'s
+       <a for=url>path</a>.
+
+       <li><p>Set <var>url</var>'s <a for=url>query</a> to <var>base</var>'s <a for=url>query</a>.
 
        <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string and <var>state</var> to <a>query state</a>.
+       string and set <var>state</var> to <a>query state</a>.
 
-       <li><p>Otherwise, if <a>c</a> is U+0023 (#), set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+       <li><p>Otherwise, if <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a>
+       to the empty string and set <var>state</var> to <a>fragment state</a>.
 
        <li>
         <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
@@ -3167,7 +3325,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>If <a>c</a> is U+002F (/) or U+005C (\), then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
+       <li><p>If <a>c</a> is U+005C (\), then <a>invalid-reverse-solidus</a> <a>validation error</a>.
 
        <li><p>Set <var>state</var> to <a>file host state</a>.
       </ol>
@@ -3204,13 +3362,15 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
     <ol>
      <li>
       <p>If <a>c</a> is the <a>EOF code point</a>, U+002F (/), U+005C (\), U+003F (?), or
-      U+0023 (#), then decrease <var>pointer</var> by 1 and then:
+      U+0023 (#), then:
 
       <ol>
+       <li><p>Decrease <var>pointer</var> by 1.
+
        <li>
         <p>If <var>state override</var> is not given and <var>buffer</var> is a
-        <a>Windows drive letter</a>, <a>file-invalid-Windows-drive-letter-host</a>
-        <a>validation error</a>, set <var>state</var> to <a>path state</a>.
+        <a>Windows drive letter</a>, then <a>file-invalid-Windows-drive-letter-host</a>
+        <a>validation error</a> and set <var>state</var> to <a>path state</a>.
 
         <p class=note>This is a (platform-independent) Windows drive letter quirk. <var>buffer</var>
         is not reset here and instead used in the <a>path state</a>.
@@ -3242,7 +3402,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
          <li><p>If <var>state override</var> is given, then return.
 
-         <li><p>Set <var>buffer</var> to the empty string and <var>state</var> to
+         <li><p>Set <var>buffer</var> to the empty string and set <var>state</var> to
          <a>path start state</a>.
         </ol>
       </ol>
@@ -3259,7 +3419,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>If <var>url</var> <a>is special</a>, then:
 
       <ol>
-       <li><p>If <a>c</a> is U+005C (\), <a>invalid-reverse-solidus</a> <a>validation error</a>.
+       <li><p>If <a>c</a> is U+005C (\), then <a>invalid-reverse-solidus</a> <a>validation error</a>.
 
        <li><p>Set <var>state</var> to <a>path state</a>.
 
@@ -3267,12 +3427,12 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        by 1.
       </ol>
 
-     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+003F (?), set
-     <var>url</var>'s <a for=url>query</a> to the empty string and <var>state</var> to
+     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+003F (?), then
+     set <var>url</var>'s <a for=url>query</a> to the empty string and set <var>state</var> to
      <a>query state</a>.
 
-     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+0023 (#), set
-     <var>url</var>'s <a for=url>fragment</a> to the empty string and <var>state</var> to
+     <li><p>Otherwise, if <var>state override</var> is not given and <a>c</a> is U+0023 (#), then
+     set <var>url</var>'s <a for=url>fragment</a> to the empty string and set <var>state</var> to
      <a>fragment state</a>.
 
      <li>
@@ -3285,7 +3445,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       </ol>
 
      <li><p>Otherwise, if <var>state override</var> is given and <var>url</var>'s
-     <a for=url>host</a> is null, <a for=list>append</a> the empty string to <var>url</var>'s
+     <a for=url>host</a> is null, then <a for=list>append</a> the empty string to <var>url</var>'s
      <a for=url>path</a>.
     </ol>
 
@@ -3308,7 +3468,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>then:
 
       <ol>
-       <li><p>If <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
+       <li><p>If <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then
        <a>invalid-reverse-solidus</a> <a>validation error</a>.
 
        <li>
@@ -3319,7 +3479,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
          <li>
           <p>If neither <a>c</a> is U+002F (/), nor <var>url</var> <a>is special</a> and <a>c</a> is
-          U+005C (\), <a for=list>append</a> the empty string to <var>url</var>'s
+          U+005C (\), then <a for=list>append</a> the empty string to <var>url</var>'s
           <a for=url>path</a>.
 
           <p class=note>This means that for input <code>/usr/..</code> the result is <code>/</code>
@@ -3327,7 +3487,7 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
         </ol>
 
        <li><p>Otherwise, if <var>buffer</var> is a <a>single-dot URL path segment</a> and if neither
-       <a>c</a> is U+002F (/), nor <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\),
+       <a>c</a> is U+002F (/), nor <var>url</var> <a>is special</a> and <a>c</a> is U+005C (\), then
        <a for=list>append</a> the empty string to <var>url</var>'s <a for=url>path</a>.
 
        <li>
@@ -3348,21 +3508,21 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        <li><p>Set <var>buffer</var> to the empty string.
 
        <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-       string and <var>state</var> to <a>query state</a>.
+       string and set <var>state</var> to <a>query state</a>.
 
        <li><p>If <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a> to the
-       empty string and <var>state</var> to <a>fragment state</a>.
+       empty string and set <var>state</var> to <a>fragment state</a>.
       </ol>
 
      <li>
       <p>Otherwise, run these steps:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
+       <li><p>If <a>c</a> is neither a <a>URL code point</a> nor U+0025 (%), then
        <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+       <a>ASCII hex digits</a>, then <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
        <a>path percent-encode set</a> and append the result to <var>buffer</var>.
@@ -3375,10 +3535,10 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
      <li><p><a for=/>Assert</a>: <var>url</var> has an <a for=url>opaque path</a>.
 
      <li><p>If <a>c</a> is U+003F (?), then set <var>url</var>'s <a for=url>query</a> to the empty
-     string and <var>state</var> to <a>query state</a>.
+     string and set <var>state</var> to <a>query state</a>.
 
      <li><p>Otherwise, if <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a>
-     to the empty string and <var>state</var> to <a>fragment state</a>.
+     to the empty string and set <var>state</var> to <a>fragment state</a>.
 
      <li>
       <p>Otherwise, if <a>c</a> is U+0020 SPACE:
@@ -3396,11 +3556,11 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%), <a>invalid-URL-unit</a>
+       <li><p>If <a>c</a> is neither a <a>URL code point</a> nor U+0025 (%), then <a>invalid-URL-unit</a>
        <a>validation error</a>.
 
        <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+       <a>ASCII hex digits</a>, then <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
        <a>C0 control percent-encode set</a> and append the result to <var>url</var>'s
@@ -3447,18 +3607,18 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
        <li><p>Set <var>buffer</var> to the empty string.
 
        <li><p>If <a>c</a> is U+0023 (#), then set <var>url</var>'s <a for=url>fragment</a> to
-       the empty string and <var>state</var> to <a>fragment state</a>.
+       the empty string and set <var>state</var> to <a>fragment state</a>.
       </ol>
 
      <li>
       <p>Otherwise, if <a>c</a> is not the <a>EOF code point</a>:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
+       <li><p>If <a>c</a> is neither a <a>URL code point</a> nor U+0025 (%), then
        <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+       <a>ASCII hex digits</a>, then <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p>Append <a>c</a> to <var>buffer</var>.
       </ol>
@@ -3471,11 +3631,11 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
       <p>If <a>c</a> is not the <a>EOF code point</a>, then:
 
       <ol>
-       <li><p>If <a>c</a> is not a <a>URL code point</a> and not U+0025 (%),
+       <li><p>If <a>c</a> is neither a <a>URL code point</a> nor U+0025 (%), then
        <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p>If <a>c</a> is U+0025 (%) and <a>remaining</a> does not start with two
-       <a>ASCII hex digits</a>, <a>invalid-URL-unit</a> <a>validation error</a>.
+       <a>ASCII hex digits</a>, then <a>invalid-URL-unit</a> <a>validation error</a>.
 
        <li><p><a for="code point">UTF-8 percent-encode</a> <a>c</a> using the
        <a>fragment percent-encode set</a> and append the result to <var>url</var>'s
@@ -3490,16 +3650,18 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
 <hr>
 
-<div algorithm lean-name="setTheUsername">
-<p>To <dfn export id=set-the-username for=url>set the username</dfn> given <var>url</var> and
-<var>username</var>, set <var>url</var>'s <a for=url>username</a> to the result of running
+<div algorithm lean-name="setTheUsername" lean-effect="mut-self">
+<p>To <dfn export id=set-the-username for=url>set the username</dfn> given <var>url</var> (a
+<a for=/>URL</a>) and <var>username</var> (a <a for=/>scalar value string</a>), set
+<var>url</var>'s <a for=url>username</a> to the result of running
 <a for=string>UTF-8 percent-encode</a> on <var>username</var> using the
 <a>userinfo percent-encode set</a>.
 </div>
 
-<div algorithm lean-name="setThePassword">
-<p>To <dfn export id=set-the-password for=url>set the password</dfn> given <var>url</var> and
-<var>password</var>, set <var>url</var>'s <a for=url>password</a> to the result of running
+<div algorithm lean-name="setThePassword" lean-effect="mut-self">
+<p>To <dfn export id=set-the-password for=url>set the password</dfn> given <var>url</var> (a
+<a for=/>URL</a>) and <var>password</var> (a <a for=/>scalar value string</a>), set
+<var>url</var>'s <a for=url>password</a> to the result of running
 <a for=string>UTF-8 percent-encode</a> on <var>password</var> using the
 <a>userinfo percent-encode set</a>.
 </div>
@@ -3507,38 +3669,19 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
 <h4 id=basic-url-parser-theorems>Basic URL parser theorems</h4>
 
-<p class=theorem id="theorem-basic-url-parser-state-assertions" lean-name="basicURLParserFullWith_state_assertions_hold" lean-signature=": Nonempty (basicURLParserFullWith_Invariants @hostParser)">Every execution of the <a>basic URL parser</a> that satisfies its entry
-assertions (with any non-null <a>base URL</a> or <a for=/>URL</a> parameter satisfying the
-<a>URL representation invariants</a>) maintains all internal state-machine assertions.
+<p class=theorem id="theorem-basic-url-parser-special-url-never-opaque" lean lean-name="basicURLParserWith_special_url_never_opaque">Whenever the preconditions of the <a>basic URL parser</a> hold, let <var>result</var> be the result of running the <a>basic URL parser</a>; if <var>result</var> <a>is special</a>, then <var>result</var> does not have an <a for=url>opaque path</a>.
 
-<p class=theorem id="theorem-basic-url-parser-special-url-never-opaque" lean-name="basicURLParserFullWith_special_url_never_opaque" lean-signature="(hostFn : String → Bool → Bikeshed2Lean.ParseOutcome ValidationError Host) (invariants : basicURLParserFullWith_Invariants hostFn) (input : String) (base : Option URLRecord) (encoding : Encoding.Encoding) (url : Option URLRecord) (stateOverride : Option URLParserState) (precondition1 : stateOverride = none ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.schemeStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.host) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.hostname) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.port) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.pathStart) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.query) = true ∨ Bikeshed2Lean.isIdentical (stateOverride) (some URLParserState.fragment) = true) (precondition2 : (stateOverride = none) → (url = none)) (baseValid : Option.elim base True URLRecord.Invariant) (urlValid : Option.elim url True URLRecord.Invariant) (entryStateValid : Option.elim stateOverride True (fun overrideState => basicURLParserFullWith_stateAssert base overrideState (URLParserEnv.mk encoding (url.getD ({} : URLRecord)) &quot;&quot; false false false))) : URLRecord.isSpecial (basicURLParserFullWith hostFn invariants input base encoding url stateOverride precondition1 precondition2 baseValid urlValid entryStateValid).env.url = true → URLPath.isList (basicURLParserFullWith hostFn invariants input base encoding url stateOverride precondition1 precondition2 baseValid urlValid entryStateValid).env.url.path = true">Every execution of the <a>basic URL parser</a> that satisfies its entry
-assertions (with any non-null <a>base URL</a> or <a for=/>URL</a> parameter satisfying the
-<a>URL representation invariants</a>) preserves that a <a lt="is special">special</a>
-<a for=/>URL</a>'s <a for=url>path</a> is <a href="#invariant-url-special-path">never opaque</a> on
-its resulting <a for=/>URL</a>.
+<p class=theorem id="theorem-basic-url-parser-preserves-invariants" lean lean-name="basicURLParserWith_preserves_base_url_invariant">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), <var>base</var> (null or a <a>base URL</a>), and <var>result</var> (a <a for=/>URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for="base URL">invariants</a>, if running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed returns <var>result</var> (with or without <a>validation errors</a>), then <var>result</var> satisfies the <a for="base URL">invariants</a>.
 
-<p class=theorem id="theorem-basic-url-parser-preserves-invariants" lean-name="basicURLParserFullWith_preserves_base_url_invariant" lean-signature="(invariants : basicURLParserFullWith_Invariants @hostParser) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (baseIsValid : ∀ baseURL, base = some baseURL → BaseURLInvariant baseURL) {url : URLRecord} {errors : List ValidationError} (baseValid : Option.elim base True URLRecord.Invariant) (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith @hostParser invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, errors⟩) : BaseURLInvariant url">When the <a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no
-state override, and any non-null <a>base URL</a> satisfies the <a>base URL invariants</a>, every
-non-failure result (with or without <a>validation errors</a>) satisfies the
-<a>base URL invariants</a>.
+<p class=theorem id="theorem-basic-url-parser-grammar-equivalence" lean lean-name="basicURLParserWith_zero_errors_iff_validURLString">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), and <var>base</var> (null or a <a>base URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for=url>representation invariants</a>, running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed succeeds with no <a>validation errors</a> if and only if <var>input</var> is a <a>valid URL string</a> relative to <var>base</var>.
 
-<p class=theorem id="theorem-basic-url-parser-grammar-equivalence" lean-name="basicURLParserFullWith_zero_errors_iff_validURLString" lean-signature="(invariants : basicURLParserFullWith_Invariants @hostParser) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (baseValid : Option.elim base True URLRecord.Invariant) : (∃ url, URLStepResult.toParseOutcome (basicURLParserFullWith @hostParser invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) ↔ ValidURLString base input">When the
-<a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no state override, for any
-<a for=/>encoding</a>, <a for=/>scalar value string</a>, and <a>base URL</a> (null or satisfying
-the <a>URL representation invariants</a>), it succeeds with no <a>validation errors</a> if and only
-if the input is a <a>valid URL string</a> relative to that <a>base URL</a>.
-
-<p class=theorem id="theorem-basic-url-parser-unique-derivation" lean-name="basicURLParserFullWith_has_unique_derivation" lean-signature="(invariants : basicURLParserFullWith_Invariants @hostParser) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) {url : URLRecord} (baseValid : Option.elim base True URLRecord.Invariant) (parseSucceeds : URLStepResult.toParseOutcome (basicURLParserFullWith @hostParser invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) baseValid trivial trivial) = ⟨some url, []⟩) : ∃ derivation : ValidURLDerivation base, derivation.render = input ∧ ∀ otherDerivation : ValidURLDerivation base, otherDerivation.render = input → otherDerivation = derivation">When the
-<a>basic URL parser</a> is invoked with no <a for=/>URL</a> and no state override, for any
-<a for=/>encoding</a>, <a for=/>scalar value string</a>, and <a>base URL</a> (null or satisfying
-the <a>URL representation invariants</a>), every zero-error parse determines a unique grammar
-derivation of that <a>valid URL string</a>.
+<p class=theorem id="theorem-valid-url-string-unique-parse-tree" lean lean-name="validURLString_has_unique_parse_tree">For any <var>base</var> (null or a <a>base URL</a>) and <var>input</var> (a <a>valid URL string</a> relative to <var>base</var>), there exists a unique <var>tree</var> (a parse tree of a <a>valid URL string</a> relative to <var>base</var>) such that <var>tree</var> renders to <var>input</var>.
 
 
-<h3 id=url-serializing>URL serializing</h3>
+<h3 id=url-serializing lean>URL serializing</h3>
 
 <div algorithm="URL serializer">
-<p>The <dfn export id=concept-url-serializer lt="URL serializer" lean-kind="algorithm" lean-manual="URL.urlSerializer" lean-params="(url : URLRecord) (excludeScheme : Bool) (excludeFragment : Bool)" lean-ret="Infra.ASCIIString">URL serializer</dfn>, given
+<p>The <dfn export id=concept-url-serializer lt="URL serializer">URL serializer</dfn>, given
 <var>url</var> (a <a for=/>URL</a>),
 <dfn export for="URL serializer"><var>exclude scheme</var></dfn> (a boolean) with default false, and
 <dfn export for="URL serializer"><var>exclude fragment</var></dfn> (a boolean) with default false,
@@ -3551,7 +3694,7 @@ runs these steps. They return an <a>ASCII string</a>.
  followed by U+003A (:), to <var>output</var>.
 
  <li>
-  <p>If <var>url</var>'s <a for=url>host</a> is non-null:
+  <p>If <var>url</var>'s <a for=url>host</a> is non-null, then:
 
   <ol>
    <li><p>Append "<code>//</code>" to <var>output</var>.
@@ -3572,7 +3715,7 @@ runs these steps. They return an <a>ASCII string</a>.
    <li><p>Append <var>url</var>'s <a for=url>host</a>,
    <a lt="host serializer">serialized</a>, to <var>output</var>.
 
-   <li><p>If <var>url</var>'s <a for=url>port</a> is non-null, append U+003A (:) followed by
+   <li><p>If <var>url</var>'s <a for=url>port</a> is non-null, then append U+003A (:) followed by
    <var>url</var>'s <a for=url>port</a>, <a lt="serialize an integer">serialized</a>, to
    <var>output</var>.
   </ol>
@@ -3590,7 +3733,7 @@ runs these steps. They return an <a>ASCII string</a>.
 
  <li><p>Append the result of <a>URL path serializing</a> <var>url</var> to <var>output</var>.
 
- <li><p>If <var>url</var>'s <a for=url>query</a> is non-null, append
+ <li><p>If <var>url</var>'s <a for=url>query</a> is non-null, then append
  U+003F (?), followed by <var>url</var>'s <a for=url>query</a>, to
  <var>output</var>.
 
@@ -3619,12 +3762,40 @@ runs these steps. They return an <a>ASCII string</a>.
 </div>
 </div>
 
-<p class=theorem id="theorem-url-serializer-ascii" lean lean-name="urlSerializer_returns_ascii">For any <a for=/>URL</a>, the <a>URL serializer</a> (for any values of
-<a for="URL serializer"><i>exclude scheme</i></a> and
-<a for="URL serializer"><i>exclude fragment</i></a>) always returns an <a>ASCII string</a>.
+<p class=theorem id="theorem-url-serializer-ascii" lean lean-name="urlSerializer_returns_ascii">For any <var>url</var> (a <a for=/>URL</a>), <var>excludeScheme</var> (a boolean), and <var>excludeFragment</var> (a boolean), the result of running the <a>URL serializer</a> with <var>url</var>, <var>excludeScheme</var>, and <var>excludeFragment</var> is an <a>ASCII string</a>.
 
 <div algorithm>
-<p>The <dfn export lt="URL path serializer|URL path serializing" lean-kind="algorithm" lean-manual="URL.urlPathSerializer" lean-params="(url : URLRecord)" lean-ret="Infra.ASCIIString">URL path serializer</dfn>, given
+<p>To <dfn>serialize a URL path</dfn> given <var>path</var> (a <a for=/>URL path</a>), run these
+steps. They return an <a>ASCII string</a>.
+
+<ol>
+ <li>
+  <p>Switch on <var>path</var>:
+
+  <dl class=switch>
+   <dt>an <a for="URL path">opaque path</a>
+   <dd><p>Return <var>path</var>.
+
+   <dt>otherwise
+   <dd>
+    <ol>
+     <li><p>Let <var>output</var> be the empty string.
+
+     <li>
+      <p><a for=list>For each</a> <var>segment</var> of <var>path</var>:
+
+      <ol>
+       <li><p>Append U+002F (/) followed by <var>segment</var> to <var>output</var>.
+      </ol>
+
+     <li><p>Return <var>output</var>.
+    </ol>
+  </dl>
+</ol>
+</div>
+
+<div algorithm>
+<p>The <dfn export lt="URL path serializer|URL path serializing">URL path serializer</dfn>, given
 <var>urlOrPath</var> (a <a for=/>URL</a> or a <a for=/>URL path</a>), runs these steps. They return
 an <a>ASCII string</a>.
 
@@ -3632,19 +3803,12 @@ an <a>ASCII string</a>.
  <li><p>Let <var>path</var> be <var>urlOrPath</var>'s <a for=url>path</a> if <var>urlOrPath</var> is
  a <a for=/>URL</a>; otherwise <var>urlOrPath</var>.
 
- <li><p>If <var>path</var> is an <a for="URL path">opaque path</a>, then return <var>path</var>.
-
- <li><p>Let <var>output</var> be the empty string.
-
- <li><p><a for=list>For each</a> <var>segment</var> of <var>path</var>: append U+002F (/) followed
- by <var>segment</var> to <var>output</var>.
-
- <li><p>Return <var>output</var>.
+ <li><p>Return the result of <a lt="serialize a URL path">serializing a URL path</a> given
+ <var>path</var>.
 </ol>
 </div>
 
-<p class=theorem id="theorem-url-path-serializer-ascii" lean lean-name="urlPathSerializer_returns_ascii">For any <a for=/>URL</a>, the <a>URL path serializer</a> always returns an
-<a>ASCII string</a>.
+<p class=theorem id="theorem-url-path-serializer-ascii" lean lean-name="urlPathSerializer_returns_ascii">For any <var>urlOrPath</var> (a <a for=/>URL</a> or a <a for=/>URL path</a>), the result of running the <a>URL path serializer</a> on <var>urlOrPath</var> is an <a>ASCII string</a>.
 
 
 <h3 id=url-equivalence>URL equivalence</h3>
@@ -4348,7 +4512,10 @@ one might have assumed the setter to always "reset" both.
  null<span lean-ignore>, <a for=list>empty</a> <a>this</a>'s <a for=URL>query object</a>'s
  <a for=URLSearchParams>list</a></span>, and return.
 
- <li><p>Let <var>input</var> be the given value with a single leading U+003F (?) removed, if any.
+ <li><p>Let <var>input</var> be the given value.
+
+ <li><p>If <var>input</var> starts with U+003F (?), then remove the first code point from
+ <var>input</var>.
 
  <li><p>Set <var>url</var>'s <a for=url>query</a> to the empty string.
 
@@ -4384,7 +4551,10 @@ one might have assumed the setter to always "reset" both.
  <li><p>If the given value is the empty string, then set <a>this</a>'s <a for=URL>URL</a>'s
  <a for=url>fragment</a> to null and return.
 
- <li><p>Let <var>input</var> be the given value with a single leading U+0023 (#) removed, if any.
+ <li><p>Let <var>input</var> be the given value.
+
+ <li><p>If <var>input</var> starts with U+0023 (#), then remove the first code point from
+ <var>input</var>.
 
  <li><p>Set <a>this</a>'s <a for=URL>URL</a>'s <a for=url>fragment</a> to the empty string.
 

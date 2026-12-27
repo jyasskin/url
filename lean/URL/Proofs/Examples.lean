@@ -47,7 +47,7 @@ private def checkEq {α : Type} [DecidableEq α] [Repr α]
     ⟨some (.domain ⟨⟨"xn--fa-hia.example", by decide⟩, by decide⟩), []⟩
   checkEq "host3-rt-f" (hostRoundtrip "faß.example" false) (some "xn--fa-hia.example")
   checkEq "host3-rt-t" (hostRoundtrip "faß.example" true) (some "fa%C3%9F.example")
-  checkEq "host4" (hostParser_patched "0" false) ⟨some (.ipv4 0), [.ipv4TooFewParts]⟩
+  checkEq "host4" (hostParser_patched "0" false) ⟨some (.ipv4Address 0), [.ipv4TooFewParts]⟩
   checkEq "host4-rt-f" (hostRoundtrip "0" false) (some "0.0.0.0")
   checkEq "host4-rt-t" (hostRoundtrip "0" true) (some "0")
   checkEq "host5-rt-f" (hostRoundtrip "%30" false) (some "0.0.0.0")
@@ -55,11 +55,11 @@ private def checkEq {α : Type} [DecidableEq α] [Repr α]
   checkEq "host6-rt-f" (hostRoundtrip "0x" false) (some "0.0.0.0")
   checkEq "host6-rt-t" (hostRoundtrip "0x" true) (some "0x")
   checkEq "host7" (hostParser_patched "0xffffffff" false)
-    ⟨some (.ipv4 0xffffffff), [.ipv4TooFewParts, .ipv4NonDecimalPart, .ipv4OutOfRangePart]⟩
+    ⟨some (.ipv4Address 0xffffffff), [.ipv4TooFewParts, .ipv4NonDecimalPart, .ipv4OutOfRangePart]⟩
   checkEq "host7-rt-f" (hostRoundtrip "0xffffffff" false) (some "255.255.255.255")
   checkEq "host7-rt-t" (hostRoundtrip "0xffffffff" true) (some "0xffffffff")
   checkEq "host8" (hostParser_patched "[0:0::1]" false)
-    ⟨some (.ipv6 [0, 0, 0, 0, 0, 0, 0, 1]), []⟩
+    ⟨some (.ipv6Address [0, 0, 0, 0, 0, 0, 0, 1]), []⟩
   checkEq "host8-rt-f" (hostRoundtrip "[0:0::1]" false) (some "[::1]")
   checkEq "host8-rt-t" (hostRoundtrip "[0:0::1]" true) (some "[::1]")
   checkEq "host9-f" (hostParser_patched "[0:0::1%5D" false).value none

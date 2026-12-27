@@ -58,17 +58,19 @@ theorem isASCIIString_iff (s : String) :
 
 theorem asciiLowerChar_toNat_lt (c : Char) (h : c.toNat < 0x80) :
     (Infra.asciiLowerChar c).toNat < 0x80 := by
-  unfold Infra.asciiLowerChar Infra.isASCIIUpperAlpha
+  unfold Infra.asciiLowerChar
   simp only [charLike_toNat_eq, charLike_ofNat_eq]
   split
   · rename_i hu
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hu
-    rw [char_toNat_ofNat_lt (c.toNat + 0x20) (by omega)]
+    rw [char_toNat_ofNat_lt (c.toNat + 32) (by omega)]
     omega
   · exact h
 
 theorem asciiLowerChar_eq_self (c : Char) (h : Infra.isASCIIUpperAlpha c = false) :
     Infra.asciiLowerChar c = c := by
+  unfold Infra.isASCIIUpperAlpha at h
+  simp only [charLike_toNat_eq] at h
   simp [Infra.asciiLowerChar, h]
 
 theorem isSTD3HostChar_ascii (c : Char) (h : isSTD3HostChar c = true) : c.toNat < 0x80 := by

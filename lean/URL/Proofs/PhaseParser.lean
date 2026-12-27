@@ -2547,11 +2547,11 @@ private theorem phasedParserWith_eq_afterScheme (hostFn : String → Bool → Pa
   rfl
 
 /-- Exact behavioral equivalence (URL record + validation errors) between the 20-state
-    `basicURLParserWith` machine and the 5-phase `phasedParserWith`. -/
+    `basicURLParserClean` machine and the 5-phase `phasedParserWith`. -/
 theorem basicURLParserWith_eq_phasedParserWith (hostFn : String → Bool → ParseOutcome Host)
     (enc : QueryEncoder) (input : String) (base : Option URLRecord := none) :
-    basicURLParserWith hostFn enc input base = phasedParserWith hostFn enc input base := by
-  unfold basicURLParserWith
+    basicURLParserClean hostFn enc input base = phasedParserWith hostFn enc input base := by
+  unfold basicURLParserClean
   rw [phasedParserWith_eq_afterScheme]
   cases hpre : preprocessInputList input.toList with
   | mk cs preErrs =>

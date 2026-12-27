@@ -7,7 +7,7 @@ public import URL.Proofs.Infra
 
 Bridges every Bikeshed-compiled definition in `URL.Generated` to its
 clean algebraic / structural model in `URL.Proofs.GrammarModel`:
-1. `percentDecodeBytes_eq_clean`, `percentEncodeAfterEncoding_utf8_eq`,
+1. `percentDecodeBytes_eq_clean`, `stringPercentEncodeAfterEncoding_utf8_eq`,
    `utf8PercentEncodeSpec_eq`, `utf8PercentEncodeScalar_eq`,
    `utf8QueryEncoder_encodeQuery_eq`.
 2. `isURLUnitsList_eq_parseURLUnitsList_isSome` and `isURLUnitsList_iff_exists_valid`.
@@ -56,24 +56,6 @@ private theorem list_getElem?_drop {α : Type} (xs : List α) (i j : Nat) :
     (xs.drop i)[j]? = xs[i + j]? := by
   simp [List.getElem?_drop]
 
-private theorem hasTwoFollowingByte_eq {p : UInt8 → Bool} {bs : List UInt8} {idx : Nat}
-    (hlt : idx < bs.length) :
-    Bikeshed2Lean.hasTwoFollowing p bs idx =
-      match bs.drop (idx + 1) with
-      | b1 :: b2 :: _ => p b1 && p b2
-      | _ => false := by
-  unfold Bikeshed2Lean.hasTwoFollowing
-  have _ := hlt
-  have h1 : bs[idx + 1]? = (bs.drop (idx + 1))[0]? := by simp
-  have h2 : bs[idx + 2]? = (bs.drop (idx + 1))[1]? := by simp [Nat.add_assoc]
-  rw [h1, h2]
-  cases bs.drop (idx + 1) with
-  | nil => rfl
-  | cons b1 t1 =>
-      cases t1 with
-      | nil => rfl
-      | cons b2 t2 => rfl
-
 private theorem hexDigitVal_char_ofNat_eq_hexByteVal (b : UInt8) :
     Bikeshed2Lean.hexDigitVal (Char.ofNat b.toNat) = hexByteVal b := by
   have hlt : b.toNat < 256 := b.toNat_lt
@@ -98,94 +80,97 @@ private theorem hexDigitVal_char_ofNat_eq_hexByteVal (b : UInt8) :
 
 /-! ## Section 2: Percent-Decoding & Percent-Encoding Bridges -/
 
+private theorem isASCIIHexDigit_char_ofNat_eq_isDecodedHexByte (b : UInt8) :
+    Infra.isASCIIHexDigit (Char.ofNat b.toNat) = isDecodedHexByte b := by
+  have hlt : b.toNat < 256 := b.toNat_lt
+  have hcn : (Char.ofNat b.toNat).toNat = b.toNat := char_ofNat_toNat_lt (Or.inl (by omega))
+  unfold Infra.isASCIIHexDigit Infra.isASCIIUpperHexDigit Infra.isASCIILowerHexDigit
+    Infra.isASCIIDigit isDecodedHexByte
+  simp only [Bikeshed2Lean.CharLike.toNat_char, hcn, UInt8.le_iff_toNat_le]
+  have h30 : (0x30 : UInt8).toNat = 0x30 := rfl
+  have h39 : (0x39 : UInt8).toNat = 0x39 := rfl
+  have h41 : (0x41 : UInt8).toNat = 0x41 := rfl
+  have h46 : (0x46 : UInt8).toNat = 0x46 := rfl
+  have h61 : (0x61 : UInt8).toNat = 0x61 := rfl
+  have h66 : (0x66 : UInt8).toNat = 0x66 := rfl
+  rw [h30, h39, h41, h46, h61, h66]
+  cases decide (0x30 ≤ b.toNat) && decide (b.toNat ≤ 0x39) <;>
+  cases decide (0x41 ≤ b.toNat) && decide (b.toNat ≤ 0x46) <;>
+  cases decide (0x61 ≤ b.toNat) && decide (b.toNat ≤ 0x66) <;>
+  rfl
+
+private theorem parseTwoHexBytes_eq (b1 b2 : UInt8) :
+    parseTwoHexBytes b1 b2 =
+      if isDecodedHexByte b1 && isDecodedHexByte b2 then
+        some (UInt8.ofNat (hexByteVal b1 * 16 + hexByteVal b2))
+      else none := by
+  unfold parseTwoHexBytes
+  simp only [Infra.byteValue, isASCIIHexDigit_char_ofNat_eq_isDecodedHexByte,
+    hexDigitVal_char_ofNat_eq_hexByteVal]
+  cases h1 : isDecodedHexByte b1 <;> cases h2 : isDecodedHexByte b2 <;> simp [Id.run]
+
 private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx : Nat)
     (acc : Infra.ByteSequence) (hi : idx ≤ input.toList.length) :
-    Bikeshed2Lean.forEachSkipLoopWithSkip (Ret := Infra.ByteSequence)
-      (fun _idx byte output_1 =>
-        if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
-          Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
-        else
-          if (Bikeshed2Lean.isIdentical (byte) (0x25)) &&
-              (!(Bikeshed2Lean.hasTwoFollowing
-                (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66))
-                (Bikeshed2Lean.SeqLike.toList input) _idx)) then
-            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
-          else
-            let bytePoint :=
-              Bikeshed2Lean.parseRadixNat 16
-                (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList
-                  [(Bikeshed2Lean.SeqLike.toList input)[_idx + 1]!,
-                   (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
-            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
-      (input.toList.drop idx) idx 0 acc =
-      .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
+    percentDecodeBytes.loop input idx acc =
+      .completed (input.toList.length,
+        Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
   have wf : ∀ n (idx : Nat) (acc : Infra.ByteSequence),
       n = input.toList.length - idx → idx ≤ input.toList.length →
-      Bikeshed2Lean.forEachSkipLoopWithSkip (Ret := Infra.ByteSequence)
-        (fun _idx byte output_1 =>
-          if !(Bikeshed2Lean.isIdentical (byte) (0x25)) then
-            Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
-          else
-            if (Bikeshed2Lean.isIdentical (byte) (0x25)) &&
-                (!(Bikeshed2Lean.hasTwoFollowing
-                  (fun _b => (0x30 ≤ _b && _b ≤ 0x39) || (0x41 ≤ _b && _b ≤ 0x46) || (0x61 ≤ _b && _b ≤ 0x66))
-                  (Bikeshed2Lean.SeqLike.toList input) _idx)) then
-              Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 byte, 0)
-            else
-              let bytePoint :=
-                Bikeshed2Lean.parseRadixNat 16
-                  (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList
-                    [(Bikeshed2Lean.SeqLike.toList input)[_idx + 1]!,
-                     (Bikeshed2Lean.SeqLike.toList input)[_idx + 2]!])).toList
-              Bikeshed2Lean.LoopStep.continue_ (Bikeshed2Lean.SeqLike.push output_1 (UInt8.ofNat bytePoint), 2))
-        (input.toList.drop idx) idx 0 acc =
-        .completed (Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
+      percentDecodeBytes.loop input idx acc =
+        .completed (input.toList.length,
+          Infra.ByteSequence.ofList (acc.toList ++ percentDecodeBytesClean (input.toList.drop idx))) := by
     intro n
     induction n using Nat.strongRecOn with
     | ind n ih =>
         intro idx acc hn hi
+        rw [percentDecodeBytes.loop]
         by_cases hlt : idx < input.toList.length
-        · have hdrop : input.toList.drop idx = input.toList[idx] :: input.toList.drop (idx + 1) := list_drop_lt hlt
-          rw [hdrop]
-          unfold Bikeshed2Lean.forEachSkipLoopWithSkip
-          dsimp only
+        · have hlen : input.length = input.toList.length := rfl
+          have hdrop : input.toList.drop idx = input.toList[idx] :: input.toList.drop (idx + 1) := list_drop_lt hlt
+          have hget : (Bikeshed2Lean.SeqLike.toList input)[idx]! = input.toList[idx] := by
+            simpa [Infra.SeqLike.toList_byteSequence] using getElem!_pos input.toList idx hlt
+          simp only [hlen, hlt, ↓reduceIte, hget]
           by_cases hpct : input.toList[idx] = 0x25
           · rw [hpct]
-            simp only [Bikeshed2Lean.isIdentical, beq_self_eq_true, Bool.not_true, Bool.true_and,
-              Bool.false_eq_true, ↓reduceIte]
-            have htwo := hasTwoFollowingByte_eq (bs := input.toList)
-              (p := fun _b => decide (0x30 ≤ _b) && decide (_b ≤ 0x39) ||
-                decide (0x41 ≤ _b) && decide (_b ≤ 0x46) ||
-                decide (0x61 ≤ _b) && decide (_b ≤ 0x66)) hlt
+            simp only [Bikeshed2Lean.isIdentical, beq_self_eq_true, Bool.true_and]
             cases hrest : input.toList.drop (idx + 1) with
             | nil =>
-                rw [hrest] at htwo
-                simp only [Infra.SeqLike.toList_byteSequence, htwo, Bool.not_false, ↓reduceIte]
+                have hlen2 : ¬(idx + 2 < input.toList.length) := by
+                  have hdl := congrArg List.length hrest
+                  simp only [List.length_drop, List.length_nil] at hdl
+                  omega
+                simp only [hlen2]
                 have hrec := ih (input.toList.length - (idx + 1)) (by omega) (idx + 1)
                   (Bikeshed2Lean.SeqLike.push acc 0x25) rfl (by omega)
+                rw [hdrop, hpct, hrest]
                 rw [hrest] at hrec
-                simpa [percentDecodeBytesClean] using hrec
+                simpa [percentDecodeBytesClean, Id.run] using hrec
             | cons b1 t1 =>
                 cases t1 with
                 | nil =>
-                    rw [hrest] at htwo
-                    simp only [Infra.SeqLike.toList_byteSequence, htwo, Bool.not_false, ↓reduceIte]
+                    have hlen2 : ¬(idx + 2 < input.toList.length) := by
+                      have hdl := congrArg List.length hrest
+                      simp only [List.length_drop, List.length_cons, List.length_nil] at hdl
+                      omega
+                    simp only [hlen2]
                     have hrec := ih (input.toList.length - (idx + 1)) (by omega) (idx + 1)
                       (Bikeshed2Lean.SeqLike.push acc 0x25) rfl (by omega)
+                    rw [hdrop, hpct, hrest]
                     rw [hrest] at hrec
-                    simpa [percentDecodeBytesClean, List.append_assoc] using hrec
+                    simpa [percentDecodeBytesClean, List.append_assoc, Id.run] using hrec
                 | cons b2 t2 =>
-                    rw [hrest] at htwo
                     have hlen2 : idx + 2 < input.toList.length := by
                       have hdl := congrArg List.length hrest
                       simp only [List.length_drop, List.length_cons] at hdl
                       omega
-                    have h1eq : input.toList[idx + 1]! = b1 := by
+                    have h1eq : (Bikeshed2Lean.SeqLike.toList input)[idx + 1]! = b1 := by
+                      simp only [Infra.SeqLike.toList_byteSequence]
                       rw [getElem!_pos input.toList (idx + 1) (by omega)]
                       have h0 := congrArg List.head? hrest
                       rw [list_drop_lt (by omega : idx + 1 < input.toList.length)] at h0
                       exact Option.some.inj h0
-                    have h2eq : input.toList[idx + 2]! = b2 := by
+                    have h2eq : (Bikeshed2Lean.SeqLike.toList input)[idx + 2]! = b2 := by
+                      simp only [Infra.SeqLike.toList_byteSequence]
                       rw [getElem!_pos input.toList (idx + 2) hlen2]
                       have h1 : input.toList.drop (idx + 2) = b2 :: t2 := by
                         have hstep : input.toList.drop (idx + 1) = input.toList[idx + 1] :: input.toList.drop (idx + 2) :=
@@ -202,36 +187,13 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                         list_drop_lt hlen2
                       rw [h1, h2] at hrest
                       exact (List.cons.inj (List.cons.inj hrest).2).2
-                    have hhexEq :
-                        ((decide (0x30 ≤ b1) && decide (b1 ≤ 0x39) ||
-                          decide (0x41 ≤ b1) && decide (b1 ≤ 0x46) ||
-                          decide (0x61 ≤ b1) && decide (b1 ≤ 0x66)) &&
-                         (decide (0x30 ≤ b2) && decide (b2 ≤ 0x39) ||
-                          decide (0x41 ≤ b2) && decide (b2 ≤ 0x46) ||
-                          decide (0x61 ≤ b2) && decide (b2 ≤ 0x66))) =
-                        (isDecodedHexByte b1 && isDecodedHexByte b2) := rfl
-                    dsimp only at htwo
-                    rw [hhexEq] at htwo
+                    simp only [hlen2, ↓reduceIte, h1eq, h2eq, parseTwoHexBytes_eq, decide_true]
                     by_cases hhex : (isDecodedHexByte b1 && isDecodedHexByte b2) = true
-                    · simp only [Infra.SeqLike.toList_byteSequence]
-                      rw [htwo, hhex]
-                      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-                      rw [h1eq, h2eq]
-                      have hbp :
-                          Bikeshed2Lean.parseRadixNat 16
-                              (Infra.isomorphicDecode (Bikeshed2Lean.SeqLike.ofList [b1, b2])).toList =
-                            hexByteVal b1 * 16 + hexByteVal b2 := by
-                        simp only [Infra.isomorphicDecode, Infra.IsomorphicString.toList,
-                          Infra.SeqLike.ofList_byteSequence, Infra.SeqLike.toList_byteSequence,
-                          Infra.ByteSequence.toList_ofList,
-                          List.map_cons, List.map_nil, String.toList_ofList,
-                          Bikeshed2Lean.parseRadixNat, List.foldl_cons, List.foldl_nil,
-                          Nat.zero_mul, Nat.zero_add, hexDigitVal_char_ofNat_eq_hexByteVal]
-                      rw [hbp]
-                      dsimp only [Bikeshed2Lean.forEachSkipLoopWithSkip]
+                    · simp only [hhex, ↓reduceIte, Option.isSome_some, ↓reduceDIte, Option.get_some]
                       have hrec := ih (input.toList.length - (idx + 3)) (by omega) (idx + 3)
                         (Bikeshed2Lean.SeqLike.push acc (UInt8.ofNat (hexByteVal b1 * 16 + hexByteVal b2)))
                         rfl (by omega)
+                      rw [hdrop, hpct, hrest]
                       rw [hdrop3] at hrec
                       have hclean :
                           percentDecodeBytesClean (0x25 :: b1 :: b2 :: t2) =
@@ -239,16 +201,13 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                         have ⟨hb1, hb2⟩ := Bool.and_eq_true_iff.mp hhex
                         simp [percentDecodeBytesClean, hb1, hb2]
                       rw [hclean]
-                      have hidx3 : idx + 1 + 1 + 1 = idx + 3 := by omega
-                      rw [hidx3]
-                      simpa [List.append_assoc] using hrec
+                      simpa [List.append_assoc, Id.run] using hrec
                     · have hhexf : (isDecodedHexByte b1 && isDecodedHexByte b2) = false :=
                         Bool.eq_false_iff.mpr hhex
-                      simp only [Infra.SeqLike.toList_byteSequence]
-                      rw [htwo, hhexf]
-                      simp only [Bool.not_false, ↓reduceIte]
+                      simp only [hhexf, Bool.false_eq_true, ↓reduceIte, Option.isSome_none, ↓reduceDIte]
                       have hrec := ih (input.toList.length - (idx + 1)) (by omega) (idx + 1)
                         (Bikeshed2Lean.SeqLike.push acc 0x25) rfl (by omega)
+                      rw [hdrop, hpct, hrest]
                       rw [hrest] at hrec
                       have hclean :
                           percentDecodeBytesClean (0x25 :: b1 :: b2 :: t2) =
@@ -256,12 +215,13 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                         simp only [percentDecodeBytesClean, beq_self_eq_true, Bool.true_and, hhexf,
                           Bool.false_eq_true, ↓reduceIte]
                       rw [hclean]
-                      simpa [List.append_assoc] using hrec
-          · have hbne : (!(Bikeshed2Lean.isIdentical input.toList[idx] 0x25)) = true := by
+                      simpa [List.append_assoc, Id.run] using hrec
+          · have hbne : (Bikeshed2Lean.isIdentical input.toList[idx] 0x25) = false := by
               simp [Bikeshed2Lean.isIdentical, beq_false_of_ne_sb hpct]
-            simp only [hbne, ↓reduceIte]
+            simp only [hbne, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
             have hrec := ih (input.toList.length - (idx + 1)) (by omega) (idx + 1)
               (Bikeshed2Lean.SeqLike.push acc input.toList[idx]) rfl (by omega)
+            rw [hdrop]
             have hclean : percentDecodeBytesClean (input.toList[idx] :: input.toList.drop (idx + 1)) =
                 input.toList[idx] :: percentDecodeBytesClean (input.toList.drop (idx + 1)) := by
               cases input.toList.drop (idx + 1) with
@@ -271,22 +231,18 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
                   | nil => rfl
                   | cons b2 t2 => simp [percentDecodeBytesClean, beq_false_of_ne_sb hpct]
             rw [hclean]
-            simpa [List.append_assoc] using hrec
+            simpa [List.append_assoc, Id.run] using hrec
         · have heq : idx = input.toList.length := by omega
           subst heq
-          simp [Bikeshed2Lean.forEachSkipLoopWithSkip, percentDecodeBytesClean]
+          simp [percentDecodeBytesClean, Id.run]
   exact wf (input.toList.length - idx) idx acc rfl hi
 
 theorem percentDecodeBytes_eq_clean (input : Infra.ByteSequence) :
     (percentDecodeBytes input).toList = percentDecodeBytesClean input.toList := by
-  unfold percentDecodeBytes Bikeshed2Lean.forEachSkipLoop
+  unfold percentDecodeBytes
   dsimp only
-  have hite : ∀ {α : Type} (c : Prop) [Decidable c] (a b : Id α),
-      (if c then a else b).run = if c then a.run else b.run := fun _ _ _ _ => by split <;> rfl
   have h := percentDecodeBytes_loop_spec input 0 (Bikeshed2Lean.SeqLike.empty : Infra.ByteSequence) (Nat.zero_le _)
   rw [List.drop_zero] at h
-  simp only [Infra.SeqLike.toList_byteSequence] at h ⊢
-  simp only [hite, Id.run_pure]
   rw [h]
   simp [Id.run]
 
@@ -347,24 +303,19 @@ private theorem forIn_percentEncode_bytes_val (spaceAsPlus : Bool) (set : Percen
             simp [utf8PercentEncodeByte, hc]
           simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, hu, string_append_percentEncodeByte]
 
-theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncodeSet) :
-    (percentEncodeAfterEncoding Encoding.utf8 input set (Or.inl rfl)).val =
-      percentEncodeAfterEncodingUTF8 input set.contains (set == .formUrlencoded) := by
-  unfold percentEncodeAfterEncoding percentEncodeAfterEncodingUTF8 utf8EncodeString
+theorem stringPercentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncodeSet) :
+    (stringPercentEncodeAfterEncoding Encoding.utf8 input set (Or.inl rfl)).val =
+      stringPercentEncodeAfterEncodingUTF8 input set.contains (set == .formUrlencoded) := by
+  unfold stringPercentEncodeAfterEncoding stringPercentEncodeAfterEncodingUTF8 utf8EncodeString
   dsimp only
-  rw [percentEncodeAfterEncoding.loop]
+  rw [stringPercentEncodeAfterEncoding.loop]
   simp only [Option.isSome_some, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
     Encoding.getEncoder_utf8_run, Encoding.utf8Encode_eq_utf8EncodeList, List.nil_append,
     Infra.SeqLike.toList_byteSequence, Infra.SeqLike.ofList_byteSequence,
-    Infra.ByteSequence.toList_ofList, Id.run_bind, Id.run_pure]
-  rw [percentEncodeAfterEncoding.loop]
+    Infra.ByteSequence.toList_ofList, Id.run_bind]
+  rw [stringPercentEncodeAfterEncoding.loop]
   simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Id.run_pure]
-  rw [forIn_percentEncode_bytes_val (if set == .formUrlencoded then true else false) set]
-  · simp only [String.empty_append]
-    congr 1
-    apply congrArg (List.flatMap · (utf8EncodeList input.toList))
-    funext b
-    by_cases hf : set = .formUrlencoded <;> simp [hf]
+  refine Eq.trans (forIn_percentEncode_bytes_val (if set == .formUrlencoded then true else false) set _ _ _ ?_) ?_
   · intro b o
     by_cases hsp : ((if set == .formUrlencoded then true else false) && b == 0x20) = true
     · have hsp1 : (Bikeshed2Lean.isIdentical (if Bikeshed2Lean.isIdentical set .formUrlencoded then true else false) true && Bikeshed2Lean.isIdentical b 0x20) = true := by
@@ -382,34 +333,39 @@ theorem percentEncodeAfterEncoding_utf8_eq (input : String) (set : PercentEncode
       · have hcf : (!(set.contains (Char.ofNat b.toNat))) = false := Bool.eq_false_iff.mpr hc
         simp only [hcf, Bool.false_eq_true, ↓reduceDIte, ↓reduceIte]
         exact ⟨_, rfl, rfl⟩
+  · simp only [String.empty_append]
+    congr 1
+    apply congrArg (List.flatMap · (utf8EncodeList input.toList))
+    funext b
+    by_cases hf : set = .formUrlencoded <;> simp [hf]
 
-theorem percentEncodeAfterEncoding_returns_ascii (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
+theorem stringPercentEncodeAfterEncoding_returns_ascii (encoding : Encoding.Encoding) (input : String) (set : PercentEncodeSet)
     (h_assert : Bikeshed2Lean.isIdentical (encoding) (Encoding.utf8) = true ∨
       Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.specialQuery) = true ∨
       Bikeshed2Lean.isIdentical (set) (PercentEncodeSet.formUrlencoded) = true) :
-    isASCIIString (percentEncodeAfterEncoding encoding input set h_assert).val = true :=
-  (percentEncodeAfterEncoding encoding input set h_assert).valid
+    isASCIIString (stringPercentEncodeAfterEncoding encoding input set h_assert).val = true :=
+  (stringPercentEncodeAfterEncoding encoding input set h_assert).valid
 
 theorem utf8PercentEncodeSpec_eq (input : String) (set : PercentEncodeSet) :
     (utf8PercentEncodeSpec input set).val =
-      percentEncodeAfterEncodingUTF8 input set.contains (set == .formUrlencoded) := by
+      stringPercentEncodeAfterEncodingUTF8 input set.contains (set == .formUrlencoded) := by
   unfold utf8PercentEncodeSpec
-  exact percentEncodeAfterEncoding_utf8_eq input set
+  exact stringPercentEncodeAfterEncoding_utf8_eq input set
 
 theorem utf8PercentEncodeSpec_eq_string (input : String) (set : PercentEncodeSet)
     (hne : set ≠ .formUrlencoded) :
     (utf8PercentEncodeSpec input set).val = utf8PercentEncodeString input set.contains := by
   rw [utf8PercentEncodeSpec_eq]
   have hbf : (set == .formUrlencoded) = false := beq_false_of_ne_sb hne
-  simp [percentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
+  simp [stringPercentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
     utf8EncodeString, utf8PercentEncodeBytes]
 
 theorem utf8PercentEncodeScalar_eq (c : Char) (set : PercentEncodeSet) (hne : set ≠ .formUrlencoded) :
     (utf8PercentEncodeScalar c set).val = String.ofList (utf8PercentEncodeCharList set.contains c) := by
   unfold utf8PercentEncodeScalar
-  rw [percentEncodeAfterEncoding_utf8_eq]
+  rw [stringPercentEncodeAfterEncoding_utf8_eq]
   have hbf : (set == .formUrlencoded) = false := beq_false_of_ne_sb hne
-  unfold percentEncodeAfterEncodingUTF8 utf8EncodeString
+  unfold stringPercentEncodeAfterEncodingUTF8 utf8EncodeString
   simp only [hbf, Bool.false_eq_true, Bool.false_and, ↓reduceIte, String.toList_singleton,
     utf8EncodeList, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     utf8PercentEncodeCharList, utf8PercentEncodeBytes]
@@ -420,13 +376,13 @@ theorem utf8QueryEncoder_encodeQuery_eq (isSpecial : Bool) (q : String) :
   unfold utf8QueryEncoder Encoding.Encoding.toQueryEncoder
   dsimp only
   split
-  · rw [percentEncodeAfterEncoding_utf8_eq]
+  · rw [stringPercentEncodeAfterEncoding_utf8_eq]
     have hbf : (PercentEncodeSet.specialQuery == .formUrlencoded) = false := by decide
-    simp [percentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
+    simp [stringPercentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
       utf8EncodeString, utf8PercentEncodeBytes, PercentEncodeSet.contains]
-  · rw [percentEncodeAfterEncoding_utf8_eq]
+  · rw [stringPercentEncodeAfterEncoding_utf8_eq]
     have hbf : (PercentEncodeSet.query == .formUrlencoded) = false := by decide
-    simp [percentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
+    simp [stringPercentEncodeAfterEncodingUTF8, hbf, utf8PercentEncodeString, utf8PercentEncodeList,
       utf8EncodeString, utf8PercentEncodeBytes, PercentEncodeSet.contains]
 
 /-! ## Section 3: URL Units Bridge -/
@@ -1232,7 +1188,7 @@ private theorem ipv4InIPv6Loop_rec_eq (s : String)
 private theorem ipv6CompressSwap_rec_eq (cIdx : Nat) (addr : List UInt16) (pieceIndex swaps : Nat)
     (st : Bikeshed2Lean.ParseState ValidationError) :
     ∃ p' s',
-      ((ipv6Parser.loop2 (some cIdx) addr pieceIndex swaps).run).run st =
+      ((ipv6Parser.loop2 cIdx addr pieceIndex swaps).run).run st =
         (.ok (ipv6CompressSwapLoop addr cIdx pieceIndex swaps, p', s'), st) := by
   induction swaps generalizing addr pieceIndex with
   | zero =>
@@ -1248,7 +1204,7 @@ private theorem ipv6CompressSwap_rec_eq (cIdx : Nat) (addr : List UInt16) (piece
       · have hpi_ne : (pieceIndex == 0) = false := beq_false_of_ne_sb hpi
         have hsw_pos : decide (k + 1 > 0) = true := decide_eq_true (Nat.succ_pos k)
         simp only [Bikeshed2Lean.isIdentical, hpi_ne, Bool.not_false, hsw_pos, Bool.and_self,
-          ↓reduceDIte, Option.getD_some, Bikeshed2Lean.swapAt,
+          ↓reduceDIte, Bikeshed2Lean.swapAt,
           show cIdx + (k + 1) - 1 = cIdx + k by omega, Nat.add_sub_cancel]
         exact ih _ (pieceIndex - 1)
 
@@ -1466,13 +1422,13 @@ local macro "solve_ipv6_post_k" : tactic => `(tactic| (
   intro addr1 comp1 pi1 ptr1 st1
   cases comp1 with
   | some cIdx =>
-      simp only [Option.isSome_some, ↓reduceIte, Option.getD_some, parseM_run_bind]
+      simp only [Option.isSome_some, ↓reduceDIte, Option.get_some, parseM_run_bind]
       rcases ipv6CompressSwap_rec_eq cIdx addr1 7 (pi1 - cIdx) st1 with ⟨p', s', hsw⟩
       rw [hsw]
       simp
   | none =>
       simp only [Option.isSome_none, Option.isNone_none, Bool.false_eq_true, Bool.true_and,
-        ↓reduceIte, Bikeshed2Lean.isIdentical]
+        ↓reduceDIte, ↓reduceIte, Bikeshed2Lean.isIdentical]
       by_cases hpi8 : pi1 = 8
       · simp [hpi8]
       · simp [hpi8, parseM_run_bind, parseM_run_recordError, parseM_run_fail, id_map_eq, Except.map]
@@ -1728,7 +1684,7 @@ theorem isShortestRadixInRange_16_65535_iff (s : String) :
     omega
 
 theorem validDomainString_iff (s : String) :
-    ValidDomainString s ↔ ∃ d : ValidDomainDerivation, d.raw = s := by
+    ValidDomainString s ↔ ∃ d : ValidDomainParseTree, d.raw = s := by
   unfold ValidDomainString isValidDomain domainParser Bikeshed2Lean.runParseM
   simp only [Infra.isScalarValueString_ofString, Infra.toString_ofString,
     Bikeshed2Lean.isIdentical, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Id.run]
@@ -1739,15 +1695,16 @@ theorem validDomainString_iff (s : String) :
         simp [hto, parseM_run_bind, parseM_run_recordError, parseM_run_fail] at h
     | some ascii =>
         simp only [hto, ↓reduceIte, Option.isNone_some, Bool.false_eq_true] at h
-        by_cases hend : endsInNumber ascii.val ascii.nonEmpty_isIdentical = true
-        · simp [hend] at h
-        · have hendf : endsInNumber ascii.val ascii.nonEmpty_isIdentical = false := Bool.eq_false_iff.mpr hend
-          exact ⟨⟨s, ascii, hto, hendf⟩, rfl⟩
+        let dom : Domain := ⟨ascii.val, ascii.property⟩
+        by_cases hend : endsInNumber dom.val dom.nonEmpty_isIdentical = true
+        · simp [dom, hend] at h
+        · have hendf : endsInNumber dom.val dom.nonEmpty_isIdentical = false := Bool.eq_false_iff.mpr hend
+          exact ⟨⟨s, dom, hto, hendf⟩, rfl⟩
   · rintro ⟨⟨raw, ascii, hto, hend⟩, rfl⟩
     simp [hto, hend]
 
 theorem validIPv4AddressString_iff (s : String) :
-    ValidIPv4AddressString s ↔ ∃ d : ValidIPv4Derivation, d.render = s := by
+    ValidIPv4AddressString s ↔ ∃ d : ValidIPv4AddressParseTree, d.render = s := by
   unfold ValidIPv4AddressString
   constructor
   · rintro ⟨parts, hlen, hall, hs⟩
@@ -1762,7 +1719,7 @@ theorem validIPv4AddressString_iff (s : String) :
         have h4 : isValidIPv4PartList s4.toList = true :=
           (isShortestRadixInRange_10_255_iff s4).mp (hall s4 (by simp))
         refine ⟨⟨⟨s1.toList, h1⟩, ⟨s2.toList, h2⟩, ⟨s3.toList, h3⟩, ⟨s4.toList, h4⟩⟩, ?_⟩
-        simpa [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList] using hs.symm
+        simpa [ValidIPv4AddressParseTree.render, ValidIPv4AddressParseTree.renderList] using hs.symm
   · rintro ⟨d, rfl⟩
     refine ⟨[String.ofList d.firstPart.chars, String.ofList d.secondPart.chars,
              String.ofList d.thirdPart.chars, String.ofList d.fourthPart.chars], rfl, ?_, ?_⟩
@@ -1773,7 +1730,7 @@ theorem validIPv4AddressString_iff (s : String) :
       · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.secondPart.valid)
       · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.thirdPart.valid)
       · exact (isShortestRadixInRange_10_255_iff _).mpr (by simpa using d.fourthPart.valid)
-    · simp [ValidIPv4Derivation.render, ValidIPv4Derivation.renderList]
+    · simp [ValidIPv4AddressParseTree.render, ValidIPv4AddressParseTree.renderList]
 
 theorem validIPv6PieceString_iff (s : String) :
     ValidIPv6PieceString s ↔ ∃ p : ValidIPv6Piece, String.ofList p.chars = s := by
@@ -1804,62 +1761,62 @@ private theorem list_all_validIPv6Piece_iff (parts : List String) :
 
 theorem validIPv6PiecesString_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesString effLen s ↔
-      ∃ d : ValidIPv6PiecesDerivation, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesParseTree, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesString
   constructor
   · rintro ⟨hge, parts, hlen, hall, hs⟩
     rcases (list_all_validIPv6Piece_iff parts).mp hall with ⟨ps, rfl⟩
     have hne : ps ≠ [] := by
       intro hempty; subst hempty; simp at hlen; omega
-    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesDerivation.effectivePieceLength] using hlen, ?_⟩
-    simpa [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def] using hs.symm
+    refine ⟨⟨ps, hne⟩, by simpa [ValidIPv6PiecesParseTree.effectivePieceLength] using hlen, ?_⟩
+    simpa [ValidIPv6PiecesParseTree.renderList, List.map_map, Function.comp_def] using hs.symm
   · rintro ⟨d, hlen, rfl⟩
     have hge : effLen ≥ 1 := by
-      rw [← hlen]; unfold ValidIPv6PiecesDerivation.effectivePieceLength
+      rw [← hlen]; unfold ValidIPv6PiecesParseTree.effectivePieceLength
       cases hp : d.pieces with
       | nil => exact False.elim (d.nonEmpty hp)
       | cons _ _ => simp
     refine ⟨hge, d.pieces.map (fun p => String.ofList p.chars),
-      by simpa [ValidIPv6PiecesDerivation.effectivePieceLength] using hlen,
+      by simpa [ValidIPv6PiecesParseTree.effectivePieceLength] using hlen,
       (list_all_validIPv6Piece_iff _).mpr ⟨d.pieces, rfl⟩, ?_⟩
-    simp [ValidIPv6PiecesDerivation.renderList, List.map_map, Function.comp_def]
+    simp [ValidIPv6PiecesParseTree.renderList, List.map_map, Function.comp_def]
 
 theorem validIPv6PiecesAndIPv4String_iff (effLen : Nat) (s : String) :
     ValidIPv6PiecesAndIPv4String effLen s ↔
-      ∃ d : ValidIPv6PiecesAndIPv4Derivation, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
+      ∃ d : ValidIPv6PiecesAndIPv4ParseTree, d.effectivePieceLength = effLen ∧ String.ofList d.renderList = s := by
   unfold ValidIPv6PiecesAndIPv4String
   constructor
   · rintro (⟨hge, s5, s6, hp, hv4, hs⟩ | ⟨heq, hv4⟩)
     · rcases (validIPv6PiecesString_iff (effLen - 2) s5).mp hp with ⟨pre, hpre, rfl⟩
       rcases (validIPv4AddressString_iff s6).mp hv4 with ⟨v4, rfl⟩
-      refine ⟨.piecesFollowedByIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength]; omega, ?_⟩
+      refine ⟨.piecesFollowedByIPv4 pre v4, by simp [ValidIPv6PiecesAndIPv4ParseTree.effectivePieceLength]; omega, ?_⟩
       rw [hs]
       apply String.ext
-      simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
+      simp [ValidIPv6PiecesAndIPv4ParseTree.renderList, ValidIPv4AddressParseTree.render, List.append_assoc]
     · rcases (validIPv4AddressString_iff s).mp hv4 with ⟨v4, rfl⟩
-      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength, heq], rfl⟩
+      exact ⟨.ipv4Only v4, by simp [ValidIPv6PiecesAndIPv4ParseTree.effectivePieceLength, heq], rfl⟩
   · rintro ⟨d, hlen, rfl⟩
     cases d with
     | piecesFollowedByIPv4 pre v4 =>
         left
         have hpre_pos : pre.effectivePieceLength ≥ 1 := by
-          unfold ValidIPv6PiecesDerivation.effectivePieceLength
+          unfold ValidIPv6PiecesParseTree.effectivePieceLength
           cases hp : pre.pieces with
           | nil => exact False.elim (pre.nonEmpty hp)
           | cons _ _ => simp
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength] at hlen
+        simp only [ValidIPv6PiecesAndIPv4ParseTree.effectivePieceLength] at hlen
         refine ⟨by omega, String.ofList pre.renderList, v4.render,
           (validIPv6PiecesString_iff (effLen - 2) _).mpr ⟨pre, by omega, rfl⟩,
           (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩, ?_⟩
         apply String.ext
-        simp [ValidIPv6PiecesAndIPv4Derivation.renderList, ValidIPv4Derivation.render, List.append_assoc]
+        simp [ValidIPv6PiecesAndIPv4ParseTree.renderList, ValidIPv4AddressParseTree.render, List.append_assoc]
     | ipv4Only v4 =>
         right
-        simp only [ValidIPv6PiecesAndIPv4Derivation.effectivePieceLength] at hlen
+        simp only [ValidIPv6PiecesAndIPv4ParseTree.effectivePieceLength] at hlen
         exact ⟨hlen.symm, (validIPv4AddressString_iff _).mpr ⟨v4, rfl⟩⟩
 
 theorem validIPv6AddressString_iff (s : String) :
-    ValidIPv6AddressString s ↔ ∃ d : ValidIPv6Derivation, d.render = s := by
+    ValidIPv6AddressString s ↔ ∃ d : ValidIPv6AddressParseTree, d.render = s := by
   unfold ValidIPv6AddressString
   constructor
   · rintro (hfull | hv4 | ⟨preStr, postStr, n, m, hle, hpre, hpost, hs⟩)
@@ -1867,7 +1824,7 @@ theorem validIPv6AddressString_iff (s : String) :
       exact ⟨.fullPieces ps hlen, rfl⟩
     · rcases (validIPv6PiecesAndIPv4String_iff 8 s).mp hv4 with ⟨pv4, hlen, rfl⟩
       exact ⟨.fullPiecesAndIPv4 pv4 hlen, rfl⟩
-    · have hpre' : ∃ pre : Option ValidIPv6PiecesDerivation,
+    · have hpre' : ∃ pre : Option ValidIPv6PiecesParseTree,
           (pre.map (·.effectivePieceLength) |>.getD 0) = n ∧ String.ofList (pre.map (·.renderList) |>.getD []) = preStr := by
         rcases hpre with ⟨rfl, rfl⟩ | hp
         · exact ⟨none, rfl, rfl⟩
@@ -1886,7 +1843,7 @@ theorem validIPv6AddressString_iff (s : String) :
       refine ⟨.compressed pre post (by omega), ?_⟩
       rw [hs]
       apply String.ext
-      simp [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, List.append_assoc]
+      simp [ValidIPv6AddressParseTree.render, ValidIPv6AddressParseTree.renderList, List.append_assoc]
   · rintro ⟨d, rfl⟩
     cases d with
     | fullPieces ps hlen =>
@@ -1907,10 +1864,10 @@ theorem validIPv6AddressString_iff (s : String) :
           | piecesAndIPv4 pv4 =>
               exact Or.inr (Or.inr ((validIPv6PiecesAndIPv4String_iff pv4.effectivePieceLength _).mpr ⟨pv4, rfl, rfl⟩))
         · apply String.ext
-          simp [ValidIPv6Derivation.render, ValidIPv6Derivation.renderList, List.append_assoc]
+          simp [ValidIPv6AddressParseTree.render, ValidIPv6AddressParseTree.renderList, List.append_assoc]
 
 theorem validHostString_iff (s : String) :
-    ValidHostString s ↔ ∃ d : ValidHostDerivation, d.render = s := by
+    ValidHostString s ↔ ∃ d : ValidHostParseTree, d.render = s := by
   unfold ValidHostString
   constructor
   · rintro (hd | hv4 | ⟨s11, hv6, rfl⟩)
@@ -1927,7 +1884,7 @@ theorem validHostString_iff (s : String) :
     | ipv6 v6 => exact Or.inr (Or.inr ⟨v6.render, (validIPv6AddressString_iff _).mpr ⟨v6, rfl⟩, rfl⟩)
 
 theorem validOpaqueHostString_iff (s : String) :
-    ValidOpaqueHostString s ↔ ∃ d : ValidOpaqueHostDerivation, d.render = s := by
+    ValidOpaqueHostString s ↔ ∃ d : ValidOpaqueHostParseTree, d.render = s := by
   unfold ValidOpaqueHostString
   constructor
   · rintro (⟨hu, hne⟩ | ⟨s12, hv6, rfl⟩)
@@ -1949,7 +1906,7 @@ theorem validOpaqueHostString_iff (s : String) :
         | nil => exact hne rfl
         | cons u rest =>
             have hlist := congrArg String.toList hempty
-            cases u <;> simp [ValidOpaqueHostDerivation.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hlist
+            cases u <;> simp [ValidOpaqueHostParseTree.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList] at hlist
     | ipv6 v6 =>
         exact Or.inr ⟨v6.render, (validIPv6AddressString_iff _).mpr ⟨v6, rfl⟩, rfl⟩
 
@@ -2028,7 +1985,7 @@ private theorem asciiLowerChar_eq_ascii_sb {c target : Char} (ht : target.toNat 
   · exact hle
   · exfalso
     have hl : asciiLowerChar c = c := by
-      unfold asciiLowerChar Infra.asciiLowerChar Infra.isASCIIUpperAlpha
+      unfold asciiLowerChar Infra.asciiLowerChar
       simp [show ¬(0x41 ≤ c.toNat ∧ c.toNat ≤ 0x5A) by omega]
     rw [hl] at h
     subst h
@@ -2428,32 +2385,32 @@ theorem opaquePathURLString_iff (s : String) :
     rcases (isURLUnitsList_iff_validURLUnits (fun c => c == '?') s).mp hu with ⟨body, rfl⟩
     have hhead : body.units.head? ≠ some (.codePoint '/') := by
       intro h
-      apply hns
       cases hbu : body.units with
       | nil => simp [hbu] at h
       | cons u rest =>
           rw [hbu] at h
           have hu' : u = .codePoint '/' := Option.some.inj h
           subst hu'
-          simp [ValidURLUnits.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList, hbu]
+          have hsw : (ValidURLUnits.render body).startsWith "/" = true := by
+            simp [ValidURLUnits.render, renderURLUnits, renderURLUnitsList, URLUnit.renderList, hbu]
+          rw [hsw] at hns
+          cases hns
     exact ⟨⟨body, hhead⟩, rfl⟩
   · rintro ⟨⟨body, hhead⟩, rfl⟩
     refine ⟨(isURLUnitsList_iff_validURLUnits (fun c => c == '?') _).mpr ⟨body, rfl⟩, ?_⟩
-    intro h
-    apply hhead
     cases hbu : body.units with
     | nil =>
-        simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList, hbu] at h
+        simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList, hbu]
     | cons u rest =>
         cases u with
         | codePoint c =>
+            have hc : '/' ≠ c := by
+              intro h; subst h; exact hhead (by simp [hbu])
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList,
-              URLUnit.renderList, hbu] at h
-            subst h
-            rfl
+              URLUnit.renderList, hbu, hc]
         | percentEncodedByte h1 h2 =>
             simp [ValidOpaquePath.render, ValidURLUnits.render, renderURLUnits, renderURLUnitsList,
-              URLUnit.renderList, hbu] at h
+              URLUnit.renderList, hbu]
 
 theorem schemeRelativeFileURLString_iff (s : String) :
     SchemeRelativeFileURLString s ↔ ∃ d : ValidSchemeRelativeFile, d.render = s := by
@@ -2836,7 +2793,7 @@ theorem relativeURLWithFragmentString_iff (base : Option URLRecord) (s : String)
         · rfl
 
 theorem validURLString_iff (base : Option URLRecord) (s : String) :
-    ValidURLString base s ↔ ∃ d : ValidURLDerivation base, d.render = s := by
+    ValidURLString base s ↔ ∃ d : ValidURLParseTree base, d.render = s := by
   unfold ValidURLString
   constructor
   · rintro (habs | ⟨_, hrel⟩)

@@ -56,10 +56,6 @@ abbrev isShortestRadixInRange : Nat → Nat → Nat → String → Bool :=
   Bikeshed2Lean.isShortestRadixInRange
 abbrev isRadixInRange : Nat → Nat → Nat → String → Bool := Bikeshed2Lean.isRadixInRange
 abbrev swapAt {α : Type} [Inhabited α] : List α → Nat → Nat → List α := Bikeshed2Lean.swapAt
-abbrev hasTwoFollowingChar : (Char → Bool) → List Char → Nat → Bool :=
-  Bikeshed2Lean.hasTwoFollowing
-abbrev hasTwoFollowingByte : (UInt8 → Bool) → List UInt8 → Nat → Bool :=
-  Bikeshed2Lean.hasTwoFollowing
 abbrev hasPairMatching {α : Type} [BEq α] : α → (α → Bool) → List α → Bool :=
   Bikeshed2Lean.hasPairMatching
 abbrev hasFollowingPairViolation {α : Type} [BEq α] : α → (α → Bool) → List α → Bool :=
@@ -534,37 +530,38 @@ private theorem isValidIPv4PartList_len_le_3 (cs : List Char)
         omega
 
 theorem domainParserToASCII_strict_valid (s : String) (r : Domain)
-    (h : domainParserToASCII s true = some r) :
+    (h : domainParserToASCII s true = some ⟨r.val, r.valid⟩) :
     ∀ c ∈ r.val.val.toList, isForbiddenDomainCodePoint c = false := by
   unfold domainParserToASCII at h
   split at h
   · cases h
   · rename_i out hout
     simp only [Option.some.injEq] at h
-    subst h
+    have hval : out = r.val.val := congrArg (fun x => x.val.val) h
+    rw [← hval]
     intro c hc
     exact isForbiddenDomainCodePoint_false_of_std3 c (UTS46.strict_toASCII_returns_std3_host_chars s out hout c hc)
 
 theorem domainParserToASCII_strict_ascii_eq_lower (s : String) (r : Domain)
-    (hasc : Infra.isASCIIString s = true) (h : domainParserToASCII s true = some r) :
+    (hasc : Infra.isASCIIString s = true) (h : domainParserToASCII s true = some ⟨r.val, r.valid⟩) :
     r.val.val = Infra.asciiLowercase s := by
   unfold domainParserToASCII at h
   split at h
   · cases h
   · rename_i out hout
     simp only [Option.some.injEq] at h
-    subst h
+    have hval : out = r.val.val := congrArg (fun x => x.val.val) h
+    rw [← hval]
     exact UTS46.strict_toASCII_lowercases_ascii s out hasc hout
 
 theorem domainParserToASCII_strict_implies_relaxed (s : String) (r : Domain)
-    (h : domainParserToASCII s true = some r) :
+    (h : domainParserToASCII s true = some ⟨r.val, r.valid⟩) :
     domainParserToASCII s false = some r.val := by
   unfold domainParserToASCII at h ⊢
   split at h
   · cases h
   · rename_i out hout
     simp only [Option.some.injEq] at h
-    subst h
     have hrel := UTS46.strict_toASCII_matches_relaxed s out hout
     split
     · rename_i hnone; rw [hrel] at hnone; cases hnone
@@ -572,11 +569,11 @@ theorem domainParserToASCII_strict_implies_relaxed (s : String) (r : Domain)
       rw [hrel] at hout'
       simp only [Option.some.injEq] at hout'
       subst hout'
-      rfl
+      exact congrArg (fun x => some x.val) h
 
 theorem domainParserToASCII_strict_ipv4 (s : String)
     (h : isValidIPv4String s = true) :
-    ∃ r : Domain, domainParserToASCII s true = some r ∧ r.val.val = s := by
+    ∃ r : Domain, domainParserToASCII s true = some ⟨r.val, r.valid⟩ ∧ r.val.val = s := by
   unfold isValidIPv4String at h
   simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
   rcases h with ⟨hlen4, hall⟩
@@ -614,7 +611,8 @@ theorem domainParserToASCII_strict_ipv4 (s : String)
   have hne : s ≠ "" := by
     intro hemp; subst hemp; simp at hlen_bounds
   have hto := UTS46.strict_toASCII_preserves_alphanumeric_labels s hne hlen_bounds.2 hlabels
-  refine ⟨⟨⟨s, UTS46.toASCII_returns_ascii s true s hto⟩, UTS46.strict_toASCII_returns_nonempty s s hto⟩, ?_, rfl⟩
+  refine ⟨⟨⟨s, UTS46.toASCII_returns_ascii s true s hto⟩,
+    bne_iff_ne.mpr (UTS46.strict_toASCII_returns_nonempty s s hto)⟩, ?_, rfl⟩
   unfold domainParserToASCII
   split
   · rename_i hnone; rw [hto] at hnone; cases hnone
@@ -625,7 +623,7 @@ theorem domainParserToASCII_strict_ipv4 (s : String)
     rfl
 
 theorem domainParserToASCII_strict_no_delimiters (s : String) (r : Domain)
-    (h : domainParserToASCII s true = some r) :
+    (h : domainParserToASCII s true = some ⟨r.val, r.valid⟩) :
     ∀ c ∈ s.toList, isURLHostDelimiter c = false := by
   unfold domainParserToASCII at h
   split at h
