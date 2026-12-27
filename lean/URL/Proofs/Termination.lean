@@ -1800,12 +1800,12 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
                     simp only [hbf, ↓reduceDIte, ↓reduceIte, codePointSubstringToEnd_ofList cs ptr hptr]
                     cases ps with
                     | nil =>
-                        simp only [List.length_nil, Nat.not_lt_zero, decide_false,
+                        simp only [Infra.listSize, List.length_nil, Nat.not_lt_zero, decide_false,
                           Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceDIte]
                         cases startsWithWindowsDriveLetter (String.ofList (cs.drop ptr)) <;>
                           simp [startsWithWindowsDriveLetterList] <;> close_next_enc enc0
                     | cons p0 prest =>
-                        have hlenpos : (p0 :: prest).length > 0 := Nat.succ_pos _
+                        have hlenpos : Infra.listSize (p0 :: prest) > 0 := Nat.succ_pos _
                         have hget0 : (p0 :: prest)[0]! = p0 := rfl
                         simp only [hlenpos, decide_true, Bool.and_true, hget0]
                         cases hwin : startsWithWindowsDriveLetter (String.ofList (cs.drop ptr))
@@ -1856,12 +1856,12 @@ private theorem stepFileSlash_matches_clean (enc0 : Encoding.Encoding) (cs : Lis
                         simp only [hbf, ↓reduceDIte, ↓reduceIte, codePointSubstringToEnd_ofList cs ptr hptr]
                         cases ps with
                         | nil =>
-                            simp only [List.length_nil, Nat.not_lt_zero, decide_false,
+                            simp only [Infra.listSize, List.length_nil, Nat.not_lt_zero, decide_false,
                               Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceDIte]
                             cases startsWithWindowsDriveLetter (String.ofList (cs.drop ptr)) <;>
                               simp [startsWithWindowsDriveLetterList] <;> close_next_enc enc0
                         | cons p0 prest =>
-                            have hlenpos : (p0 :: prest).length > 0 := Nat.succ_pos _
+                            have hlenpos : Infra.listSize (p0 :: prest) > 0 := Nat.succ_pos _
                             have hget0 : (p0 :: prest)[0]! = p0 := rfl
                             simp only [hlenpos, decide_true, Bool.and_true, hget0]
                             cases hwin : startsWithWindowsDriveLetter (String.ofList (cs.drop ptr))

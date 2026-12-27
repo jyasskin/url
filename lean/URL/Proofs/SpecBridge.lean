@@ -125,7 +125,7 @@ private theorem percentDecodeBytes_loop_spec (input : Infra.ByteSequence) (idx :
         intro idx acc hn hi
         rw [percentDecodeBytes.loop]
         by_cases hlt : idx < input.toList.length
-        · have hlen : input.length = input.toList.length := rfl
+        · have hlen : Infra.byteSequenceLength input = input.toList.length := rfl
           have hdrop : input.toList.drop idx = input.toList[idx] :: input.toList.drop (idx + 1) := list_drop_lt hlt
           have hget : (Bikeshed2Lean.SeqLike.toList input)[idx]! = input.toList[idx] := by
             simpa [Infra.SeqLike.toList_byteSequence] using getElem!_pos input.toList idx hlt

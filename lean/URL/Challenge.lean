@@ -64,9 +64,9 @@ public theorem validOpaqueHostString_has_unique_parse_tree (input : String) (inp
 /--
 For any input (a scalar value string), isOpaque (a boolean), and host (a host), if running the
 host parser with input and isOpaque returns host (with or without validation errors), then: host
-satisfies the invariants if isOpaque is false, then host is not an opaque host and host is not
-an empty host if isOpaque is true, then host is not a domain and host is not an IPv4 address if
-input is not the empty string, then host is not an empty host.
+satisfies the invariants; if isOpaque is false, then host is not an opaque host and host is not
+an empty host; if isOpaque is true, then host is not a domain and host is not an IPv4 address;
+if input is not the empty string, then host is not an empty host.
 
 Compiled from `url.bs`:L1748 (`#theorem-host-parser-valid`).
 -/
@@ -88,7 +88,7 @@ IPv4-address string) such that tree renders to input.
 
 Compiled from `url.bs`:L1768 (`#theorem-valid-ipv4-address-string-unique-parse-tree`).
 -/
-public theorem validIPv4AddressString_has_unique_parse_tree (input : String) (inputValid : ValidIPv4AddressString input) : ∃! (tree : URL.ValidIPv4AddressParseTree), tree.render = input := by
+public theorem validIPv4AddressString_has_unique_parse_tree (input : String) (inputValid : ValidIPv4AddressString input) : ∃! (tree : ValidIPv4AddressParseTree), tree.render = input := by
   sorry
 
 /--
@@ -106,7 +106,7 @@ IPv6-address string) such that tree renders to input.
 
 Compiled from `url.bs`:L1778 (`#theorem-valid-ipv6-address-string-unique-parse-tree`).
 -/
-public theorem validIPv6AddressString_has_unique_parse_tree (input : String) (inputValid : ValidIPv6AddressString input) : ∃! (tree : URL.ValidIPv6AddressParseTree), tree.render = input := by
+public theorem validIPv6AddressString_has_unique_parse_tree (input : String) (inputValid : ValidIPv6AddressString input) : ∃! (tree : ValidIPv6AddressParseTree), tree.render = input := by
   sorry
 
 /-- For any host (a host), the result of running the host serializer on host is an ASCII string.
@@ -149,7 +149,7 @@ returns result (with or without validation errors), then result satisfies the in
 
 Compiled from `url.bs`:L3674 (`#theorem-basic-url-parser-preserves-invariants`).
 -/
-public theorem basicURLParserWith_preserves_base_url_invariant (invariants : basicURLParserWith_Invariants) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (result : URLRecord) (precondition : Option.elim base True BaseURLInvariant) : ((∃ errors, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith invariants input base encoding none none (Or.inl rfl) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) (match base, precondition with | none, _ => trivial | some _, hv => hv.1) trivial trivial) = ⟨some result, errors⟩) → BaseURLInvariant result) := by
+public theorem basicURLParserWith_preserves_base_url_invariant (invariants : basicURLParserWith_Invariants) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (result : URLRecord) (precondition : Option.elim base True BaseURLInvariant) : ((∃ errors, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) (match base, precondition with | none, _ => trivial | some _, hv => hv.1) trivial trivial) = ⟨some result, errors⟩) → BaseURLInvariant result) := by
   sorry
 
 /--
@@ -160,7 +160,7 @@ succeeds with no validation errors if and only if input is a valid URL string re
 
 Compiled from `url.bs`:L3676 (`#theorem-basic-url-parser-grammar-equivalence`).
 -/
-public theorem basicURLParserWith_zero_errors_iff_validURLString (invariants : basicURLParserWith_Invariants) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (precondition : Option.elim base True URLRecord.Invariant) : ((∃ parsed, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith invariants input base encoding none none (Or.inl rfl) (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done)) precondition trivial trivial) = ⟨some parsed, []⟩)) ↔ (ValidURLString base input) := by
+public theorem basicURLParserWith_zero_errors_iff_validURLString (invariants : basicURLParserWith_Invariants) (encoding : Encoding.Encoding) (input : String) (base : Option URLRecord) (precondition : Option.elim base True URLRecord.Invariant) : ((∃ parsed, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith invariants input base encoding none none (Or.inl rfl) (fun _ => rfl) precondition trivial trivial) = ⟨some parsed, []⟩)) ↔ (ValidURLString base input) := by
   sorry
 
 /--
@@ -192,7 +192,7 @@ public theorem urlPathSerializer_returns_ascii (urlOrPath : Sum URLRecord URLPat
   sorry
 
 /-- All state-machine invariant assertions for `basicURLParserWith` are satisfiable.
-Compiled from `url.bs`:L0 (`#concept-basic-url-parser`). -/
+Compiled from `url.bs`:L2698 (`#concept-basic-url-parser`). -/
 public theorem basicURLParserWith_state_assertions_hold : Nonempty basicURLParserWith_Invariants := by
   sorry
 

@@ -111,22 +111,6 @@ inductive StepOutcome where
   | done (url : URLRecord) (errors : List ValidationError)
   | fail (errors : List ValidationError)
 
-/-- Control result of executing one state transition in `basicURLParserFullLoop`. -/
-inductive FullStepOutcome where
-  | next (ms : URLMachineState)
-  | done (url : URLRecord) (errors : List ValidationError)
-  | fail (url : URLRecord) (errors : List ValidationError)
-
-def StepOutcome.toFull (u : URLRecord) : StepOutcome → FullStepOutcome
-  | .next ms => .next ms
-  | .done url errs => .done url errs
-  | .fail errs => .fail u errs
-
-def FullStepOutcome.toStepOutcome : FullStepOutcome → StepOutcome
-  | .next ms => .next ms
-  | .done url errs => .done url errs
-  | .fail _ errs => .fail errs
-
 /-! ## `Bikeshed2Lean.ParseM` Evaluation Lemmas -/
 
 @[simp] theorem parseM_run_pure {Err α : Type} (a : α) (st : Bikeshed2Lean.ParseState Err) :

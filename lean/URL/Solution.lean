@@ -290,7 +290,7 @@ theorem basicURLParserWith_preserves_base_url_invariant
     (∃ errors, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith
         invariants input base encoding none none
         (Or.inl rfl)
-        (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done))
+        (fun _ => rfl)
         (match base, precondition with | none, _ => trivial | some _, hv => hv.1)
         trivial trivial) = ⟨some result, errors⟩) →
     BaseURLInvariant result := by
@@ -328,7 +328,7 @@ theorem basicURLParserWith_zero_errors_iff_validURLString
     (∃ parsed, Bikeshed2Lean.StateMachineResult.toParseOutcome (·.url) (basicURLParserWith
         invariants input base encoding none none
         (Or.inl rfl)
-        (by first | (simp_all +zetaDelta; done) | ((try simp_all +zetaDelta); (try split <;> simp_all +zetaDelta); (try (apply Classical.or_iff_not_imp_left.mpr; intro _; simp_all +zetaDelta)); done))
+        (fun _ => rfl)
         precondition trivial trivial) = ⟨some parsed, []⟩) ↔
       ValidURLString base input := by
   have hbase : ∀ baseURL, base = some baseURL → URLRecord.Invariant baseURL := by

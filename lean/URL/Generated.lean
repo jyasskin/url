@@ -108,10 +108,10 @@ def percentDecodeBytes (input : Infra.ByteSequence) : Infra.ByteSequence := Id.r
   let output := (Bikeshed2Lean.SeqLike.empty : Infra.ByteSequence)
   let i := 0
   let rec loop (i : Nat) (output : Infra.ByteSequence) : Bikeshed2Lean.LoopOutcome (Nat × Infra.ByteSequence) (Infra.ByteSequence) := Id.run do
-    if (i < (input.length)) then
+    if (i < (Infra.byteSequenceLength input)) then
       let mut output := output
       let byte := ((Bikeshed2Lean.SeqLike.toList input)[i]!)
-      if (Bikeshed2Lean.isIdentical (byte) (0x25)) && ((i + 2) < (input.length)) then
+      if (Bikeshed2Lean.isIdentical (byte) (0x25)) && ((i + 2) < (Infra.byteSequenceLength input)) then
         let decoded := (parseTwoHexBytes ((Bikeshed2Lean.SeqLike.toList input)[(i + 1)]!) ((Bikeshed2Lean.SeqLike.toList input)[(i + 2)]!))
         if branchCondition : ((decoded.isSome)) then
           let decodedVal := decoded.get branchCondition
@@ -924,7 +924,7 @@ def urlSerializer (url : URLRecord) (excludeScheme : Bool := false) (excludeFrag
     if branchCondition : ((url.port.isSome)) then
       let urlPort := url.port.get branchCondition
       output := ⟨output.val ++ ":" ++ (URL.serializeAnInteger (urlPort.toNat)).val, by have partValid0 := output.valid; have partValid1 := (URL.serializeAnInteger (urlPort.toNat)).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append, List.all_append, Bool.and_eq_true] at partValid0 partValid1 ⊢; exact ⟨⟨partValid0, by decide⟩, partValid1⟩⟩
-  if (url.host.isNone) && (!(URLRecord.opaquePath url)) && (match url.path with | .list items => ((items.length) > 1) | _ => false) && (match url.path with | .list items => (Bikeshed2Lean.isIdentical ((items[0]!).val) ("")) | _ => false) then
+  if (url.host.isNone) && (!(URLRecord.opaquePath url)) && (match url.path with | .list items => ((Infra.listSize items) > 1) | _ => false) && (match url.path with | .list items => (Bikeshed2Lean.isIdentical ((items[0]!).val) ("")) | _ => false) then
     output := ⟨output.val ++ "/" ++ ".", by have partValid0 := output.valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append, List.all_append, Bool.and_eq_true] at partValid0 ⊢; exact ⟨⟨partValid0, by decide⟩, by decide⟩⟩
   output := ⟨(output).val ++ ((urlPathSerializer (Sum.inl url))).val, by have targetValid := (output).valid; have valValid := ((urlPathSerializer (Sum.inl url))).valid; simp only [Infra.isASCIIString, Bikeshed2Lean.StringLike.toChars_string, String.toList_append, List.all_append, Bool.and_eq_true] at targetValid valValid ⊢; exact ⟨targetValid, valValid⟩⟩
   if branchCondition : ((url.query.isSome)) then
@@ -1591,7 +1591,7 @@ def basicURLParserWith_step_fileSlash (base : Option URLRecord) (env : URLParser
     if branchCondition : ((base.isSome) && (Bikeshed2Lean.isIdentical ((base.getD default).scheme.val) ("file"))) then do
       let env := { env with url := { env.url with host := (base.getD default).host } }
       Bikeshed2Lean.setEnv env
-      if branchCondition : ((!(URL.startsWithWindowsDriveLetter (Infra.codePointSubstringToEnd (start := (machineState.pointer.toNat)) (string := (String.ofList machineState.input))))) && (match (base.getD default).path with | .list items => ((items.length) > 0) | _ => false) && (match (base.getD default).path with | .list items => URL.isNormalizedWindowsDriveLetter ((items[0]!)).val | _ => false)) then do
+      if branchCondition : ((!(URL.startsWithWindowsDriveLetter (Infra.codePointSubstringToEnd (start := (machineState.pointer.toNat)) (string := (String.ofList machineState.input))))) && (match (base.getD default).path with | .list items => ((Infra.listSize items) > 0) | _ => false) && (match (base.getD default).path with | .list items => URL.isNormalizedWindowsDriveLetter ((items[0]!)).val | _ => false)) then do
         let env := { env with url := { env.url with path := (match caseProof : env.url.path with | .list items => .list (Infra.listAppend items (((match caseProof : (base.getD default).path with | .list items => items | .opaque _ => False.elim (by cases base with | none => (first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); (try simp_all +zetaDelta); done)) | some value => first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, Host.Invariant, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isForbiddenDomainCodePoint, isForbiddenHostCodePoint, isSpecialScheme, Infra.isC0Control] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done)))[0]!))) | .opaque _ => False.elim (by first | (simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta at *); simp_all +zetaDelta; done) | (simp_all +zetaDelta [URLRecord.opaquePath]; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.opaquePath] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, cannotHaveUsernamePasswordPort, Host.Invariant, URLRecord.isSpecial, URLRecord.isNotSpecial, URLRecord.opaquePath, defaultPort, isForbiddenDomainCodePoint, isForbiddenHostCodePoint, isSpecialScheme, Infra.isC0Control] at *); simp_all +zetaDelta; done) | (dup_prop_hyps; (try simp +zetaDelta [URLRecord.Invariant, defaultPort, URLRecord.opaquePath, cannotHaveUsernamePasswordPort, URLRecord.isSpecial, isSpecialScheme] at *); simp_all +zetaDelta; done))) } }
         Bikeshed2Lean.setEnv env
       else do

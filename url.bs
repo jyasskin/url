@@ -722,7 +722,7 @@ U+0025 (%) untouched and as such it needs to be
 represented.
 </div>
 
-<p class=theorem id="theorem-percent-encode-after-encoding-ascii" lean lean-name="stringPercentEncodeAfterEncoding_returns_ascii">Whenever the precondition of <a for=string>percent-encode after encoding</a>
+<p class=theorem id="theorem-percent-encode-after-encoding-ascii" lean-name="stringPercentEncodeAfterEncoding_returns_ascii">Whenever the precondition of <a for=string>percent-encode after encoding</a>
 holds, let <var>result</var> be the result of running <a for=string>percent-encode after encoding</a>;
 <var>result</var> is an <a>ASCII string</a>.
 
@@ -1726,26 +1726,26 @@ an <a>empty host</a>.
 
 <h4 id=host-parsing-theorems>Host parsing theorems</h4>
 
-<p class=theorem id="theorem-host-parser-grammar-equivalence" lean lean-name="hostParser_zero_errors_iff_validHostString">For any <var>input</var> (a
+<p class=theorem id="theorem-host-parser-grammar-equivalence" lean-name="hostParser_zero_errors_iff_validHostString">For any <var>input</var> (a
 <a for=/>scalar value string</a>), running the <a>host parser</a> with <var>input</var> and false
 succeeds with no <a>validation errors</a> if and only if <var>input</var> is a
 <a>valid host string</a>.
 
-<p class=theorem id="theorem-valid-host-string-unique-parse-tree" lean lean-name="validHostString_has_unique_parse_tree">For any
+<p class=theorem id="theorem-valid-host-string-unique-parse-tree" lean-name="validHostString_has_unique_parse_tree">For any
 <var>input</var> (a <a>valid host string</a>), there exists a unique <var>tree</var> (a parse tree
 of a <a>valid host string</a>) such that <var>tree</var> renders to <var>input</var>.
 
-<p class=theorem id="theorem-opaque-host-parser-grammar-equivalence" lean lean-name="opaqueHostParser_zero_errors_iff_validOpaqueHostString">For any
+<p class=theorem id="theorem-opaque-host-parser-grammar-equivalence" lean-name="opaqueHostParser_zero_errors_iff_validOpaqueHostString">For any
 <var>input</var> (a <a for=/>scalar value string</a>), running the <a>host parser</a> with
 <var>input</var> and true succeeds with no <a>validation errors</a> if and only if <var>input</var>
 is the empty string or <var>input</var> is a <a>valid opaque-host string</a>.
 
-<p class=theorem id="theorem-valid-opaque-host-string-unique-parse-tree" lean lean-name="validOpaqueHostString_has_unique_parse_tree">For any
+<p class=theorem id="theorem-valid-opaque-host-string-unique-parse-tree" lean-name="validOpaqueHostString_has_unique_parse_tree">For any
 <var>input</var> (a <a>valid opaque-host string</a>), there exists a unique <var>tree</var> (a
 parse tree of a <a>valid opaque-host string</a>) such that <var>tree</var> renders to
 <var>input</var>.
 
-<div class=theorem id="theorem-host-parser-valid" lean lean-name="hostParser_produces_valid_hosts">
+<div class=theorem id="theorem-host-parser-valid" lean-name="hostParser_produces_valid_hosts">
 <p>For any <var>input</var> (a <a for=/>scalar value string</a>), <var>isOpaque</var> (a
 boolean), and <var>host</var> (a <a for=/>host</a>), if running the <a>host parser</a> with
 <var>input</var> and <var>isOpaque</var> returns <var>host</var> (with or without
@@ -1761,21 +1761,21 @@ boolean), and <var>host</var> (a <a for=/>host</a>), if running the <a>host pars
 </ul>
 </div>
 
-<p class=theorem id="theorem-ipv4-parser-grammar-equivalence" lean lean-name="ipv4Parser_zero_errors_iff_validIPv4AddressString">For any <var>input</var> (an
+<p class=theorem id="theorem-ipv4-parser-grammar-equivalence" lean-name="ipv4Parser_zero_errors_iff_validIPv4AddressString">For any <var>input</var> (an
 <a>ASCII string</a>), running the <a>IPv4 parser</a> with <var>input</var> succeeds with no
 <a>validation errors</a> if and only if <var>input</var> is a <a>valid IPv4-address string</a>.
 
-<p class=theorem id="theorem-valid-ipv4-address-string-unique-parse-tree" lean lean-name="validIPv4AddressString_has_unique_parse_tree">For any
+<p class=theorem id="theorem-valid-ipv4-address-string-unique-parse-tree" lean-name="validIPv4AddressString_has_unique_parse_tree">For any
 <var>input</var> (a <a>valid IPv4-address string</a>), there exists a unique <var>tree</var> (a
 parse tree of a <a>valid IPv4-address string</a>) such that <var>tree</var> renders to
 <var>input</var>.
 
-<p class=theorem id="theorem-ipv6-parser-grammar-equivalence" lean lean-name="ipv6Parser_zero_errors_iff_validIPv6AddressString">For any <var>input</var> (a
+<p class=theorem id="theorem-ipv6-parser-grammar-equivalence" lean-name="ipv6Parser_zero_errors_iff_validIPv6AddressString">For any <var>input</var> (a
 <a for=/>scalar value string</a>), running the <a>IPv6 parser</a> with <var>input</var> succeeds
 with no <a>validation errors</a> if and only if <var>input</var> is a
 <a>valid IPv6-address string</a>.
 
-<p class=theorem id="theorem-valid-ipv6-address-string-unique-parse-tree" lean lean-name="validIPv6AddressString_has_unique_parse_tree">For any
+<p class=theorem id="theorem-valid-ipv6-address-string-unique-parse-tree" lean-name="validIPv6AddressString_has_unique_parse_tree">For any
 <var>input</var> (a <a>valid IPv6-address string</a>), there exists a unique <var>tree</var> (a
 parse tree of a <a>valid IPv6-address string</a>) such that <var>tree</var> renders to
 <var>input</var>.
@@ -1811,7 +1811,7 @@ parse tree of a <a>valid IPv6-address string</a>) such that <var>tree</var> rend
 </ol>
 </div>
 
-<p class=theorem id="theorem-host-serializer-ascii" lean lean-name="hostSerializer_returns_ascii">For any <var>host</var> (a <a for=/>host</a>), the result of running the <a>host serializer</a> on <var>host</var> is an <a>ASCII string</a>.
+<p class=theorem id="theorem-host-serializer-ascii" lean-name="hostSerializer_returns_ascii">For any <var>host</var> (a <a for=/>host</a>), the result of running the <a>host serializer</a> on <var>host</var> is an <a>ASCII string</a>.
 
 <div algorithm>
 <p>The <dfn id=concept-ipv4-serializer>IPv4 serializer</dfn>, given <var>address</var> (an
@@ -1838,7 +1838,7 @@ parse tree of a <a>valid IPv6-address string</a>) such that <var>tree</var> rend
 </ol>
 </div>
 
-<p class=theorem id="theorem-ipv4-serializer-ascii" lean lean-name="ipv4Serializer_returns_ascii">For any <var>address</var> (an <a>IPv4 address</a>), the result of running the <a>IPv4 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
+<p class=theorem id="theorem-ipv4-serializer-ascii" lean-name="ipv4Serializer_returns_ascii">For any <var>address</var> (an <a>IPv4 address</a>), the result of running the <a>IPv4 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
 
 <div algorithm>
 <p>The <dfn id=concept-ipv6-serializer>IPv6 serializer</dfn>, given <var>address</var> (an
@@ -1888,7 +1888,7 @@ A Recommendation for IPv6 Address Text Representation.
 [[RFC5952]]
 </div>
 
-<p class=theorem id="theorem-ipv6-serializer-ascii" lean lean-name="ipv6Serializer_returns_ascii">For any <var>address</var> (an <a>IPv6 address</a>), the result of running the <a>IPv6 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
+<p class=theorem id="theorem-ipv6-serializer-ascii" lean-name="ipv6Serializer_returns_ascii">For any <var>address</var> (an <a>IPv6 address</a>), the result of running the <a>IPv6 serializer</a> on <var>address</var> is an <a>ASCII string</a>.
 
 <div algorithm>
 <p>To <dfn>find the IPv6 address compressed piece index</dfn> given <var>address</var> (an
@@ -3669,13 +3669,13 @@ default null, <var>encoding</var> (an <a for=/>encoding</a>) with default <a>UTF
 
 <h4 id=basic-url-parser-theorems>Basic URL parser theorems</h4>
 
-<p class=theorem id="theorem-basic-url-parser-special-url-never-opaque" lean lean-name="basicURLParserWith_special_url_never_opaque">Whenever the preconditions of the <a>basic URL parser</a> hold, let <var>result</var> be the result of running the <a>basic URL parser</a>; if <var>result</var> <a>is special</a>, then <var>result</var> does not have an <a for=url>opaque path</a>.
+<p class=theorem id="theorem-basic-url-parser-special-url-never-opaque" lean-name="basicURLParserWith_special_url_never_opaque">Whenever the preconditions of the <a>basic URL parser</a> hold, let <var>result</var> be the result of running the <a>basic URL parser</a>; if <var>result</var> <a>is special</a>, then <var>result</var> does not have an <a for=url>opaque path</a>.
 
-<p class=theorem id="theorem-basic-url-parser-preserves-invariants" lean lean-name="basicURLParserWith_preserves_base_url_invariant">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), <var>base</var> (null or a <a>base URL</a>), and <var>result</var> (a <a for=/>URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for="base URL">invariants</a>, if running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed returns <var>result</var> (with or without <a>validation errors</a>), then <var>result</var> satisfies the <a for="base URL">invariants</a>.
+<p class=theorem id="theorem-basic-url-parser-preserves-invariants" lean-name="basicURLParserWith_preserves_base_url_invariant">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), <var>base</var> (null or a <a>base URL</a>), and <var>result</var> (a <a for=/>URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for="base URL">invariants</a>, if running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed returns <var>result</var> (with or without <a>validation errors</a>), then <var>result</var> satisfies the <a for="base URL">invariants</a>.
 
-<p class=theorem id="theorem-basic-url-parser-grammar-equivalence" lean lean-name="basicURLParserWith_zero_errors_iff_validURLString">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), and <var>base</var> (null or a <a>base URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for=url>representation invariants</a>, running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed succeeds with no <a>validation errors</a> if and only if <var>input</var> is a <a>valid URL string</a> relative to <var>base</var>.
+<p class=theorem id="theorem-basic-url-parser-grammar-equivalence" lean-name="basicURLParserWith_zero_errors_iff_validURLString">For any <var>encoding</var> (an <a for=/>encoding</a>), <var>input</var> (a <a for=/>scalar value string</a>), and <var>base</var> (null or a <a>base URL</a>) such that if <var>base</var> is non-null, then <var>base</var> satisfies the <a for=url>representation invariants</a>, running the <a>basic URL parser</a> with <var>input</var>, <var>base</var>, <var>encoding</var>, <var>url</var> not passed, and <var>state override</var> not passed succeeds with no <a>validation errors</a> if and only if <var>input</var> is a <a>valid URL string</a> relative to <var>base</var>.
 
-<p class=theorem id="theorem-valid-url-string-unique-parse-tree" lean lean-name="validURLString_has_unique_parse_tree">For any <var>base</var> (null or a <a>base URL</a>) and <var>input</var> (a <a>valid URL string</a> relative to <var>base</var>), there exists a unique <var>tree</var> (a parse tree of a <a>valid URL string</a> relative to <var>base</var>) such that <var>tree</var> renders to <var>input</var>.
+<p class=theorem id="theorem-valid-url-string-unique-parse-tree" lean-name="validURLString_has_unique_parse_tree">For any <var>base</var> (null or a <a>base URL</a>) and <var>input</var> (a <a>valid URL string</a> relative to <var>base</var>), there exists a unique <var>tree</var> (a parse tree of a <a>valid URL string</a> relative to <var>base</var>) such that <var>tree</var> renders to <var>input</var>.
 
 
 <h3 id=url-serializing lean>URL serializing</h3>
@@ -3762,7 +3762,7 @@ runs these steps. They return an <a>ASCII string</a>.
 </div>
 </div>
 
-<p class=theorem id="theorem-url-serializer-ascii" lean lean-name="urlSerializer_returns_ascii">For any <var>url</var> (a <a for=/>URL</a>), <var>excludeScheme</var> (a boolean), and <var>excludeFragment</var> (a boolean), the result of running the <a>URL serializer</a> with <var>url</var>, <var>excludeScheme</var>, and <var>excludeFragment</var> is an <a>ASCII string</a>.
+<p class=theorem id="theorem-url-serializer-ascii" lean-name="urlSerializer_returns_ascii">For any <var>url</var> (a <a for=/>URL</a>), <var>excludeScheme</var> (a boolean), and <var>excludeFragment</var> (a boolean), the result of running the <a>URL serializer</a> with <var>url</var>, <var>excludeScheme</var>, and <var>excludeFragment</var> is an <a>ASCII string</a>.
 
 <div algorithm>
 <p>To <dfn>serialize a URL path</dfn> given <var>path</var> (a <a for=/>URL path</a>), run these
@@ -3808,7 +3808,7 @@ an <a>ASCII string</a>.
 </ol>
 </div>
 
-<p class=theorem id="theorem-url-path-serializer-ascii" lean lean-name="urlPathSerializer_returns_ascii">For any <var>urlOrPath</var> (a <a for=/>URL</a> or a <a for=/>URL path</a>), the result of running the <a>URL path serializer</a> on <var>urlOrPath</var> is an <a>ASCII string</a>.
+<p class=theorem id="theorem-url-path-serializer-ascii" lean-name="urlPathSerializer_returns_ascii">For any <var>urlOrPath</var> (a <a for=/>URL</a> or a <a for=/>URL path</a>), the result of running the <a>URL path serializer</a> on <var>urlOrPath</var> is an <a>ASCII string</a>.
 
 
 <h3 id=url-equivalence>URL equivalence</h3>
